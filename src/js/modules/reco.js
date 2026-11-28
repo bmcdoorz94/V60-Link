@@ -76,7 +76,7 @@
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "reco",
     tabs: [{ id: "reco", section: "maint", label: "Recommended", order: 45, html:
-      '<section><h2>Recommended for your car</h2><p class="lede">Maintenance, repairs, performance and looks, picked by Claude from what your car reports, your drives and problem cases, and Volvo\'s schedule and bulletins. Each one says why, how soon, DIY or shop, and its sources. Prices appear only when a source gives one. Nothing that changes emissions.</p>' +
+      '<section><h2>Claude\'s suggestions</h2><p class="lede">Maintenance, repairs, performance and looks, picked by Claude from what your car reports, your drives and problem cases, and Volvo\'s schedule and bulletins. Each one says why, how soon, DIY or shop, and its sources. Prices appear only when a source gives one. Nothing that changes emissions.</p>' +
       '<p class="status" id="rcWhen"></p></section>' +
       '<div class="seg" id="rcFilter" role="group" aria-label="Kind"><button type="button" data-rcf="all">All</button><button type="button" data-rcf="maintenance">Maintenance</button><button type="button" data-rcf="repair">Repair</button><button type="button" data-rcf="performance">Performance</button><button type="button" data-rcf="cosmetic">Cosmetic</button></div>' +
       '<section class="card"><div id="rcList"></div></section><div id="rcHidden"></div>' +

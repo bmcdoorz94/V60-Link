@@ -30,8 +30,10 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const loops = T.filter(x => { let k = x.k, seen = 0; while (k && seen < 10) { k = (T.find(y => y.k === k) || {}).p; seen++; } return seen >= 10; });
   ok(loops.length === 0, 'no page is its own ancestor ' + JSON.stringify(loops.map(x => x.k)));
   const depth = k => { let d = 0; while (k !== 'car') { k = T.find(y => y.k === k).p; d++; } return d; };
-  const deep = T.filter(x => x.k !== 'car' && depth(x.k) > 3);
-  ok(deep.length === 0, 'no page sits more than three levels under Home ' + JSON.stringify(deep.map(x => x.k)));
+  /* three levels: Home, a branch page, then a full page. Only an area of the car sits beside the full pages (it opens in
+     place on The car), with its part pages under it (checked below: a part's parent is its area). */
+  const deep = T.filter(x => x.k !== 'car' && depth(x.k) > 2);
+  ok(deep.length === 0, 'three levels: every page hangs straight from its branch, and only part pages sit under an area ' + JSON.stringify(deep.map(x => x.k)));
   const names = T.map(x => x.n), dup = names.filter((n, i) => names.indexOf(n) !== i);
   ok(dup.length === 0, 'no two pages share a name ' + JSON.stringify(dup));
   ok(T.every(x => x.k === 'car' || ['home', 'care', 'fix', 'car', 'papers'].includes(x.b)), 'every page is in Home or one of the four branches');
@@ -115,8 +117,12 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.click('#mnBr-thecar details.tr-area[data-area="bay"] [data-item="oil"]'); await p.waitForTimeout(120);
   ok(await tab() === 'item', 'a part in the area opens its part page');
 
+  /* one name per page: the heading on a page is its name in the tree. The branch pages carry their longer title; Link's
+     page is generated from the original V60 Link and the optional G1 shelf keeps its own heading. */
+  const heads = await p.evaluate(async () => { const T = V60_TREE.tree, out = []; for (const k of Object.keys(T)) { if (/:/.test(k) || T[k].jump || !T[k].p || ['care', 'fix', 'live', 'track'].includes(k)) continue; __v60.go(k); await new Promise(r => setTimeout(r, 40)); const h = document.querySelector('#p-' + k + ' h2'); if (!h || h.textContent.trim() !== T[k].n) out.push(k + ': ' + (h ? h.textContent.trim() : 'no heading') + ' / ' + T[k].n); } return out; });
+  ok(heads.length === 0, 'the heading on every page is its name in the tree ' + JSON.stringify(heads));
   /* the parent line names the right parent, and leads there */
-  const cases = [['maint', 'Care'], ['vsched', 'Care · Maintenance'], ['plan', 'Care · Plan & shop'], ['upgrades', 'Care · Plan & shop'], ['reco', 'Care'], ['trouble', 'Fix'], ['lab', 'Fix · Link'], ['live', 'Fix'], ['know', 'The car'], ['my', 'The car'], ['glove', 'Papers'], ['settings', 'Papers'], ['index', 'Home'], ['care', 'Home']];
+  const cases = [['maint', 'Care'], ['vsched', 'Care'], ['plan', 'Care'], ['upgrades', 'Care'], ['reco', 'Care'], ['trouble', 'Fix'], ['lab', 'Fix'], ['live', 'Fix'], ['know', 'The car'], ['my', 'The car'], ['glove', 'Papers'], ['settings', 'Papers'], ['index', 'Home'], ['care', 'Home']];
   for (const [t, want] of cases) {
     await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
     const u = await up(); ok(u.toLowerCase() === want.toLowerCase(), t + ': the parent line says ' + want + ' (' + u + ')');

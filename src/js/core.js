@@ -1374,7 +1374,7 @@
     if (m.input) html += inputHTML(m);
     if (m.see) html += '<div class="note calm"><b>What you should see.</b> ' + esc(m.see) + "</div>";
     if (m.link) html += '<p><a href="' + m.link[0] + '" target="_blank" rel="noopener">' + esc(m.link[1]) + "</a></p>";
-    if (m.go) html += '<div class="row"><button type="button" class="quiet" data-jump="' + m.go + '">Open ' + esc({ records: "Maintenance", diag: "Fix & diagnose", lab: "Data lab", unlocks: "Adapters and tools", live: "Link", engine: "Engine bay", bay: "Whole car", my: "This car", academy: "Lessons" }[m.go.split(":")[1]] || m.go.split(":")[1]) + "</button></div>";
+    if (m.go) html += '<div class="row"><button type="button" class="quiet" data-jump="' + m.go + '">Open ' + esc({ records: "Maintenance", diag: "the code lookup", lab: "Data lab", unlocks: "Adapters and tools", live: "Link", engine: "Engine bay", bay: "Whole car", my: "This car", academy: "Lessons" }[m.go.split(":")[1]] || m.go.split(":")[1]) + "</button></div>";
     if (m.quiz) {
       html += '<details class="quiz"><summary><b>Check yourself</b></summary>' + m.quiz.map(function (qq, i) {
         return '<fieldset><legend>' + (i + 1) + ". " + esc(qq.q) + "</legend>" + qq.o.map(function (o, j) { return '<label><input type="radio" name="q' + i + '" value="' + j + '"> ' + esc(o) + "</label>"; }).join("") + '<div class="why" id="why' + i + '" hidden></div></fieldset>';
@@ -2160,7 +2160,7 @@
     { id: "car", n: "Home", tabs: [["health", "Health", 40, true]] },
     { id: "care", n: "Care", tabs: [["records", "Service log", 50, true]] },
     { id: "fix", n: "Fix", tabs: [["diag", "Diagnose", 60, true], ["lab", "Data lab", 70, true], ["sim", "Simulator", 80, true]] },
-    { id: "thecar", n: "The car", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "My V60", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true]] },
+    { id: "thecar", n: "The car", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "This car", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true]] },
     { id: "papers", n: "Papers", tabs: [["unlocks", "Adapters and tools", 96, true]] }
   ];
   var ROOT_LOCK = { glove: "Opens with 3.5 Glovebox, or the case The Paper Trail.", live: "Opens with 3.3 The diagnostic port, or the case The Signal." };

@@ -7,7 +7,7 @@
     { id: "TJ29818", sys: "Tires", t: "False low tire pressure warning", date: "2019-08-27", kind: "fault", star: true,
       sym: "Tire pressure warning with no real pressure loss (code BCM-C007768).",
       fix: "All four tires within 5% rolling circumference of each other. Cold pressures from the door-pillar label. Calibrate in MY CAR and drive 12 to 15 minutes (no confirmation appears). Recalibrate after every pressure change or rotation and at least every 10,000 miles. Then check for vibration, worn shocks, and metal debris on the hub's magnetic encoder ring (no metal tools).",
-      you: "Your tire pressure light is always on. Do the calibration yourself first (DIY jobs has it). If it returns with correct pressures and matching tires, this bulletin is what a shop should follow.",
+      you: "Your tire pressure light is always on. Do the calibration yourself first (How-to jobs has it). If it returns with correct pressures and matching tires, this bulletin is what a shop should follow.",
       pdf: NH + "2019/MC-10165233-9999.pdf", go: [["Calibrate it yourself", "diy:j-tires"], ["Troubleshoot", "tree:tpms"]] },
     { id: "TJ31216", sys: "Engine", t: "Low oil level message: piston rings", date: "2016-04-13 (rev 5, 2019-10-15)", kind: "fault", from: 201346, lim: 201604, star: true,
       sym: "Low oil warning, high oil use with no leaks.",
@@ -147,7 +147,7 @@
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "tsb",
     tabs: [{ id: "bulletins", section: "trouble", label: "Bulletins", order: 35, html:
-      '<section><h2>Service bulletins</h2><p class="lede">Volvo\'s repair instructions for known problems, read from the copies NHTSA publishes. In Volvo\'s tables your engine is code 40 and the V60 is type 155. A bulletin is not a recall: dealers apply it when the symptom shows, and you pay unless a warranty or program covers it.</p></section>' +
+      '<section><h2>Bulletins &amp; recalls</h2><p class="lede">Volvo\'s repair instructions for known problems, read from the copies NHTSA publishes. In Volvo\'s tables your engine is code 40 and the V60 is type 155. A bulletin is not a recall: dealers apply it when the symptom shows, and you pay unless a warranty or program covers it.</p></section>' +
       '<section class="card"><h3>Your build date</h3><p class="status">Printed on the label on the driver\'s door pillar (month/year). Several bulletins only cover cars built before a certain week.</p><div class="row"><div class="field"><label for="tbBuild">Build month</label><input id="tbBuild" type="month" min="2013-01" max="2016-12"></div><div id="tbSum" class="row"></div></div><div class="row"><button class="btn" id="tbScan" type="button">Scan the label with the camera</button><input id="tbScanIn" type="file" accept="image/*" hidden></div><p class="status" id="tbScanMsg" aria-live="polite">The photo is read on this phone. Your VIN on the label is blacked out before anything is saved. The month it reads is unconfirmed until you check it against the label.</p></section>' +
       '<section class="card"><h3>Oil consumption program</h3><div id="tbOil"></div></section>' +
       '<section><div class="seg" id="tbFilter" role="group" aria-label="Filter by system"></div><ul class="tsbs" id="tbList"></ul></section>' +

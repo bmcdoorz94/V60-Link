@@ -328,7 +328,8 @@
   /* the first chapter of a view the path reaches */
   function firstCh(v) { var best = null; v.items.forEach(function (it) { it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!best || s.n < STAGE_OF_CH[best.id].n)) best = c; }); }); return best; }
   /* ---------- the tree (Kyle, 2026-11-28): every page has one name, one branch and one parent ----------
-     Home, then four branches (Care, Fix, The car, Papers), then their pages: three levels. b: branch (home, care, fix,
+     Home, then four branches (Care, Fix, The car, Papers), then their pages: three levels. Every page hangs straight from
+     its branch; only a part page sits one step further in, under its area, which opens in place on The car. b: branch (home, care, fix,
      car, papers); p: the parent page; g: the fold on the branch page the page sits in; o: order; d: one plain line for
      the branch page and the Index. The five areas of the car are "view:<id>" (parent: The car) and a part page's parent
      is always its area ("view:<area>"). A row with jump opens a section inside another page instead of a page of its
@@ -342,11 +343,11 @@
     papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
     index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
     maint: { n: "Maintenance", b: "care", p: "care", g: "Due and the service log", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
-    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "maint", g: "Due and the service log", o: 11, d: "The printed rows for this engine, with page numbers." },
+    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due and the service log", o: 11, d: "The printed rows for this engine, with page numbers." },
     shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
-    plan: { n: "Your plan", b: "care", p: "shop", g: "Plan & shop", o: 21, d: "The jobs you picked, DIY or shop, and the text for a shop quote." },
+    plan: { n: "Your plan", b: "care", p: "care", g: "Plan & shop", o: 21, d: "The jobs you picked, DIY or shop, and the text for a shop quote." },
     diy: { n: "How-to jobs", b: "care", p: "care", g: "Plan & shop", o: 22, d: "Step-by-step jobs, each with its source." },
-    upgrades: { n: "Upgrades", b: "care", p: "shop", g: "Plan & shop", o: 23, d: "Ranked for this car. Prices only where a source listed one." },
+    upgrades: { n: "Upgrades", b: "care", p: "care", g: "Plan & shop", o: 23, d: "Ranked for this car. Prices only where a source listed one." },
     reco: { n: "Claude's suggestions", b: "care", p: "care", g: "Claude's suggestions", o: 30, d: "Claude's own list, each marked likely or unconfirmed. Not Volvo's schedule." },
     fuel: { n: "Fuel & costs", b: "care", p: "care", g: "Fuel, costs and drives", o: 40, d: "Fill-ups, real mileage and what the car costs to own." },
     trouble: { n: "What is happening?", b: "fix", p: "fix", g: "What is happening?", o: 10, d: "Pick what the car is doing. Yes-or-no guides narrow it down." },
@@ -354,14 +355,14 @@
     cases: { n: "Problem cases", b: "fix", p: "fix", g: "Describe it or send a photo", o: 20, d: "Noises, vibration, pulling, brakes, leaks: describe it or send a photo." },
     bulletins: { n: "Bulletins & recalls", b: "fix", p: "fix", g: "Recalls and bulletins", o: 30, d: "Volvo's repair bulletins and recalls for this car." },
     live: { n: "Link", b: "fix", p: "fix", g: "Read the car", o: 40, d: "Read the car through the Bluetooth OBD adapter." },
-    lab: { n: "Data lab", b: "fix", p: "live", g: "Read the car", o: 41, d: "Load a log from a scanner app and chart every channel." },
+    lab: { n: "Data lab", b: "fix", p: "fix", g: "Read the car", o: 41, d: "Load a log from a scanner app and chart every channel." },
     know: { n: "Know your car", b: "car", p: "thecar", g: "Areas and parts", o: 10, d: "The side view with its five areas." },
     "item:0": { n: PREFACE.n, b: "car", p: "thecar", g: "Areas and parts", o: 11, d: "" },
     my: { n: "This car", b: "car", p: "thecar", g: "This car", o: 30, d: "Facts decoded from your VIN, the spec sheet, your photos." },
-    kb: { n: "Library", b: "car", p: "thecar", g: "Library", o: 40, d: "Articles, with sources." },
-    learn: { n: "How it works", b: "car", p: "thecar", g: "Library", o: 41, d: "How the turbo engine moves air and oil." },
-    glove: { n: "Glovebox", b: "papers", p: "papers", g: "Glovebox", o: 10, d: "Receipts, papers, coverage and tools." },
-    docs: { n: "Documents", b: "papers", p: "papers", g: "Glovebox", o: 11, d: "Any paper about the car, read on this phone and sorted." },
+    kb: { n: "Library", b: "car", p: "thecar", g: "Library and how it works", o: 40, d: "Articles, with sources." },
+    learn: { n: "How it works", b: "car", p: "thecar", g: "Library and how it works", o: 41, d: "How the turbo engine moves air and oil." },
+    glove: { n: "Glovebox", b: "papers", p: "papers", g: "Glovebox and documents", o: 10, d: "Receipts, papers, coverage and tools." },
+    docs: { n: "Documents", b: "papers", p: "papers", g: "Glovebox and documents", o: 11, d: "Any paper about the car, read on this phone and sorted." },
     unlocks: { n: "Adapters and tools", b: "papers", p: "papers", g: "Adapters and tools", o: 20, d: "What this app cannot do by itself, and a way to get it done." },
     settings: { n: "Settings", b: "papers", p: "papers", g: "Settings and backup", o: 30, d: "Sync, backup and how much detail the app shows." },
     track: { n: "G1 study (optional)", b: "papers", p: "papers", g: "G1 study (optional)", o: 40, d: "ASE's G1 tasks and practice quizzes, if you want them." }
@@ -397,7 +398,7 @@
      area opens its parts in place. Fix opens with "What is happening?" (the symptom list). #hmBrDraw is the slot for the
      car drawing on The car. */
   var BR_LEDE = { care: "What is due, the service log, plans and shopping.", fix: "Pick what the car is doing, or look something up.", car: "Every area and part, and what each one does.", papers: "Receipts, documents, tools and settings." };
-  var FOLD_D = { "Areas and parts": "The five areas of the car, and the parts in each.", "Describe it or send a photo": "Noises, vibration, pulling, brakes and leaks: describe it or send a photo." };
+  var FOLD_D = { "Areas and parts": "The five areas of the car, and the parts in each.", "Due and the service log": "What is due, what has been done, and Volvo's printed schedule.", "Plan & shop": "What the car needs by section, your plan, how-to jobs and upgrades.", "What is happening?": "Start from what the car is doing, or from a code.", "Read the car": "Link reads the car through the adapter. The Data lab charts a saved log.", "Library and how it works": "Articles with sources, and how the turbo engine moves air and oil.", "Glovebox and documents": "Receipts, coverage and tools, and any other paper about the car." };
   function dueCount(api) { try { return window.V60_HOME ? window.V60_HOME.schedule(api).filter(function (r) { return r.rank < 3; }).length : 0; } catch (e) { return 0; } }
   function renderBranch(api, br) {
     var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
@@ -407,6 +408,8 @@
     h += folds(br).map(function (f) {
       var rows = f.rows.filter(shown), isNow = br === "fix" && f.g === "What is happening?"; if (!rows.length && !isNow) return "";
       var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "";
+      /* a fold that would hold one page is a plain link to that page, under the page's own name */
+      if (rows.length === 1 && !isNow && !lead.view) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
       if (br === "care" && f.g === "Due and the service log") { var dn = dueCount(api); if (dn) pill = '<span class="pill watch">' + dn + " due</span>"; }
       var open = first || (br === "car" && f.g === "Areas and parts"); first = false;
       var body = isNow ? '<p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p>' + sosRows(true) : "";

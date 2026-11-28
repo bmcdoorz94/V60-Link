@@ -683,6 +683,8 @@ a.hm-row { text-decoration: none; }
 .tr-t { font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.15; }
 .tr-d { font-size: 13px; color: var(--muted); line-height: 1.35; font-weight: 400; }
 .hm-more { text-align: left; padding-left: 0; }
+.mn-branch .tr-go { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 0 14px; margin: 0; background: none; border: 0; border-top: 1px solid var(--ink); border-radius: 0; text-align: left; color: inherit; font: inherit; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.tr-ar { flex: none; width: 24px; text-align: center; font-size: 18px; color: var(--b, var(--muted)); }
 .tr-fold > summary .pill { flex: none; }
 .tr-pm { flex: none; width: 24px; text-align: center; font-size: 18px; color: var(--b, var(--muted)); }
 .tr-pm::after { content: "+"; }
