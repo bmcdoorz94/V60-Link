@@ -171,7 +171,6 @@
       });
       $("tbCopy").addEventListener("click", function () { var t = shopSheet(api); try { navigator.clipboard.writeText(t).then(function () { $("tbCopySt").textContent = "Copied."; }, function () { $("tbCopySt").textContent = "Select the text and copy it."; }); } catch (e) { $("tbCopySt").textContent = "Select the text and copy it."; } });
     },
-    xp: function (api) { var d = api.mod("tsb"); if (!d) return 0; return (d.build ? 20 : 0) + Object.keys(d.mark).length * 5; },
     actions: function (api, list) {
       var d = api.mod("tsb") || { build: "", mark: {} };
       if (!d.build) list.push({ sev: 22, text: "Add your build month from the door-pillar label so the Bulletins tab can tell which Volvo bulletins cover your car.", jump: "tab:bulletins" });

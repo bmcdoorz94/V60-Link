@@ -12,7 +12,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const p = await ctx.newPage(); const errs = [];
   p.on('pageerror', e => errs.push('PE ' + e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(500);
-  await p.evaluate(() => { const s = V60.mod('story'); s.all = true; V60.setMod('story', s); V60.save(); __v60.go('glove'); });
+  await p.evaluate(() => { const s = V60.mod('story') || {}; s.all = true; V60.setMod('story', s); V60.save(); __v60.go('glove'); });
   ok(await p.isVisible('#dcGloveCard'), 'Glovebox shows the Documents card');
   await p.click('#dcGloveCard [data-jump="tab:docs"]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => !document.getElementById('p-docs').hidden), 'Documents page opens from the Glovebox');

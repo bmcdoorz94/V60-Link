@@ -46,9 +46,12 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
 
   /* every page is in the tree, or retired */
   const tabs = await p.evaluate(() => [...document.querySelectorAll('main > .panel')].map(x => x.id.slice(2)));
-  /* retired with the game layer (2026-11-26) or the page cleanup (2026-11-27): kept in the code, not offered, not in the tree */
-  const RETIRED = ['path', 'story', 'today', 'achieve', 'engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards', 'academy'];
-  const ALIASED = ['engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards'];
+  /* retired with the game layer (2026-11-26) or the page cleanup (2026-11-27), and deleted with the game code
+     (2026-11-28): only the lesson page stays (for an old mission: link no part page holds), not offered, not in the tree */
+  const RETIRED = ['academy'];
+  const GONE = ['path', 'story', 'today', 'achieve', 'engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards'];
+  const ALIASED = GONE;
+  ok(GONE.every(t => !tabs.includes(t)), 'the retired pages are gone from the page');
   const missing = tabs.filter(t => !RETIRED.includes(t) && !['view', 'item'].includes(t) && !keys.has(t));
   ok(missing.length === 0, 'every page is in the tree' + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
   ok(T.filter(x => !x.jump && !x.view && !/^item:/.test(x.k)).every(x => tabs.includes(x.k)), 'every page in the tree exists');
@@ -69,6 +72,16 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await tab() === 'lab', 'the simulator link opens the Data lab');
   await p.evaluate(() => V60.jump('tab:cards')); await p.waitForTimeout(150);
   ok(await tab() === 'kb', 'the flashcards link opens the Library');
+  for (const t of ['story', 'today', 'achieve', 'path']) { await p.evaluate(t => V60.jump('tab:' + t), t); await p.waitForTimeout(80); ok(await tab() === 'car', 'the old ' + t + ' link opens Home'); }
+  for (const j of ['story:pro', 'case:safe', 'path:next']) { await p.evaluate(() => __v60.go('glove')); await p.evaluate(j => V60.jump(j), j); await p.waitForTimeout(80); ok(await tab() === 'car', 'the old jump ' + j + ' lands on Home'); }
+  await p.evaluate(() => V60.jump('tab:academy')); await p.waitForTimeout(80);
+  ok(await tab() === 'thecar', 'the old lessons home link opens The car');
+  await p.evaluate(() => V60.jump('mission:m-oil')); await p.waitForTimeout(150);
+  ok(await tab() === 'item' && await p.evaluate(() => { const d = document.querySelector('#mnItem details.mn-stepx[open]'); return !!d && !!d.querySelector('.mission'); }), 'an old lesson link opens its part page with the lesson open in place');
+  await p.evaluate(() => V60.jump('part:battery')); await p.waitForTimeout(100);
+  ok(await tab() === 'item', 'an old whole-car map part link opens its part page');
+  await p.evaluate(() => V60.jump('bay:oilcap')); await p.waitForTimeout(100);
+  ok(await tab() === 'view', 'an old engine bay explorer link opens the hood view');
   ok(await p.evaluate(() => !!document.querySelector('#p-settings #backupSec')), 'Back up and restore is on Settings');
   await p.evaluate(() => V60.jump('backup:go')); await p.waitForTimeout(150);
   ok(await tab() === 'settings', 'the backup link opens Settings');
@@ -153,7 +166,9 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   navTabs.forEach(o => (into[o] = into[o] || new Set()).add('bar'));
   const orphans = tabs.filter(t => !['view', 'item'].concat(RETIRED).includes(t) && !into[t]);
   ok(orphans.length === 0, 'every page is linked from another page or the bar' + (orphans.length ? ' (missing: ' + orphans.join(',') + ')' : ''));
-  const broken = Object.keys(into).filter(t => !tabs.includes(t));
+  /* a link to a retired page counts when window.V60_ALIAS sends it to a page that exists */
+  const alias = await p.evaluate(() => Object.fromEntries(Object.entries(window.V60_ALIAS || {}).map(([k, v]) => [k, v.tab])));
+  const broken = Object.keys(into).filter(t => !tabs.includes(t) && !(alias[t] && tabs.includes(alias[t])));
   ok(broken.length === 0, 'no link points at a page that does not exist ' + JSON.stringify(broken));
   await p.evaluate(() => __v60.go('index')); await p.waitForTimeout(100);
   const offered = await p.evaluate(() => [...document.querySelectorAll('#mnIndex [data-jump],#mnIndex [data-view]')].map(e => e.getAttribute('data-jump') || 'view:' + e.getAttribute('data-view')));

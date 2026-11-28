@@ -22,7 +22,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.click('#tkBody [data-area="eng"]'); await p.waitForTimeout(150);
   ok(await p.evaluate(() => !/of your path/.test(document.querySelector('#tkBody').textContent)), 'the Engine area does not wait for the path');
   /* close every Know and Check chapter of the engine area by faking their evidence, then the quiz opens */
-  await p.evaluate(() => { const st = V60.mod('story'); st.all = true; V60.setMod('story', st); const d = V60.mod('manual'); const a = window.V60_TRACK_DATA.areas.filter(x => x.id === 'eng')[0];
+  await p.evaluate(() => { const st = V60.mod('story') || {}; st.all = true; V60.setMod('story', st); const d = V60.mod('manual'); const a = window.V60_TRACK_DATA.areas.filter(x => x.id === 'eng')[0];
     const A = V60.acad(), dy = V60.mod('diy') || { done: {} }, today = V60.todayStr();
     a.items.forEach(id => { const it = window.V60_MANUAL.data.items.filter(x => x.id === id)[0]; it.chapters.forEach(c => { if (c.tier !== 'K' && c.tier !== 'C') return; c.steps.forEach((s, i) => {
       if (s.manual) d.manual[s.manual] = today; else if (s.kb) V60_KNOW.discover('a', s.kb); else if (s.mission) A.done[s.mission] = { date: today, outcome: 'good' }; else if (s.diy) dy.done[s.diy] = today;

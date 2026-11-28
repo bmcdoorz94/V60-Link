@@ -37,35 +37,18 @@
 /* the sheet under a figure */
 .mn-sheet { border: 1.5px solid var(--ink); background: var(--panel); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; }
 .mn-sheet h3 { font-size: 26px; line-height: 1; }
-.mn-pre { border-color: var(--new); }
 .mn-cta { align-self: flex-start; display: inline-flex; align-items: center; gap: 10px; padding: 11px 16px; min-height: 44px; }
 
 /* lists */
 .mn-list { display: flex; flex-direction: column; gap: 0; }
 .mn-list > .mn-kick { padding-bottom: 5px; border-bottom: 1px solid var(--ink); margin-bottom: 2px; }
-.mn-ix, .mn-row, .mn-ch { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 400; font-size: 15px; min-height: 44px; cursor: pointer; }
-.mn-ix .n, .mn-ch .n { font-family: var(--font-data); font-size: 13px; font-weight: 500; color: var(--muted); flex: none; width: 2.4em; }
-.mn-ch .n { width: 3.6em; }
-.mn-ix .st, .mn-ch .s { margin-left: auto; flex: none; font-family: var(--font-data); font-size: 12px; font-weight: 500; letter-spacing: .04em; color: var(--muted); text-align: right; }
-.mn-ch { align-items: flex-start; padding: 12px 0; }
-.mn-ch .b { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.mn-ch .t { font-family: var(--font-display); font-weight: 600; font-size: 20px; line-height: 1.05; }
-.mn-ch .d { font-size: 13px; color: var(--muted); line-height: 1.35; }
-.mn-ch.locked .d { color: var(--none); }
-.mn-ch .s { padding-top: 3px; }
-.mn-row { align-items: center; gap: 12px; }
-.mn-row b { font-weight: 600; }
-.mn-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--new); flex: none; }
+.mn-ix { display: flex; align-items: baseline; gap: 10px; width: 100%; text-align: left; padding: 9px 0; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; color: var(--ink); font: inherit; font-weight: 400; font-size: 15px; min-height: 44px; cursor: pointer; }
+.mn-ix .n { font-family: var(--font-data); font-size: 13px; font-weight: 500; color: var(--muted); flex: none; width: 2.4em; }
+.mn-ix .st { margin-left: auto; flex: none; font-family: var(--font-data); font-size: 12px; font-weight: 500; letter-spacing: .04em; color: var(--muted); text-align: right; }
 .mn-pill { display: inline-block; font-family: var(--font-data); font-size: 11px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border: 1px solid currentColor; flex: none; }
 .mn-pill.bad { color: var(--bad); }
-.mn-back summary { display: flex; align-items: baseline; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; list-style: none; min-height: 44px; }
-.mn-back summary::-webkit-details-marker { display: none; }
-.mn-back summary .n { font-family: var(--font-data); font-size: 13px; color: var(--muted); width: 2.4em; flex: none; }
-.mn-back summary .st { margin-left: auto; font-family: var(--font-data); font-size: 12px; color: var(--muted); }
 .mn-also { margin-top: 16px; }
 .mn-also .mn-chip { min-height: 44px; }
-.mn-alsotop .mn-also { margin: 8px 0 12px; }
-.mn-mapbtn { display: flex; width: 100%; justify-content: space-between; margin-top: 10px; }
 .mn-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 0 4px; }
 .mn-chip { font: inherit; font-size: 13px; padding: 7px 10px; min-height: 36px; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); border-radius: 0; font-weight: 400; }
 .mn-spec { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0; border: 1px solid var(--ink); margin: 0; }
@@ -80,28 +63,15 @@
 .mn-seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
 
 /* a chapter */
-.mn-chh { display: flex; gap: 12px; align-items: baseline; }
+
 .mn-num { font-family: var(--font-data); font-size: 20px; font-weight: 500; color: var(--muted); }
-.mn-step { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: flex-start; }
-.mn-step .n { font-family: var(--font-data); font-size: 13px; font-weight: 500; color: var(--muted); width: 1.6em; flex: none; padding-top: 2px; }
-.mn-step .b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.mn-step .b p { font-size: 14.5px; line-height: 1.4; }
-.mn-step .b b { font-weight: 600; }
-.mn-step .row { gap: 8px; }
-.mn-step.done .b > p:first-child { color: var(--muted); }
 .mn-tick { width: 24px; height: 24px; border: 1.5px solid var(--line); flex: none; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; color: var(--done); margin-top: 2px; }
-.mn-step.done .mn-tick { border-color: var(--done); }
 .mn-note { border-left: 3px solid var(--ink); background: var(--panel); padding: 10px 12px; font-size: 13.5px; line-height: 1.45; }
 .mn-note b { font-weight: 600; }
 
 /* "Something's wrong" */
-.mn-sos { border: 1.5px solid var(--bad); }
-.mn-sos summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; min-height: 48px; cursor: pointer; font-weight: 600; color: var(--bad); list-style: none; }
-.mn-sos summary::-webkit-details-marker { display: none; }
+
 .mn-sosi { width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid var(--bad); }
-.mn-sos > p, .mn-sos ul { padding: 0 14px; }
-.mn-sos ul { list-style: none; margin: 0 0 8px; }
-.mn-sos .mn-row { font-size: 14.5px; }
 
 /* the top line on every page but Home (2026-11-28): the branch's stripe, a small Back arrow, and the parent line */
 .crumb { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 44px; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-top: 4px solid var(--b, var(--line)); border-bottom: 1px solid var(--line); padding: 2px 0; margin-top: -10px; }
@@ -167,12 +137,7 @@
 .mn-inl .mission { padding: 0; border: 0; background: transparent; }
 .mn-inl .mission h2 { font-size: 22px; }
 .mn-tree p b { font-weight: 600; }
-.mn-note.sev-stop { border-left-color: var(--bad); background: var(--bad-bg); }
-.mn-note.sev-act { border-left-color: var(--warn); background: var(--warn-bg); }
-.mn-note.sev-ok { border-left-color: var(--ok); background: var(--ok-bg); }
-.mn-chnote { padding: 2px 0 0 3.4em; }
-.mn-homefoot { padding: 6px 0 2px; }
-@media (max-width: 600px) { .mn-stepb { padding-left: 0; } .mn-chnote { padding-left: 0; } .mn-chh2 .mn-num { width: 3em; } }
+@media (max-width: 600px) { .mn-stepb { padding-left: 0; } .mn-chh2 .mn-num { width: 3em; } }
 /* the part page's Plan & shop section (2026-11-28): the catalog's items for this part, each opening to its four ways */
 .sp-px > summary .t .pill { margin-left: 4px; vertical-align: 1px; }
 .sp-px > summary .sp-price { margin-top: 0; color: var(--ink); }
@@ -225,14 +190,7 @@
 .tk-rev p { font-size: 14px; line-height: 1.4; }
 .tk-rev p b { font-weight: 600; }
 /* the strip on the home */
-.tk-strip { display: flex; gap: 14px; align-items: stretch; width: 100%; text-align: left; border: 1.5px solid var(--ink); background: var(--panel); padding: 10px 14px; color: var(--ink); font: inherit; cursor: pointer; border-radius: 0; }
-.tk-stripn { font-family: var(--font-display); font-weight: 800; font-size: 40px; line-height: 1; align-self: center; flex: none; font-variant-numeric: tabular-nums; }
-.tk-stripn small { font-size: 16px; font-weight: 600; }
-.tk-stripb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.tk-segs { display: flex; gap: 3px; height: 8px; }
-.tk-segs i { display: block; background: var(--line); min-width: 4px; }
-.tk-segs i.r1 { background: var(--none); }
-.tk-segs i.r2 { background: var(--done); }
+
 /* the G1 task list on an area page */
 .tk-group { font-family: var(--font-data); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); padding: 12px 0 2px; border-bottom: 1px solid var(--line); }
 .tk-task { border-bottom: 1px solid var(--line); }
@@ -253,35 +211,12 @@
 @media (max-width: 600px) { .tk-taskb { padding-left: 0; } }
 
 /* ---------- the path (2026-10-15): one Next card on the home, the whole path on its own page ---------- */
-.mn-next { border-color: var(--new); }
-.mn-next h3 { font-size: 26px; }
-.mn-pbar { height: 8px; background: var(--line); overflow: hidden; }
-.mn-pbar i { display: block; height: 100%; background: var(--ink); }
-.mn-unit { font-family: var(--font-data); font-size: 11px; letter-spacing: .1em; color: var(--new-ink); margin-top: 4px; }
-.mn-park { font-size: 13.5px; color: var(--muted); }
-.mn-park > summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
-.mn-park[open] { display: flex; flex-direction: column; gap: 8px; }
-.mn-park[open] > button { align-self: flex-start; }
-.mn-parked { line-height: 1.6; }
-.mn-homenote { margin-top: 6px; }
-.mn-unitx { border-bottom: 1px solid var(--line); }
-.mn-unitx > summary { list-style: none; cursor: pointer; display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; min-height: 44px; }
-.mn-unitx > summary::-webkit-details-marker { display: none; }
-.mn-unitx > summary .n { font-family: var(--font-data); font-size: 13px; font-weight: 500; color: var(--muted); width: 1.8em; flex: none; padding-top: 2px; }
-.mn-unitx > summary .b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.mn-unitx > summary .t { font-weight: 600; font-size: 15px; line-height: 1.3; }
-.mn-unitx > summary .kind { font-family: var(--font-data); font-size: 11px; letter-spacing: .06em; color: var(--muted); }
-.mn-unitx.locked > summary .t { color: var(--none); }
-.mn-unitx.resume > summary .n, .mn-unitx.resume > summary .mn-tick { color: var(--new-ink); }
-.mn-unitx.closed .mn-tick { border-color: var(--done); }
-.mn-unitx > .status, .mn-unitx > .mn-list { padding-left: 2.6em; }
-.mn-unitx > .mn-list { padding-bottom: 10px; }
+
 .tk-task.locked { display: flex; gap: 10px; align-items: baseline; padding: 10px 0; color: var(--none); }
 .tk-task.locked .n { font-family: var(--font-data); font-size: 12.5px; width: 2.6em; flex: none; }
 .tk-task.locked .b { flex: 1; min-width: 0; font-size: 14.5px; line-height: 1.35; }
 .tk-task.locked .mn-mono { font-size: 11px; flex: none; }
 .mn-locked { border: 1px dashed var(--none); padding: 10px 12px; font-size: 13px; color: var(--muted); }
-.mn-stamp { display: inline-block; transform: rotate(-6deg); border: 2px solid var(--done); color: var(--done); font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: .12em; padding: 2px 6px; }
 
 /* The car drawing as the map (2026-11-28): the side view leads Home and The car; a small copy in the top line of an
    area or part page marks where you are. */

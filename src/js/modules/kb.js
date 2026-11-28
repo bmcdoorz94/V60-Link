@@ -91,10 +91,6 @@
       if (kind === "kb") { kb.art = window.V60_ARTICLES.filter(function (a) { return a.id === id; })[0] || null; kb.view = kb.art ? "art" : "home"; api.go("kb"); return true; }
       return false;
     },
-    today: function (api) {
-      var F = window.V60_FACTS, f = F[Math.floor(Date.now() / 864e5) % F.length];
-      return [{ order: 40, html: '<article class="tcard"><h3>Know your car</h3><p class="status">' + api.esc(f.q) + '</p><p class="bigline sm">' + api.esc(f.a) + '</p><button type="button" class="quiet" data-jump="tab:kb">Open the library</button></article>' }];
-    }
   });
   window.V60_KB.search = search; window.V60_KB.toks = toks;
 })();

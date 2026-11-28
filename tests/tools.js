@@ -12,7 +12,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   // since the reference redesign (2026-11-26) every article is in the Library from the start
   ok(await p.evaluate(() => window.V60_KNOW.article('a-ase')), 'the ASE article is in the Library on day one');
 
-  await p.evaluate(() => { const s = V60.mod('story'); s.all = true; V60.setMod('story', s); V60.save(); __v60.go('glove'); });
+  await p.evaluate(() => { const s = V60.mod('story') || {}; s.all = true; V60.setMod('story', s); V60.save(); __v60.go('glove'); });
   await p.waitForTimeout(300);
   const tiers = await p.$$eval('#gbTools .ttier h4', els => els.map(e => e.textContent));
   ok(tiers.length === 3 && /Tier 1/.test(tiers[0]) && /Tier 3/.test(tiers[2]), 'three tiers shown: ' + JSON.stringify(tiers));

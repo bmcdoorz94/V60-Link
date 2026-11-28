@@ -60,7 +60,6 @@
       var last = s[s.length - 1].mpg, prev = s.slice(-5, -1), avg = prev.reduce(function (a, x) { return a + x.mpg; }, 0) / prev.length;
       if (last < avg * 0.85) list.push({ sev: 50, text: "Fuel economy dropped to " + last.toFixed(1) + " mpg from your usual " + avg.toFixed(1) + ". Check tire pressures first, then brakes dragging and the air filter.", jump: "tab:fuel" });
     },
-    xp: function (api) { var d = api.mod("fuel"); if (!d) return 0; return Math.min(150, d.fills.length * 5 + d.exp.length * 3); },
     expose: { mpgSeries: mpgSeries }
   });
   window.V60_FUEL = { addExpense: function (api, e) { var d = data(api); d.exp.push(e); api.save(); } };

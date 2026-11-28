@@ -21,90 +21,9 @@
   <div id="crumb" class="crumb" hidden></div>
   <nav class="subnav" id="subnav" role="tablist" aria-label="Pages in this section"></nav>
 
-  <!-- ACADEMY -->
-  <div class="panel" id="p-academy">
-    <section>
-      <h2>Lessons</h2>
-      <p class="lede">This is where you learn how things work. The Story decides what to learn next and sends you here; finishing a lesson or a check at the car ticks the matching Story step. You can also browse everything here in order.</p>
-      <div class="row"><button type="button" class="quiet" data-jump="tab:story">Back to the Story</button></div>
-    </section>
+  <!-- LESSON: one lesson on its own page, for an old mission: link no part page holds -->
+  <div class="panel" id="p-academy" hidden>
     <div id="acadBody" style="display:flex;flex-direction:column;gap:18px"></div>
-  </div>
-
-  <!-- ENGINE BAY -->
-  <div class="panel" id="p-engine" hidden>
-    <section>
-      <h2>Engine bay</h2>
-      <p class="lede">Your engine bay as you see it standing at the front bumper with the hood up: the windshield at the top, the hood catch at the bottom, the driver side on the right. Solid parts sit where Volvo's own drawing of the 4-cylinder engine bay puts them (<a href="https://www.volvocars.com/us/support/car/v60/2016/article/b71053e7aa65e1e6c0a801e800f4fff8/f8938102aa693f3ac0a801e8017afe89/cc0c2d67b96a845fc0a801e8012da814/" target="_blank" rel="noopener">2016 V60 manual, Engine compartment – overview</a>). Dashed parts with a question mark (the coils and the timing belt, which sit under covers) are on your car, but Volvo's drawing does not show them. Tap any part for what it does and what you can check. "My photo" is optional and never replaces this drawing.</p>
-      <div class="row seg" id="ebMode" role="group" aria-label="View"></div>
-    </section>
-    <div class="ebwrap">
-      <div class="ebmain">
-        <div id="ebStage" class="ebstage"></div>
-        <div id="ebPhotoTools" class="row" hidden>
-          <div class="field"><label for="ebPhotoSel">Photo</label><select id="ebPhotoSel"></select></div>
-          <div class="field"><label for="ebPinSel">Pin a part</label><select id="ebPinSel"></select></div>
-          <button type="button" class="quiet" id="ebUnpin">Remove selected pin</button>
-          <p class="status" id="ebPinHelp"></p>
-        </div>
-        <div class="toggles" id="ebLayers" role="group" aria-label="Overlay layers"></div>
-      </div>
-      <aside class="ebside">
-        <div class="row"><button type="button" id="ebGameBtn">Play: find it</button></div>
-        <div id="ebGame"></div>
-        <div id="ebInfo" class="ebinfo"></div>
-        <div id="ebLayerInfo"></div>
-      </aside>
-    </div>
-  </div>
-
-  <!-- BAY -->
-  <div class="panel" id="p-bay" hidden>
-    <section>
-      <h2>The bay</h2>
-      <p class="lede">Pick a system to see its parts, what wears out, and how to check it. Rate each part as you inspect it and the pins turn into a heat map of the whole car. Ratings stay on this page and feed the Health tab.</p>
-      <div class="row">
-        <div class="field"><label for="overlay">Pin colors show</label>
-          <select id="overlay"><option value="cond">Condition you rated</option><option value="maint">Service intervals</option></select>
-        </div>
-        <div class="legend" aria-label="Pin color legend"><span><i style="background:var(--ok)"></i>Good</span><span><i style="background:var(--warn)"></i>Watch</span><span><i style="background:var(--bad)"></i>Act</span><span><i style="background:var(--none)"></i>Unrated</span></div>
-      </div>
-      <div class="bay" id="bayDiagram"></div>
-      <div class="sysrow" id="sysRow" role="group" aria-label="Systems"></div>
-    </section>
-    <section id="sysDetail"></section>
-    <div class="note"><b>Safety.</b> Support the car on jack stands, never a jack alone. Leave airbags, high-pressure fuel lines and anything on the brake hydraulics you are not sure about to a shop. "Easy" means driveway and basic tools, "Moderate" means hand tools and patience, "Shop" means special tools or safety systems.</div>
-  </div>
-
-  <!-- DIAGNOSE -->
-  <div class="panel" id="p-diag" hidden>
-    <section>
-      <h2>Quick symptom lookup</h2>
-      <p class="lede">Pick what you notice for the usual suspects, cheapest checks first. For a step-by-step diagnosis that asks questions, use <button type="button" class="quiet" data-jump="tab:trouble">Troubleshoot</button>.</p>
-      <div class="field" style="max-width:26em"><label for="symSel">What is it doing?</label><select id="symSel"></select></div>
-      <div id="symOut"></div>
-    </section>
-    <section>
-      <h2>Trouble code lookup</h2>
-      <p class="lede">Type an OBD-II code from a scanner. The meaning comes from the standard definitions; the causes are the common ones, not a diagnosis.</p>
-      <div class="field" style="max-width:16em"><label for="codeIn">Code</label><input id="codeIn" class="mono" type="text" maxlength="5" placeholder="P0128" autocomplete="off" spellcheck="false"></div>
-      <div id="codeOut"></div>
-    </section>
-    <section>
-      <h2>Code log</h2>
-      <form id="codeForm" class="row" autocomplete="off">
-        <div class="field"><label for="clCode">Code</label><input id="clCode" class="mono" type="text" maxlength="5" required style="width:7em"></div>
-        <div class="field"><label for="clDate">Date</label><input id="clDate" type="date" required></div>
-        <div class="field"><label for="clMiles">Odometer</label><input id="clMiles" type="number" inputmode="numeric" min="0" step="1"></div>
-        <div class="field"><label for="clState">State</label><select id="clState"><option value="active">Active</option><option value="cleared">Cleared, may return</option><option value="resolved">Fixed</option></select></div>
-        <div class="field" style="flex:1 1 14em"><label for="clNote">Notes</label><input id="clNote" class="wide" type="text" maxlength="200"></div>
-        <button type="submit">Add code</button>
-      </form>
-      <div class="scroll"><table><thead><tr><th>Code</th><th>Meaning</th><th class="num">Date</th><th class="num">Miles</th><th>State</th><th></th></tr></thead><tbody id="codeBody"></tbody></table></div>
-      <div class="row"><div class="field"><label for="linkFile">Import a V60 Link report (.json)</label><input id="linkFile" type="file" accept=".json,application/json"></div><span class="status" id="linkStatus" role="status"></span></div>
-      <div id="lastScan"></div>
-    </section>
-    <div class="note calm"><b>What a generic scanner covers.</b> A basic OBD-II adapter reads engine and emissions codes. Airbag, ABS, transmission detail and Volvo-specific codes usually need Volvo-aware software such as the dealer's VIDA or a capable aftermarket tool.</div>
   </div>
 
   <!-- DATA LAB -->
@@ -153,117 +72,6 @@
       <p class="lede">Your baseline is the median of your earlier saved runs, so the page compares the car with itself rather than with a generic spec. It needs at least three saved runs. Warm-up time depends on outside temperature, so compare runs from similar weather.</p>
       <ul class="finds" id="driftFinds"></ul>
       <div class="sparks" id="sparks"></div>
-    </section>
-  </div>
-
-  <!-- HEALTH -->
-  <div class="panel" id="p-health" hidden>
-    <section>
-      <h2>Health</h2>
-      <p class="lede">A prioritizer built from what you have entered: service status, part ratings, active codes, oil use and your latest saved run. It ranks your to-do list and is not a diagnosis. Inputs you have not entered are left out, and the page says how many it used.</p>
-      <div class="score card" id="scoreCard"></div>
-    </section>
-    <section>
-      <h2>Fix first</h2>
-      <ul class="actions" id="actions"></ul>
-    </section>
-    <section>
-      <h2>Next 12 months</h2>
-      <p class="lede">What is due or likely, with national price ranges researched in October 2026. Tick items in or out to build your own budget. Austin quotes will differ, so treat these as a starting point for calling shops.</p>
-      <div class="row"><div class="field"><label for="budMpy">Miles you drive per year</label><input id="budMpy" type="number" inputmode="numeric" min="500" step="500" value="5000"></div><button type="button" class="quiet" id="budReset">Reset picks</button></div>
-      <div id="budTotal"></div>
-      <div class="scroll"><table class="budget"><thead><tr><th>Item</th><th class="num">Shop</th><th class="num">DIY</th></tr></thead><tbody id="budBody"></tbody></table></div>
-    </section>
-    <section id="askBox" hidden>
-      <h2>Ask about my car</h2>
-      <p class="lede">Claude reads the summary of your records (service status, low-rated parts and notes, active codes, oil rate, latest run) and answers your question. It cannot see the car, so treat the answer as a lead to check.</p>
-      <div class="field"><label for="askQ">Question</label><textarea id="askQ" placeholder="What should I do first, and what can I do myself?"></textarea></div>
-      <div class="row"><button type="button" id="askGo">Ask</button><button type="button" class="quiet" id="askStop" hidden>Stop</button><span class="status" id="askStatus"></span></div>
-      <div class="answer" id="askOut" aria-live="polite">The answer shows here.</div>
-    </section>
-    <section id="backupSec">
-      <h2>Back up and restore</h2>
-      <p class="lede">Your progress lives on this device. A backup file (save it to iCloud Drive or Files) is the way to move it to another browser, such as Bluefy, or to recover it.</p>
-      <div class="row">
-        <button type="button" class="quiet" id="exportBtn">Download backup</button>
-        <div class="field"><label for="importFile">Restore from backup (.json)</label><input id="importFile" type="file" accept=".json,application/json"></div>
-        <button type="button" class="quiet" id="importGo" hidden>Replace my data with this file</button>
-        <span class="status" id="backupStatus"></span>
-      </div>
-    </section>
-  </div>
-
-  <!-- RECORDS -->
-  <div class="panel" id="p-records" hidden>
-    <section class="card remind">
-      <h3>Reminders</h3>
-      <p class="lede">Put the checks on your calendar, so the car reminds you instead of you remembering it. Each button saves a calendar file. Open it on your iPhone to add it.</p>
-      <div class="row">
-        <button type="button" id="icsMonthly">Monthly 10-minute check</button>
-        <button type="button" class="quiet" id="icsDue">Next due services</button>
-        <span class="status" id="icsStatus" role="status"></span>
-      </div>
-    </section>
-    <section id="due">
-      <h2>What's due</h2>
-      <p class="lede">Each item compares the last record against its interval. Items tagged "verify" have sources that disagree, so confirm them against your owner's manual or a Volvo dealer.</p>
-      <div class="scroll"><table><thead><tr><th>Item</th><th class="num">Interval</th><th>Last done</th><th>Status</th></tr></thead><tbody id="dueBody"></tbody></table></div>
-    </section>
-    <section id="log">
-      <h2>Service log</h2>
-      <form id="logForm" class="row" autocomplete="off">
-        <div class="field"><label for="logDate">Date</label><input id="logDate" type="date" required></div>
-        <div class="field"><label for="logMiles">Odometer</label><input id="logMiles" type="number" inputmode="numeric" min="0" step="1" required></div>
-        <div class="field"><label for="logItem">Work done</label><select id="logItem"></select></div>
-        <div class="field" style="flex:1 1 14em"><label for="logNote">Notes (shop, parts, cost)</label><input id="logNote" class="wide" type="text" maxlength="200"></div>
-        <button type="submit">Add entry</button>
-      </form>
-      <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Miles</th><th>Work</th><th>Notes</th><th></th></tr></thead><tbody id="logBody"></tbody></table></div>
-    </section>
-    <section id="oil">
-      <h2>Oil watch</h2>
-      <p class="lede">Early 2015 and 2016 Drive-E engines are known for burning oil, and Volvo's warranty process asks for a documented consumption test. A running record of oil-level checks gives you that paper trail and shows the trend early.</p>
-      <form id="oilForm" class="row" autocomplete="off">
-        <div class="field"><label for="oilDate">Date</label><input id="oilDate" type="date" required></div>
-        <div class="field"><label for="oilMiles">Odometer</label><input id="oilMiles" type="number" inputmode="numeric" min="0" step="1" required></div>
-        <div class="field"><label for="oilQts">Quarts added (0 if none)</label><input id="oilQts" type="number" inputmode="decimal" min="0" step="0.25" value="0" required></div>
-        <button type="submit">Add check</button>
-      </form>
-      <div class="card" id="oilReadout" style="display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline"></div>
-      <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Miles</th><th class="num">Quarts added</th><th></th></tr></thead><tbody id="oilBody"></tbody></table></div>
-      <p class="lede">The rate counts quarts added after your first check, divided by the miles since it. Start the log right after an oil change, when the level reads full.</p>
-    </section>
-  </div>
-
-  <!-- SIMULATOR -->
-  <div class="panel" id="p-sim" hidden>
-    <section>
-      <h2>Fault simulator</h2>
-      <p class="lede">Break the car on purpose and watch what the data does. The dashed line is a healthy V60 on the same drive, and the solid line is the car with your faults dialed in. Once your adapter arrives, your real logs will look familiar.</p>
-      <div class="row seg" role="group" aria-label="Mode"><button type="button" class="quiet" id="simModeS" aria-pressed="true">Sandbox</button><button type="button" class="quiet" id="simModeM" aria-pressed="false">Mystery car</button><span class="status" id="simScore"></span></div>
-    </section>
-    <section id="simControls" class="card">
-      <div class="row">
-        <div class="field"><label for="simRoute">Route</label><select id="simRoute"><option value="mixed">Mixed drive</option><option value="city">City stop-and-go</option><option value="highway">Highway with a merge</option><option value="traffic">Traffic jam, hot afternoon</option></select></div>
-        <div class="field" style="flex:1 1 14em"><label for="simAmb">Outside temperature <span id="simAmbV">24 °C / 75 °F</span></label><input type="range" id="simAmb" min="0" max="40" step="1" value="24"></div>
-        <button type="button" class="quiet" id="simReset">Reset to healthy</button>
-      </div>
-      <div class="faults" id="simFaults"></div>
-    </section>
-    <section id="simMystery" class="card" hidden>
-      <div id="simQ"></div>
-      <div class="row"><button type="button" id="simGuess">Lock in answer</button><button type="button" class="quiet" id="simHint">Show healthy reference (hint)</button><button type="button" class="quiet" id="simNext">New mystery car</button><span class="status" id="simRes" role="status"></span></div>
-      <div id="simReveal" hidden></div>
-    </section>
-    <section>
-      <div class="slegend"><span><i class="lg base"></i>Healthy V60</span><span><i class="lg now"></i>This car</span></div>
-      <div class="toggles" id="simShow" role="group" aria-label="Channels to chart"></div>
-      <div id="simCharts" style="display:flex;flex-direction:column;gap:10px"></div>
-      <h3>What the analyzer flags</h3>
-      <p class="lede" style="font-size:14px">These come from the same checks the Data lab runs on your real logs.</p>
-      <ul class="finds" id="simFinds"></ul>
-      <div id="simWhy" style="display:flex;flex-direction:column;gap:8px"></div>
-      <div class="row"><button type="button" class="quiet" id="simToLab">Open this drive in the Data lab</button></div>
     </section>
   </div>
 
@@ -523,6 +331,82 @@
         <li><a href="https://www.carcomplaints.com/Volvo/S60/2015/engine/engine.shtml" target="_blank" rel="noopener">CarComplaints: 2015 S60 engine owner reports</a></li>
       </ul>
       <p class="lede">Part descriptions, code meanings, symptom lists and data-lab thresholds are general automotive knowledge, not Volvo-specific specs. Service intervals marked "verify" differ between sources, and some come from other model years or from UK plans in kilometers, converted here. Volvo's dealer system is the final word for your VIN.</p>
+    </section>
+  </div>
+  <!-- Sections of retired pages that now live elsewhere: tidy.js moves each one, whole and with the same element ids,
+       into the page that owns the job (the code lookup, code log and scanner note into Fix; Ask about my car into Fix;
+       the reminders, service log and oil watch into Maintenance; Back up and restore into Settings). -->
+  <div id="moveHold" hidden>
+    <section>
+      <h2>Trouble code lookup</h2>
+      <p class="lede">Type an OBD-II code from a scanner. The meaning comes from the standard definitions; the causes are the common ones, not a diagnosis.</p>
+      <div class="field" style="max-width:16em"><label for="codeIn">Code</label><input id="codeIn" class="mono" type="text" maxlength="5" placeholder="P0128" autocomplete="off" spellcheck="false"></div>
+      <div id="codeOut"></div>
+    </section>
+    <section>
+      <h2>Code log</h2>
+      <form id="codeForm" class="row" autocomplete="off">
+        <div class="field"><label for="clCode">Code</label><input id="clCode" class="mono" type="text" maxlength="5" required style="width:7em"></div>
+        <div class="field"><label for="clDate">Date</label><input id="clDate" type="date" required></div>
+        <div class="field"><label for="clMiles">Odometer</label><input id="clMiles" type="number" inputmode="numeric" min="0" step="1"></div>
+        <div class="field"><label for="clState">State</label><select id="clState"><option value="active">Active</option><option value="cleared">Cleared, may return</option><option value="resolved">Fixed</option></select></div>
+        <div class="field" style="flex:1 1 14em"><label for="clNote">Notes</label><input id="clNote" class="wide" type="text" maxlength="200"></div>
+        <button type="submit">Add code</button>
+      </form>
+      <div class="scroll"><table><thead><tr><th>Code</th><th>Meaning</th><th class="num">Date</th><th class="num">Miles</th><th>State</th><th></th></tr></thead><tbody id="codeBody"></tbody></table></div>
+      <div class="row"><div class="field"><label for="linkFile">Import a V60 Link report (.json)</label><input id="linkFile" type="file" accept=".json,application/json"></div><span class="status" id="linkStatus" role="status"></span></div>
+      <div id="lastScan"></div>
+    </section>
+    <div class="note calm"><b>What a generic scanner covers.</b> A basic OBD-II adapter reads engine and emissions codes. Airbag, ABS, transmission detail and Volvo-specific codes usually need Volvo-aware software such as the dealer's VIDA or a capable aftermarket tool.</div>
+    <section class="card remind">
+      <h3>Reminders</h3>
+      <p class="lede">Put the checks on your calendar, so the car reminds you instead of you remembering it. Each button saves a calendar file. Open it on your iPhone to add it.</p>
+      <div class="row">
+        <button type="button" id="icsMonthly">Monthly 10-minute check</button>
+        <button type="button" class="quiet" id="icsDue">Next due services</button>
+        <span class="status" id="icsStatus" role="status"></span>
+      </div>
+    </section>
+    <section id="log">
+      <h2>Service log</h2>
+      <form id="logForm" class="row" autocomplete="off">
+        <div class="field"><label for="logDate">Date</label><input id="logDate" type="date" required></div>
+        <div class="field"><label for="logMiles">Odometer</label><input id="logMiles" type="number" inputmode="numeric" min="0" step="1" required></div>
+        <div class="field"><label for="logItem">Work done</label><select id="logItem"></select></div>
+        <div class="field" style="flex:1 1 14em"><label for="logNote">Notes (shop, parts, cost)</label><input id="logNote" class="wide" type="text" maxlength="200"></div>
+        <button type="submit">Add entry</button>
+      </form>
+      <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Miles</th><th>Work</th><th>Notes</th><th></th></tr></thead><tbody id="logBody"></tbody></table></div>
+    </section>
+    <section id="oil">
+      <h2>Oil watch</h2>
+      <p class="lede">Early 2015 and 2016 Drive-E engines are known for burning oil, and Volvo's warranty process asks for a documented consumption test. A running record of oil-level checks gives you that paper trail and shows the trend early.</p>
+      <form id="oilForm" class="row" autocomplete="off">
+        <div class="field"><label for="oilDate">Date</label><input id="oilDate" type="date" required></div>
+        <div class="field"><label for="oilMiles">Odometer</label><input id="oilMiles" type="number" inputmode="numeric" min="0" step="1" required></div>
+        <div class="field"><label for="oilQts">Quarts added (0 if none)</label><input id="oilQts" type="number" inputmode="decimal" min="0" step="0.25" value="0" required></div>
+        <button type="submit">Add check</button>
+      </form>
+      <div class="card" id="oilReadout" style="display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline"></div>
+      <div class="scroll"><table><thead><tr><th>Date</th><th class="num">Miles</th><th class="num">Quarts added</th><th></th></tr></thead><tbody id="oilBody"></tbody></table></div>
+      <p class="lede">The rate counts quarts added after your first check, divided by the miles since it. Start the log right after an oil change, when the level reads full.</p>
+    </section>
+    <section id="askBox" hidden>
+      <h2>Ask about my car</h2>
+      <p class="lede">Claude reads the summary of your records (service status, low-rated parts and notes, active codes, oil rate, latest run) and answers your question. It cannot see the car, so treat the answer as a lead to check.</p>
+      <div class="field"><label for="askQ">Question</label><textarea id="askQ" placeholder="What should I do first, and what can I do myself?"></textarea></div>
+      <div class="row"><button type="button" id="askGo">Ask</button><button type="button" class="quiet" id="askStop" hidden>Stop</button><span class="status" id="askStatus"></span></div>
+      <div class="answer" id="askOut" aria-live="polite">The answer shows here.</div>
+    </section>
+    <section id="backupSec">
+      <h2>Back up and restore</h2>
+      <p class="lede">Your progress lives on this device. A backup file (save it to iCloud Drive or Files) is the way to move it to another browser, such as Bluefy, or to recover it.</p>
+      <div class="row">
+        <button type="button" class="quiet" id="exportBtn">Download backup</button>
+        <div class="field"><label for="importFile">Restore from backup (.json)</label><input id="importFile" type="file" accept=".json,application/json"></div>
+        <button type="button" class="quiet" id="importGo" hidden>Replace my data with this file</button>
+        <span class="status" id="backupStatus"></span>
+      </div>
     </section>
   </div>
 </main>

@@ -96,7 +96,6 @@
         if (dn) { markDone(api, dn); render(api); }
       });
     },
-    xp: function (api) { var d = api.mod("diy"); if (!d) return 0; return Object.keys(d.done).reduce(function (s, k) { var j = JOBS.filter(function (x) { return x.id === k; })[0]; return s + (j ? 25 * j.lvl : 0); }, 0); },
     jump: function (api, kind, id) { if (kind === "diy") { dj.open = id; api.go("diy"); return true; } return false; }
   });
 })();

@@ -1,6 +1,7 @@
 /* The workshop manual: home ("The car"), the views you look into, each part's manual (item) and its chapters.
    Everything is open; no page shows progress (no bars, counts, stamps or markers, 2026-11-28). Only how-to jobs and checks done
-   at the car carry a tick (o.tick). Saved closed/opened/went data is still kept, just not shown. Also the gate for old pages.
+   at the car carry a tick (o.tick). Saved closed/opened/went data is still kept, just not shown. The path that once led
+   through every chapter was deleted with the game code (2026-11-28); its saved marks (parked) stay in storage.
    Data lives in src/js/data/manual.js. Saved state under api.mod("manual"):
      opened{chapterId: date}  closed{chapterId: date}  manual{stepKey: date}  went{stepKey: 1}  last: chapterId
      views{viewId: {photo: photoId, pins: {itemId: [fx, fy]}}}  sel{viewId: itemId} */
@@ -14,20 +15,6 @@
     it.chapters.forEach(function (c, i) { c.id = it.num + "." + (i + 1); c.item = it; c.idx = i; CH[c.id] = c; CHLIST.push(c); });
   });
   VIEWS.forEach(function (v) { v.items = ITEMS.filter(function (it) { return it.view === v.id; }); });
-  /* the path (data/path.js): one strict line through every chapter, the G1 study and the quizzes */
-  var UNITS = window.V60_PATH_DATA || [], STAGES = [], STAGE_OF_CH = {}, STAGE_OF_TASK = {}, STAGE_BY_KEY = {};
-  function range(r) { var m = /^([A-G])(\d+)-[A-G](\d+)$/.exec(r), out = []; if (!m) return out; for (var i = +m[2]; i <= +m[3]; i++) out.push(m[1] + i); return out; }
-  UNITS.forEach(function (u, ui) {
-    u.num = ui + 1;
-    u.stages.forEach(function (s) {
-      var st = { unit: u, n: STAGES.length + 1, park: s.park || null };
-      if (s.ch) { st.kind = "ch"; st.ch = s.ch; st.key = "ch:" + s.ch; STAGE_OF_CH[s.ch] = st; }
-      else if (s.g1) { st.kind = "g1"; st.tasks = range(s.g1); st.range = s.g1; st.t = s.t; st.key = "g1:" + s.g1; st.tasks.forEach(function (t) { STAGE_OF_TASK[t] = st; }); }
-      else if (s.quiz) { st.kind = "quiz"; st.area = s.quiz; st.rung = s.rung || 1; st.key = "quiz:" + s.quiz + ":" + st.rung; }
-      else { st.kind = "mock"; st.key = "mock"; }
-      STAGES.push(st); STAGE_BY_KEY[st.key] = st;
-    });
-  });
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
 
@@ -39,8 +26,6 @@
     return d;
   }
   function mod(api, id, def) { return api.mod(id) || def; }
-  function storyD(api) { return mod(api, "story", {}); }
-  function allOn(api) { var s = storyD(api); return !!(s.all || (s.closed && s.closed.fin)); }
 
   /* ---------- steps: what counts as done, and where Go leads ---------- */
   function missionTitle(api, id) { var t = null; (api.CHAPTERS || []).forEach(function (c) { (c.missions || []).forEach(function (m) { if (m.id === id) t = m.title; }); }); return t; }
@@ -90,106 +75,20 @@
   function bust() { cache = null; }
   function compute(api) {
     if (cache) return cache;
-    var closed = {}, open = {}, d = D(api), all = allOn(api);
-    CHLIST.forEach(function (c) { closed[c.id] = c.steps.every(function (s, i) { return s.optional || info(api, c, i).done; }); });
-    /* the path decides what is open: every step up to the first one not done (or set aside) */
-    var tr = api.mod("track") || {}, read = tr.read || {}, quiz = tr.quiz || {}, g1 = tr.g1 || {}, done = {}, cur = null, reached = {}, nDone = 0;
-    STAGES.forEach(function (s) {
-      done[s.key] = s.kind === "ch" ? !!closed[s.ch] : s.kind === "g1" ? s.tasks.every(function (t) { return !!read[t]; }) : s.kind === "quiz" ? !!(quiz[s.area + ":" + s.rung] || {}).passed : !!g1.passed;
-      if (done[s.key]) nDone++;
-      if (!cur && !done[s.key] && !d.parked[s.key]) cur = s;
-    });
-    STAGES.forEach(function (s) { if (all || !cur || s.n <= cur.n) reached[s.key] = true; });
-    CHLIST.forEach(function (c) { var s = STAGE_OF_CH[c.id]; open[c.id] = closed[c.id] || !!(s && reached[s.key]) || (!s && all); });
-    var parked = STAGES.filter(function (s) { return d.parked[s.key] && !done[s.key]; });
-    cache = { closed: closed, open: open, d: d, done: done, cur: cur, reached: reached, nDone: nDone, parked: parked };
+    var closed = {}, open = {}, d = D(api);
+    /* every chapter is open; closed is still worked out (the G1 shelf counts it as hands-on work done) */
+    CHLIST.forEach(function (c) { closed[c.id] = c.steps.every(function (s, i) { return s.optional || info(api, c, i).done; }); open[c.id] = true; });
+    cache = { closed: closed, open: open, d: d };
     return cache;
   }
-  /* the path, as the rest of the app sees it */
-  function stageTitle(s) {
-    if (s.kind === "ch") { var c = CH[s.ch]; return c.item ? c.item.num + " " + c.item.n + " · " + c.t : PREFACE.n; }
-    if (s.kind === "g1") return "Study: " + s.t;
-    var a = s.kind === "quiz" && window.V60_TRACK_DATA ? window.V60_TRACK_DATA.areas.filter(function (x) { return x.id === s.area; })[0] : null;
-    if (s.kind === "quiz") return "Quiz: " + (a ? a.n : s.area) + ", " + (s.rung === 2 ? "Technician" : "Owner");
-    return "The mock G1";
-  }
-  function stageDesc(s) {
-    if (s.kind === "ch") return CH[s.ch].d;
-    if (s.kind === "g1") return s.tasks.length + " of ASE's G1 tasks, each with what it is, how it is done and how it applies to your car. Open each one to study it.";
-    if (s.kind === "quiz") return "Ten questions in ASE's styles. 70 % passes. A miss shows the answer, why, and the source.";
-    return "55 questions drawn the way the test weights its areas, 90 minutes on the clock, and a score report by area.";
-  }
-  function stageGo(s) { return s.kind === "ch" ? "ch:" + s.ch : s.kind === "g1" ? "study:" + s.range : s.kind === "quiz" ? "quiz:" + s.area + ":" + s.rung : "track:g1"; }
-  function stageStarted(api, s) {
-    if (s.kind === "ch") { var c = CH[s.ch]; return c.steps.some(function (q, i) { return info(api, c, i).done; }); }
-    if (s.kind === "g1") { var r = (api.mod("track") || {}).read || {}; return s.tasks.some(function (t) { return !!r[t]; }); }
-    return false;
-  }
-  function stageState(api, s) { var x = compute(api); return x.done[s.key] ? "done" : x.d.parked[s.key] ? "parked" : x.cur === s ? "current" : x.reached[s.key] ? "open" : "locked"; }
-  function chStatus(api, c) {
-    var x = compute(api), d = x.d;
-    if (x.closed[c.id]) return "closed";
-    if (!x.open[c.id]) return "locked";
-    return "open"; /* 2026-11-26: no "new" glow or "pick up here" dot; everything is open */
-  }
-  function why(api, c) {
-    var s = STAGE_OF_CH[c.id], x = compute(api);
-    if (!s) return "Not on the path.";
-    return "Step " + s.n + " of your path, in " + s.unit.t + ". It opens when the step before it is done" + (x.cur ? "; you are on step " + x.cur.n + "." : ".");
-  }
-  function itemOpen(api, it) { return it.chapters.some(function (c) { return compute(api).open[c.id]; }); }
-  function itemClosedN(api, it) { return it.chapters.filter(function (c) { return compute(api).closed[c.id]; }).length; }
-  function nextChapter(api, it) { for (var i = 0; i < it.chapters.length; i++) { var c = it.chapters[i]; if (!compute(api).closed[c.id] && compute(api).open[c.id]) return c; } return null; }
-  function resumeChapter(api) {
-    var d = D(api), x = compute(api);
-    if (d.last && CH[d.last] && x.open[d.last] && !x.closed[d.last]) return CH[d.last];
-    for (var i = 0; i < CHLIST.length; i++) if (x.open[CHLIST[i].id] && !x.closed[CHLIST[i].id]) return CHLIST[i];
-    return null;
-  }
-  function newList(api) { return CHLIST.filter(function (c) { return chStatus(api, c) === "new"; }); }
-  function label(c) { return c.id === "0" ? "0 " + c.n : c.id + " " + c.t; }
-  function longLabel(c) { return c.item ? c.item.n + " · " + c.id + " " + c.t : "0 " + c.n; }
+  function chStatus(api, c) { return compute(api).closed[c.id] ? "closed" : "open"; }
 
   /* ---------- sweep: stamp closures, announce unlocks ---------- */
   function sweep(api) {
     bust(); var x = compute(api), d = x.d, changed = false, closedNow = [], first = !Object.keys(d.closed).length && !Object.keys(d.opened).length;
     CHLIST.forEach(function (c) { if (x.closed[c.id] && !d.closed[c.id]) { d.closed[c.id] = api.todayStr(); closedNow.push(c); changed = true; } });
     if (changed) api.save();
-    unlockTerms(api);
     return changed;
-  }
-
-  /* ---------- gate: which old pages exist yet ---------- */
-  /* Glovebox and Link are workbenches, not lessons, so they are always open; the path decides the lessons */
-  var ROOTS = { car: 1, know: 1, view: 1, item: 1, index: 1, story: 1, today: 1, academy: 1, glove: 1, live: 1, path: 1, maint: 1, trouble: 1, settings: 1, care: 1, fix: 1, thecar: 1, papers: 1 };
-  var GO_TAB = { mission: "academy", kb: "kb", diy: "diy", tree: "trouble", tsb: "bulletins", bay: "engine", part: "bay", tab: null };
-  function neededTabs(api) {
-    var x = compute(api), set = {};
-    CHLIST.forEach(function (c) {
-      if (!x.open[c.id]) return;
-      c.steps.forEach(function (s, i) {
-        var g = info(api, c, i).go, p = g.split(":");
-        if (p[0] === "tab") set[p[1]] = 1; else if (GO_TAB[p[0]]) set[GO_TAB[p[0]]] = 1;
-      });
-    });
-    return set;
-  }
-  function neededArticles(api) {
-    var x = compute(api), set = {};
-    CHLIST.forEach(function (c) { if (x.open[c.id]) c.steps.forEach(function (s) { if (s.kb) set[s.kb] = 1; }); });
-    return set;
-  }
-  function installGate() {
-    var inner = window.V60_GATE || {};
-    /* an article an open chapter points at is in the Library already */
-    if (window.V60_KNOW && window.V60_KNOW.article) { var innerArt = window.V60_KNOW.article; window.V60_KNOW.article = function (id) { return innerArt(id) || !!(API && neededArticles(API)[id]); }; }
-    window.V60_GATE = {
-      visible: function (tab) { if (!API) return true; if (ROOTS[tab]) return true; if (inner.visible && inner.visible(tab)) return true; return !!neededTabs(API)[tab]; },
-      feature: function (f) { return inner.feature ? inner.feature(f) : true; },
-      isNew: function (tab) { return !!(inner.isNew && inner.isNew(tab)); },
-      sync: function () { if (inner.sync) inner.sync(); if (API) sweep(API); },
-      shown: function (tab) { if (inner.shown) inner.shown(tab); }
-    };
   }
 
   /* ---------- figures: schematic drawings, 358 wide ---------- */
@@ -304,25 +203,6 @@
     }).join("");
   }
 
-  /* ---------- home: the car, the one next step, and how far along the path you are ---------- */
-  function nextCard(api) {
-    var x = compute(api), cur = x.cur, total = STAGES.length, pc = Math.round(x.nDone / total * 100), sd = storyD(api);
-    var h = '<article class="mn-sheet mn-next"><div class="mn-kick"><span>' + (cur ? "NEXT · STEP " + cur.n + " OF " + total : "THE PATH IS COMPLETE") + '</span><button type="button" class="mn-link" data-jump="tab:path">The whole path</button></div>' +
-      '<div class="mn-pbar" role="progressbar" aria-label="Path progress" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + x.nDone + '"><i style="width:' + pc + '%"></i></div>' +
-      '<p class="status mn-mono">' + x.nDone + " OF " + total + " STEPS DONE · " + pc + " %</p>";
-    if (cur) {
-      var c = cur.kind === "ch" ? CH[cur.ch] : null, started = stageStarted(api, cur);
-      var lab = cur.kind === "ch" ? (started ? "Continue" : "Start") : cur.kind === "g1" ? (started ? "Keep studying" : "Start studying") : cur.kind === "quiz" ? "Take the quiz" : "Take the mock G1";
-      h += '<p class="mn-unit">UNIT ' + cur.unit.num + " OF " + UNITS.length + " · " + esc(cur.unit.t.toUpperCase()) + "</p><h3>" + esc(stageTitle(cur)) + "</h3><p>" + esc(stageDesc(cur)) + (c && c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p>" +
-        '<button type="button" class="mn-cta" data-jump="path:next">' + lab + ' <span aria-hidden="true">→</span></button>';
-      if (cur.park) h += '<details class="mn-park"><summary>Can\'t do this one yet?</summary><p>' + esc(cur.park) + " Set it aside and the path moves on. It stays on your list below and closes by itself once the work is on record.</p>" + '<button type="button" class="quiet" data-park="' + esc(cur.key) + '">Set it aside</button></details>';
-    } else h += "<h3>Every step is done.</h3><p>The parts, the G1 study and the quizzes are all behind you. The Index has every page for looking things up.</p>";
-    if (x.parked.length) h += '<p class="status mn-parked">Set aside: ' + x.parked.map(function (s) { return '<button type="button" class="mn-link" data-jump="' + esc(stageGo(s)) + '">' + esc("Step " + s.n + ", " + stageTitle(s)) + "</button>"; }).join(" · ") + "</p>";
-    var pend = sd.pending || [];
-    if (!(sd.seen || {}).pro) h += '<button type="button" class="mn-row" data-jump="story:pro"><span class="mn-pill new">Scene</span><span>The story behind the path: <b>The As-Is File</b>. A used Volvo, sold as-is, with no records.</span></button>';
-    else if (pend.length) h += '<button type="button" class="mn-row" data-jump="story:' + esc(pend[0]) + '"><span class="mn-pill new">Scene</span><span>' + pend.length + (pend.length === 1 ? " scene is" : " scenes are") + " waiting. Watch</span></button>";
-    return h + "</article>";
-  }
   /* Link lives under Fix; while the adapter is connected (not the simulated car) Home has a shortcut to it (Kyle, Q2) */
   function linkNow() {
     var L = window.__link, k = null; try { k = L && L.sim ? L.sim() : null; } catch (e) {}
@@ -356,31 +236,6 @@
     h += moreHtml("know");
     $("mnKnow").innerHTML = h;
   }
-  /* ---------- the whole path: done units folded, the current unit open, later units by name only ---------- */
-  function renderPath(api) {
-    sweep(api);
-    var x = compute(api), cur = x.cur;
-    var h = '<div class="mn-top"><div class="mn-kick"><span>THE PATH</span></div><h2 class="mn-h1">One step at a time</h2>' +
-      "<p>Safety first, then what the car is telling you and its history, then looking and checking one system at a time, each ending with its G1 study and quiz. Then servicing, diagnosing, upgrades, and the test. Each step opens when the one before it is done.</p>" +
-      '<div class="mn-pbar"><i style="width:' + Math.round(x.nDone / STAGES.length * 100) + '%"></i></div><p class="status mn-mono">' + x.nDone + " OF " + STAGES.length + " STEPS DONE</p></div>";
-    UNITS.forEach(function (u) {
-      var ss = STAGES.filter(function (s) { return s.unit === u; }), nd = ss.filter(function (s) { return x.done[s.key]; }).length, here = cur && cur.unit === u, any = ss.some(function (s) { return x.reached[s.key]; });
-      var st = nd === ss.length ? "closed" : here ? "resume" : any ? "open" : "locked";
-      h += '<details class="mn-unitx ' + st + '"' + (here ? " open" : "") + '><summary><span class="n">' + u.num + '</span><span class="b"><span class="t">' + esc(u.t) + '</span><span class="kind">' + (st === "locked" ? "LOCKED · " + ss.length + " STEPS" : nd + " OF " + ss.length + " DONE") + '</span></span><span class="mn-tick" aria-hidden="true">' + (st === "closed" ? "✓" : here ? "●" : "") + "</span></summary>";
-      if (st === "locked") h += '<p class="status">' + esc(u.d) + "</p>";
-      else h += '<p class="status">' + esc(u.d) + '</p><div class="mn-list">' + ss.map(function (s) {
-        var sst = stageState(api, s), lk = sst === "locked";
-        return '<button type="button" class="mn-ix ' + (sst === "done" ? "closed" : sst === "current" ? "resume" : sst === "parked" ? "open" : "locked") + '"' + (lk ? ' aria-disabled="true"' : ' data-jump="' + esc(stageGo(s)) + '"') + '><span class="n">' + s.n + "</span><span>" + esc(stageTitle(s)) + '</span><span class="st">' + (sst === "done" ? "DONE" : sst === "current" ? "● NOW" : sst === "parked" ? "SET ASIDE" : "") + "</span></button>";
-      }).join("") + "</div>";
-      h += "</details>";
-    });
-    $("mnPath").innerHTML = h;
-  }
-  /* open the step the path is on: a chapter on its part page, a study list, a quiz */
-  function goNext(api) {
-    var x = compute(api), s = x.cur; if (!s) { api.go("path"); return; }
-    if (s.kind === "ch") open(api, "ch", s.ch); else api.jump(stageGo(s));
-  }
   /* ---------- the index: every page, drawn from the tree, branch by branch ---------- */
   function renderIndex(api) {
     sweep(api);
@@ -394,8 +249,6 @@
     });
     $("mnIndex").innerHTML = h;
   }
-  /* the first chapter of a view the path reaches */
-  function firstCh(v) { var best = null; v.items.forEach(function (it) { it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!best || s.n < STAGE_OF_CH[best.id].n)) best = c; }); }); return best; }
   /* ---------- the tree (Kyle, 2026-11-28): every page has one name, one branch and one parent ----------
      Home, then four branches (Care, Fix, The car, Papers), then their pages: three levels. Every page hangs straight from
      its branch; only a part page sits one step further in, under its area, which opens in place on The car. b: branch (home, care, fix,
@@ -458,7 +311,7 @@
     });
     return out;
   }
-  function seen(tab) { return !!($("p-" + tab) && (!window.V60_GATE || window.V60_GATE.visible(tab))); }
+  function seen(tab) { return !!$("p-" + tab); }
   function pageName(tab) { return nodeName(tab); }
   function rowAttr(k) { var n = TREE[k]; return n && n.jump ? 'data-jump="' + esc(n.jump) + '"' : n && n.view ? 'data-view="' + esc(n.view) + '"' : /^item:/.test(k) ? 'data-ch="' + esc(k.slice(5)) + '"' : 'data-jump="tab:' + esc(k) + '"'; }
   function shown(k) { var n = TREE[k]; return !!n && !!(n.jump || n.view || /^item:/.test(k) || seen(k)); }
@@ -523,7 +376,7 @@
     foldWant = id; api.go(BRANCH[br].tab); return true;
   }
   /* "More in <branch>": the pages beside this one and under it, at the foot of every full page in the tree */
-  var OWN = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, know: 1, view: 1, item: 1, index: 1, path: 1 };
+  var OWN = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, know: 1, view: 1, item: 1, index: 1 };
   function moreHtml(tab) {
     var n = TREE[tab]; if (!n || !n.p) return "";
     var list = kids(tab).concat(kids(n.p).filter(function (k) { return k !== tab; })).filter(function (k) { return !TREE[k].view && !/^item:/.test(k) && shown(k); });
@@ -698,23 +551,7 @@
     var words = (it.n.toLowerCase() + " " + it.id).split(/[^a-z]+/).filter(function (w) { return w.length > 2 && w !== "and" && w !== "the"; });
     return (window.V60_FACTS || []).filter(function (f) { return (it.tags || []).indexOf(f.tag) >= 0; }).map(function (f, i) { var txt = ((f.k || "") + " " + f.q).toLowerCase(), sc = 0; words.forEach(function (w) { if (txt.indexOf(w) >= 0) sc++; }); return { f: f, sc: sc, i: i }; }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, 8).map(function (x) { return x.f; });
   }
-  /* glossary terms unlock with the chapters: each closed chapter of an item opens its share of the item's eight */
-  function unlockTerms(api) {
-    var K = window.V60_KNOW; if (!K || !K.discover) return;
-    var x = compute(api);
-    ITEMS.forEach(function (it) {
-      var closed = it.chapters.filter(function (c) { return x.closed[c.id]; }).length; if (!closed) return;
-      var g = glossary(it), n = Math.ceil(g.length * closed / it.chapters.length);
-      g.slice(0, n).forEach(function (f) { if (!K.fact(f)) K.discover("f", f.id); });
-    });
-  }
   function lastDot(api, it) { if ((it.photo || []).indexOf("sidewall") < 0) return null; var ps = (api.state.photos || []).filter(function (p) { return p.ai && p.ai.dot; }); return ps.length ? ps[ps.length - 1].ai.dot : null; }
-  function caseStepsFor(api, c) {
-    var out = []; if (!window.V60_STORY) return out;
-    var gos = c.steps.map(function (s, i) { return info(api, c, i).go; });
-    window.V60_STORY.cases.forEach(function (cs) { cs.steps.forEach(function (s, k) { if (s.go && gos.indexOf(s.go) >= 0 && !out.some(function (o) { return o.c === cs; })) out.push({ c: cs, k: k }); }); });
-    return out;
-  }
 
   /* ---------- the top line (Kyle, 2026-11-28, Q3): a small Back arrow that retraces your steps, and a parent line
      drawn from the tree that names where the page lives ("↑ The car · Engine bay"). trail holds where you came from,
@@ -783,7 +620,10 @@
   function open(api, kind, id) {
     if (kind === "view") { ui.view = id; ui.item = null; ui.arrange = false; ui.fm = null; api.go("view"); }
     else if (kind === "item") { var it = ITEMS.filter(function (q) { return q.id === id; })[0]; if (!it) return; if (ui.item !== id) { ui.openStep = null; ui.openShop = null; } ui.door = doorNow(); ui.land = ui.door; ui.item = id; ui.view = it.view; api.go("item"); }
-    else if (kind === "ch") { if (!CH[id]) return; ui.door = doorNow(); ui.land = null; ui.openCh = id; ui.openStep = null; if (CH[id].item) { if (ui.item !== CH[id].item.id) ui.openShop = null; ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); }
+    else if (kind === "ch" || kind === "lesson") {
+      /* lesson:<mission id> (an old mission: link): the part page with that lesson's step open in place */
+      var step = null; if (kind === "lesson") { CHLIST.some(function (c) { return c.steps.some(function (q, i) { if (q.mission === id) { step = stepKey(c, i); return true; } return false; }); }); if (!step) return false; id = step.split(":")[0]; }
+      if (!CH[id]) return false; ui.door = doorNow(); ui.land = null; ui.openCh = id; ui.openStep = step; if (CH[id].item) { if (ui.item !== CH[id].item.id) ui.openShop = null; ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); return true; }
     /* spart:<shop item id> (shop:<id> from shop.js): its part page, with that item open in the Plan & shop section */
     else if (kind === "spart") {
       var pid = window.V60_SHOP && window.V60_SHOP.partOf ? window.V60_SHOP.partOf(id) : null, pit = pid && ITEMS.filter(function (q) { return q.id === pid; })[0]; if (!pit) return;
@@ -861,7 +701,6 @@
           TREE_UI[k2] = path; var nn = tr.n[path[path.length - 1]]; if (nn && !nn.q) { D(api).went[k2] = 1; api.save(); bust(); }
           renderItem(api); return;
         }
-        if ((b = t.closest("[data-park]"))) { var pk = b.getAttribute("data-park"), pd = D(api); if (STAGE_BY_KEY[pk] && STAGE_BY_KEY[pk].park) { pd.parked[pk] = api.todayStr(); api.save(); bust(); renderHome(api); } return; }
         if ((b = t.closest("[data-fm]"))) { var m = b.getAttribute("data-fm"), v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; if (!v) return; if (m === "draw") { var dd = D(api); delete dd.views[v.id]; ui.arrange = false; ui.fm = null; api.save(); } else ui.fm = "photo"; renderView(api); return; }
         if ((b = t.closest("[data-arrange]"))) { ui.arrange = !ui.arrange; renderView(api); return; }
         if ((b = t.closest("[data-usephoto]"))) { var v2 = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; if (v2) usePhoto(api, v2, b.getAttribute("data-usephoto")); renderView(api); return; }
@@ -873,11 +712,12 @@
 
   window.V60_MANUAL = {
     data: DATA, chapters: CH, status: function (id) { return API ? chStatus(API, CH[id]) : null; }, open: function (id) { return API ? !!compute(API).open[id] : false; },
-    closed: function (id) { return API ? !!compute(API).closed[id] : false; }, resume: function () { return API ? resumeChapter(API) : null; }, newCount: function () { return API ? newList(API).length : 0; },
-    needed: function () { return API ? neededTabs(API) : {}; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
+    closed: function (id) { return API ? !!compute(API).closed[id] : false; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
+    /* an old mission:<id> link: true when a part page holds that lesson (core falls back to the lesson's own page) */
+    lesson: function (id) { return API ? !!open(API, "lesson", id) : false; },
     redrawShop: function () { if (API) redrawShop(API); }, door: function () { return ui.door; },
-    /* closed, or set aside on the path: what the certification track counts as hands-on work done */
-    settled: function (id) { if (!API) return false; var x = compute(API), s = STAGE_OF_CH[id]; return !!x.closed[id] || !!(s && x.d.parked[s.key]); }
+    /* closed, or set aside on the old path (its saved mark): what the G1 shelf counts as hands-on work done */
+    settled: function (id) { if (!API) return false; var x = compute(API); return !!x.closed[id] || !!x.d.parked["ch:" + id]; }
   };
   /* the tree, for core's bar (which branch a page is in, what a bar button opens) and the tests */
   window.V60_TREE = {
@@ -889,25 +729,6 @@
     upLabel: function (tab) { return upLabel(keyOf(where(tab) || { tab: tab })); },
     bar: function (sec) { if (API) barGo(API, sec); }
   };
-  /* the path, for the track, the story and the tests */
-  window.V60_PATH = {
-    units: UNITS, stages: STAGES,
-    current: function () { return API ? compute(API).cur : null; },
-    done: function () { return API ? compute(API).nDone : 0; },
-    state: function (key) { return API && STAGE_BY_KEY[key] ? stageState(API, STAGE_BY_KEY[key]) : null; },
-    reached: function (key) { return !API || !!compute(API).reached[key]; },
-    taskStage: function (id) { return STAGE_OF_TASK[id] || null; },
-    taskReached: function (id) { var s = STAGE_OF_TASK[id]; return !API || !s || !!compute(API).reached[s.key]; },
-    chStage: function (id) { return STAGE_OF_CH[id] || null; },
-    title: stageTitle,
-    /* a Go link from elsewhere (a case step) is reached when some open chapter uses it, or no chapter does */
-    goStage: function (go) {
-      if (!API || !go) return null; var x = compute(API), first = null, ok = false;
-      CHLIST.forEach(function (c) { c.steps.forEach(function (s, i) { if (info(API, c, i).go !== go) return; var st = STAGE_OF_CH[c.id]; if (!st) return; if (x.open[c.id]) ok = true; if (!first || st.n < first.n) first = st; }); });
-      return ok || !first ? null : first;
-    },
-    next: function () { if (API) goNext(API); }
-  };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "manual",
@@ -917,7 +738,6 @@
       { id: "view", section: "car", label: "View", order: 2, hidden: true, html: '<div id="mnView" class="mn"></div>' },
       { id: "item", section: "car", label: "Part", order: 3, hidden: true, html: '<div id="mnItem" class="mn"></div>' },
       { id: "index", section: "car", label: "Index", order: 4, hidden: true, html: '<div id="mnIndex" class="mn"></div>' },
-      { id: "path", section: "car", label: "The path", order: 5, hidden: true, html: '<div id="mnPath" class="mn"></div>' },
       /* the four branch pages (bar roots since 2026-11-28) */
       { id: "care", section: "care", label: "Care", order: 1, html: '<div id="mnBr-care" class="mn mn-branch"></div>' },
       { id: "fix", section: "fix", label: "Fix", order: 1, html: '<div id="mnBr-fix" class="mn mn-branch"></div>' },
@@ -925,15 +745,14 @@
       { id: "papers", section: "papers", label: "Papers", order: 1, html: '<div id="mnBr-papers" class="mn mn-branch"></div>' }
     ],
     init: function (api) {
-      API = api; installGate(); wire(api);
+      API = api; wire(api);
       /* a rating tapped on a part page: core saves it; redraw the part so the choice shows */
       document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#mnItem button[data-rate]"); if (b) setTimeout(function () { renderItem(api); }, 0); });
     },
-    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "path") renderPath(api); else if (tab === "care" || tab === "fix" || tab === "papers") renderBranch(api, tab); else if (tab === "thecar") renderBranch(api, "car"); },
+    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "care" || tab === "fix" || tab === "papers") renderBranch(api, tab); else if (tab === "thecar") renderBranch(api, "car"); },
     refresh: function (api) { bust(); },
     shown: function (api, tab) { crumb(api, tab); rootAlso(tab); if (tab !== "item" && api.trainReset) api.trainReset(); },
     clean: function (v) { return v && typeof v === "object" ? v : {}; },
-    xp: function (api) { var d = api.mod("manual"); if (!d || !d.closed) return 0; return Object.keys(d.closed).length * 15 + (d.closed["0"] ? 15 : 0); },
-    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "fold") return openFold(api, id); if (kind === "path") { if (id === "next") goNext(api); else api.go("path"); return true; } return false; }
+    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "fold") return openFold(api, id); if (kind === "path") { api.go("car"); return true; } /* the old path's links land on Home */ return false; }
   });
 })();

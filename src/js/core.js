@@ -128,25 +128,6 @@
   var PARTS = P.map(function (r) {
     return { id: r[0], sys: r[1], name: r[2], diff: r[3], role: r[4], signs: r[5].split("|"), check: r[6], link: r[7] };
   });
-  var DIFFN = { e: "Easy", m: "Moderate", s: "Shop" };
-
-  var SYMPTOMS = [
-    ["idle", "Rough or unsteady idle", [["plugs","Worn plugs cause a lumpy idle."],["coils","A weak coil misfires at low load."],["maf","A dirty or drifting air sensor upsets the mixture."],["throttle","Carbon on the throttle body disturbs idle control."],["pcv","A leaking or clogged PCV changes crankcase pressure and idle."],["injectors","A sticky injector misfires at idle."],["emount","Worn mounts turn small shakes into big ones."]]],
-    ["power", "Hesitation or low power", [["airfilter","Cheapest check first."],["piping","A leak after the turbo loses boost."],["maf","Bad air readings give the wrong fuel."],["coils","Misfire shows up under load."],["turbo","A tired turbo cannot make full boost."],["hpfp","Low fuel pressure under load."],["cat","A clogged converter chokes the exhaust."]]],
-    ["flash", "Check engine light is flashing", [["coils","A flashing light means an active misfire, often a coil."],["plugs","Worn plugs can cause it too."],["injectors","A failing injector can misfire a cylinder."]]],
-    ["smoke", "Blue smoke or burning oil smell", [["pistons","Worn rings or pistons let oil into the cylinders."],["pcv","A blocked PCV can push oil into the intake."],["turbo","Failing turbo seals burn oil."],["seals","Leaks onto hot parts smell like burning oil."]]],
-    ["hot", "Running hot or temperature swings", [["coolant","Low coolant is the first check, with the engine cold."],["thermostat","A sticking thermostat swings temperature."],["fan","No fan means overheating in traffic."],["radiator","Blocked or leaking radiator or hoses."],["pump","A weak water pump circulates too little."]]],
-    ["heat", "Weak or no cabin heat", [["coolant","Low coolant starves the heater."],["thermostat","A stuck-open thermostat never gets hot enough."],["heater","A blocked heater core."]]],
-    ["click", "Clicking when turning", [["axles","Dry or torn CV joints click on lock."],["bearings","A worn bearing can add noise on turns."]]],
-    ["clunk", "Clunk over bumps", [["links","Cheap and common."],["arms","Worn bushings."],["struts","Tired struts or mounts."],["balljoints","Worn joints."],["tmount","A worn mount clunks on throttle changes too."]]],
-    ["vibe", "Vibration at highway speed", [["balance","Out-of-balance wheels are the usual cause."],["tread","Flat spots or damaged tires."],["axles","Worn inner joints vibrate under load."],["emount","Worn mounts pass vibration into the cabin."]]],
-    ["pulse", "Pulsing brake pedal", [["rotors","Uneven discs pulse."],["calipers","A sticking caliper overheats a disc."]]],
-    ["tpms", "Tire pressure light stays on with tires inflated", [["pressure","First, at startup, watch the light. Steady with a 'Tire pressure low' message usually means the system needs calibrating. If it flashes for about a minute and then stays on with 'Tire press. syst Service required', the system itself has a fault. To calibrate: set all four tires to the door-pillar pressure when cold, then go to MY CAR > Settings > Car settings > Tire monitoring > Calibrate tire pressure, and drive at least 10 minutes above 20 mph. Calibrate after every pressure or tire change."],["tread","Your car's VIN decodes to the indirect type, with no wheel sensors: it compares wheel speeds instead. A new, worn or mismatched tire changes rolling size and can trigger it. Metal valve stems with a nut usually mean sensors are fitted; plain rubber stems usually mean the wheel-speed type."],["absens","Flashing then steady, especially with the ABS or stability light also on, points at a wheel-speed sensor or module fault. A phone OBD adapter cannot read this. It needs a full-module scan."]]],
-    ["crank", "Slow crank or dead battery", [["battery","Test first."],["alternator","Low charging voltage drains the battery."],["starter","Heavy draw or clicking."],["modules","A module that does not sleep drains the battery."]]],
-    ["oilsmell", "Oil smell or oil spots", [["seals","Look at the valve cover and pan."],["pcv","Pressure pushes oil past seals."],["turbo","Oil lines and seals."],["oilfilter","A loose filter or drain plug."]]],
-    ["fuelsmell", "Fuel smell", [["evap","Reseat the gas cap first."],["injectors","A leaking injector."],["hpfp","High-pressure side leaks need a shop right away."]]],
-    ["shudder", "Transmission shudder or harsh shifts", [["atf","Fluid condition and the right fluid."],["converter","Converter shudder at light throttle."],["tmount","Worn mounts exaggerate shifts."]]]
-  ].map(function (r) { return { id: r[0], label: r[1], causes: r[2] }; });
 
   // code, title, system, urgency (now/soon/watch), common causes
   var CODEROWS = [
@@ -218,7 +199,7 @@
   var pendingDel = {};
   var LSKEY = "v60-garage-v1";
   var MODS = (typeof window !== "undefined" && window.V60_MODULES) || [];
-  var ui = { tab: "car", sys: "eng", open: {}, overlay: "cond" };
+  var ui = { tab: "car" };
 
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -254,6 +235,12 @@
     if (Array.isArray(raw.photos)) { var seenH = {}; out.photos = raw.photos.filter(function (x) { if (!(x && typeof x.asset === "string" && typeof x.date === "string")) return false; /* the same picture saved twice (two devices, or a repeat pick) keeps its first copy */ if (typeof x.hash === "string" && x.hash) { if (seenH[x.hash]) return false; seenH[x.hash] = 1; } return true; }).slice(-200); }
     out.mods = {};
     if (raw.mods && typeof raw.mods === "object") MODS.forEach(function (m) { var v = raw.mods[m.id]; if (v != null) { try { out.mods[m.id] = m.clean ? m.clean(v) : v; } catch (e) { /* drop bad module data */ } } });
+    /* data of a module this version does not have (one retired here, or added by a newer version on another device) is
+       carried through untouched, so a sync never deletes it */
+    if (raw.mods && typeof raw.mods === "object" && !Array.isArray(raw.mods)) Object.keys(raw.mods).forEach(function (k) {
+      if (MODS.some(function (m) { return m.id === k; }) || !/^[\w-]{1,40}$/.test(k) || raw.mods[k] == null) return;
+      try { out.mods[k] = JSON.parse(JSON.stringify(raw.mods[k])); } catch (e) {}
+    });
     if (raw.rate && typeof raw.rate === "object") {
       Object.keys(raw.rate).forEach(function (k) {
         var r = raw.rate[k];
@@ -338,106 +325,11 @@
   }
 
   /* ---------- parts and systems ---------- */
-  function partsOf(sys) { return PARTS.filter(function (p) { return p.sys === sys; }); }
+
   function partById(id) { for (var i = 0; i < PARTS.length; i++) if (PARTS[i].id === id) return PARTS[i]; return null; }
   function ratingOf(id) { var r = state.rate[id]; return r ? r.r : 0; }
-  function sysCond(sys) {
-    var ps = partsOf(sys), rated = ps.filter(function (p) { return ratingOf(p.id) > 0; });
-    if (!rated.length) return { cls: "none", avg: null, n: 0, total: ps.length };
-    var sum = 0, min = 5;
-    rated.forEach(function (p) { var r = ratingOf(p.id); sum += r; if (r < min) min = r; });
-    var avg = sum / rated.length;
-    return { cls: (min <= 2 || avg < 3) ? "bad" : (avg < 4 ? "soon" : "ok"), avg: avg, n: rated.length, total: ps.length };
-  }
-  function sysMaint(sys) {
-    var rank = { none: 0, ok: 1, soon: 2, over: 3 }, worst = "none";
-    partsOf(sys).forEach(function (p) {
-      if (!p.link) return;
-      var it = itemByKey(p.link);
-      if (!it) return;
-      var s = statusFor(it).cls;
-      if (rank[s] > rank[worst]) worst = s;
-    });
-    return worst === "over" ? "bad" : worst;
-  }
-  function zoneCls(sys) { return ui.overlay === "maint" ? sysMaint(sys) : sysCond(sys).cls; }
-
-  /* ---------- bay ---------- */
-  function buildBay() {
-    /* upright phone: crop to the car and draw the numbers bigger; the 13 buttons under the drawing stay the main way in */
-    var phone = window.matchMedia && matchMedia("(max-width: 600px)").matches, rr = phone ? 32 : 20, rd = phone ? 27 : 13;
-    var pins = SYSTEMS.map(function (s, i) {
-      return '<g class="pin z-none" data-sys="' + s.id + '" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(s.n) + '" transform="translate(' + s.pin[0] + " " + s.pin[1] + ')">' +
-        '<title>' + esc(s.n) + '</title><circle class="ring" r="' + rr + '"/><circle class="dot" r="' + rd + '"/><text y="' + (phone ? 9 : 4.5) + '"' + (phone ? ' style="font-size:26px"' : "") + ">" + (i + 1) + "</text></g>";
-    }).join("");
-    $("bayDiagram").innerHTML = '<svg viewBox="' + (phone ? "30 112 830 252" : "0 112 900 258") + '" role="group" data-also="buttons" aria-label="Side view of the car with a numbered pin for each system">' +
-      '<line class="ground" x1="10" y1="356" x2="890" y2="356"/>' +
-      '<path class="body" d="M44 316 L40 262 Q44 236 92 228 L250 214 L372 148 Q386 140 408 140 L640 140 Q700 144 756 190 L808 232 Q834 244 840 270 L842 316 Z"/>' +
-      '<path class="glass" d="M262 210 L368 156 L444 156 L444 210 Z"/>' +
-      '<path class="glass" d="M458 156 L636 156 Q684 160 728 198 L744 210 L458 210 Z"/>' +
-      '<path class="seam" d="M451 156 V316"/><path class="seam" d="M92 228 Q200 240 250 214"/>' +
-      '<circle class="cut" cx="200" cy="300" r="66"/><circle class="cut" cx="705" cy="300" r="66"/>' +
-      '<circle class="tire" cx="200" cy="300" r="54"/><circle class="tire" cx="705" cy="300" r="54"/>' +
-      '<circle class="rim" cx="200" cy="300" r="34"/><circle class="rim" cx="705" cy="300" r="34"/>' +
-      '<circle class="rim" cx="200" cy="300" r="9"/><circle class="rim" cx="705" cy="300" r="9"/>' +
-      pins + "</svg>";
-    $("sysRow").innerHTML = SYSTEMS.map(function (s, i) {
-      return '<button type="button" data-sys="' + s.id + '" aria-pressed="false"><i class="z-none"></i>' + (i + 1) + ". " + esc(s.n) + "</button>";
-    }).join("");
-  }
-
-  function renderBay() {
-    SYSTEMS.forEach(function (s) {
-      var z = zoneCls(s.id);
-      var pin = document.querySelector('.pin[data-sys="' + s.id + '"]');
-      if (pin) { pin.setAttribute("class", "pin z-" + z); pin.setAttribute("aria-pressed", ui.sys === s.id ? "true" : "false"); }
-      var chip = document.querySelector('#sysRow button[data-sys="' + s.id + '"]');
-      if (chip) { chip.setAttribute("aria-pressed", ui.sys === s.id ? "true" : "false"); chip.querySelector("i").setAttribute("class", "z-" + z); }
-    });
-    var sys = SYSTEMS.filter(function (s) { return s.id === ui.sys; })[0];
-    var c = sysCond(sys.id);
-    var parts = partsOf(sys.id).map(function (p) {
-      var r = ratingOf(p.id), note = state.rate[p.id] ? state.rate[p.id].n : "";
-      var cls = r === 0 ? "none" : (r <= 2 ? "bad" : (r === 3 ? "soon" : "ok"));
-      var lbl = ["Unrated", "Failed", "Poor", "Fair", "Good", "New"][r];
-      var link = "";
-      if (p.link) {
-        var it = itemByKey(p.link), last = lastFor(p.link);
-        if (it) { var s = statusFor(it); link = '<p><b>Service:</b> <span class="pill ' + s.cls + '">' + s.label + "</span> " + (last ? "last at " + fmt(last.miles) + " mi on " + esc(last.date) : "no record yet") + ' <button type="button" class="quiet" data-jump="tab:records">Open records</button></p>'; }
-        else if (p.link === "trans" || p.link === "tires") { var l2 = lastFor(p.link); link = "<p><b>Service:</b> " + (l2 ? "last logged at " + fmt(l2.miles) + " mi on " + esc(l2.date) : "no record yet") + "</p>"; }
-      }
-      var rb = [0, 1, 2, 3, 4, 5].map(function (n) {
-        return '<button type="button" data-rate="' + p.id + ":" + n + '" data-lv="' + n + '" aria-pressed="' + (r === n ? "true" : "false") + '">' + (n === 0 ? "Unrated" : n + " " + ["", "Failed", "Poor", "Fair", "Good", "New"][n]) + "</button>";
-      }).join("");
-      return '<details class="part" id="part-' + p.id + '"' + (ui.open[p.id] ? " open" : "") + ' data-pid="' + p.id + '">' +
-        '<summary><span class="nm">' + esc(p.name) + '</span><span class="tag">' + DIFFN[p.diff] + '</span><span class="pill ' + cls + '">' + lbl + "</span></summary>" +
-        '<div class="pbody"><p>' + esc(p.role) + "</p>" +
-        "<div><h4>Signs of trouble</h4><ul>" + p.signs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></div>" +
-        "<div><h4>How to check</h4><p>" + esc(p.check) + "</p></div>" + link +
-        '<div class="rate" role="group" aria-label="Condition of ' + esc(p.name) + '">' + rb + "</div>" +
-        '<div class="field"><label for="n-' + p.id + '">Inspection note</label><input id="n-' + p.id + '" class="wide" data-note="' + p.id + '" type="text" maxlength="200" value="' + esc(note) + '"></div>' +
-        (state.rate[p.id] && state.rate[p.id].d ? '<p class="status">Rated ' + esc(state.rate[p.id].d) + "</p>" : "") +
-        "</div></details>";
-    }).join("");
-    $("sysDetail").innerHTML = "<h2>" + esc(sys.n) + "</h2><p>" + esc(sys.b) + '</p><p class="status">' +
-      (c.n ? c.n + " of " + c.total + " parts rated, average " + f1(c.avg) + " out of 5" : c.total + " parts, none rated yet") + "</p>" + parts;
-  }
-
   /* ---------- diagnose ---------- */
   function sysName(id) { for (var i = 0; i < SYSTEMS.length; i++) if (SYSTEMS[i].id === id) return SYSTEMS[i].n; return id; }
-  function renderSymptom() {
-    var id = $("symSel").value, out = $("symOut");
-    var s = SYMPTOMS.filter(function (x) { return x.id === id; })[0];
-    if (!s) { out.innerHTML = '<p class="empty">Choose a symptom to see the likely causes.</p>'; return; }
-    out.innerHTML = '<ol class="actions" style="list-style:none;padding:0;margin:0">' + s.causes.map(function (c, i) {
-      var p = partById(c[0]);
-      if (!p) return "";
-      var r = ratingOf(p.id);
-      return '<li><span class="pill none">' + (i + 1) + '</span><span class="tx"><b>' + esc(p.name) + '</b> <span class="tag">' + DIFFN[p.diff] + "</span><br>" + esc(c[1]) + "</span>" +
-        (r ? '<span class="pill ' + (r <= 2 ? "bad" : (r === 3 ? "soon" : "ok")) + '">rated ' + r + "</span>" : "") +
-        '<button type="button" class="quiet" data-jump="part:' + p.id + '">Inspect</button></li>';
-    }).join("") + "</ol>" + '<p class="lede">Ordered roughly from cheapest and easiest to check toward harder jobs. A flashing check engine light means an active misfire: ease off and get it checked soon, since raw fuel can damage the catalytic converter.</p>';
-  }
   function decodeCode(raw) {
     var c = String(raw || "").trim().toUpperCase();
     if (!/^[PBCU][0-3][0-9A-F]{3}$/.test(c)) return { code: c, valid: false };
@@ -458,7 +350,7 @@
     }
     var k = r.known;
     out.innerHTML = '<div class="card"><h3>' + esc(r.code) + " " + esc(k.t) + '</h3><p>' + esc(r.prefix) + ", " + esc(r.scope) + "." +
-      '</p><p><b>Common causes:</b> ' + esc(k.c) + '.</p><p><b>Urgency:</b> ' + esc(URG[k.u]) + '</p><p><button type="button" class="quiet" data-jump="sys:' + k.sys + '">Open ' + esc(sysName(k.sys)) + "</button></p></div>";
+      '</p><p><b>Common causes:</b> ' + esc(k.c) + '.</p><p><b>Urgency:</b> ' + esc(URG[k.u]) + "</p></div>";
   }
   function codeTitle(code) { var k = CODES[String(code).toUpperCase()]; return k ? k.t : "Not in the page's short list"; }
   function renderLastScan() {
@@ -480,20 +372,6 @@
 
   /* ---------- records ---------- */
   function delBtn(kind, id) { var k = kind + ":" + id, armed = !!pendingDel[k]; return '<button type="button" class="quiet' + (armed ? " confirm" : "") + '" data-del="' + k + '">' + (armed ? "Confirm" : "Delete") + "</button>"; }
-  function renderDue() {
-    var rows = ITEMS.map(function (item) {
-      var s = statusFor(item), last = lastFor(item.key), interval = [];
-      if (item.mi) interval.push(fmt(item.mi) + " mi");
-      if (item.mo) interval.push(item.mo + " mo");
-      return "<tr><td>" + esc(item.name) + (item.verify ? '<span class="tag verify">verify</span>' : "") + "<small>" + esc(item.note) + "</small></td>" +
-        '<td class="num">' + esc(interval.join(" / ")) + '</td><td class="num">' + (last ? fmt(last.miles) + " mi<small>" + esc(last.date) + "</small>" : "<small>Not logged</small>") + "</td>" +
-        '<td><span class="pill ' + s.cls + '">' + s.label + "</span>" + (s.detail ? "<small>" + esc(s.detail) + "</small>" : "") + "</td></tr>";
-    });
-    var t = lastFor("trans");
-    rows.push("<tr><td>Automatic transmission fluid<small>Volvo publishes no fixed interval for normal driving. Some shops service it anyway. Ask a dealer for the right fluid by VIN.</small></td>" +
-      '<td class="num">none set</td><td class="num">' + (t ? fmt(t.miles) + " mi<small>" + esc(t.date) + "</small>" : "<small>Not logged</small>") + '</td><td><span class="pill none">Inspect</span></td></tr>');
-    $("dueBody").innerHTML = rows.join("");
-  }
   function renderLog() {
     var list = state.log.slice().sort(function (a, b) { return a.date < b.date ? 1 : (a.date > b.date ? -1 : b.miles - a.miles); });
     if (!list.length) { $("logBody").innerHTML = '<tr><td colspan="5" class="empty">No entries yet. Add the last oil change, brake fluid flush or any repair you know the date of, and the table above fills in.</td></tr>'; return; }
@@ -1037,18 +915,9 @@
     return { score: wsum ? Math.round(tot / wsum) : null, comps: comps, used: comps.length, actions: actions };
   }
   function renderHealth() {
-    var h = computeHealth();
-    $("hudScore").textContent = h.score == null ? "--" : String(h.score);
-    var gb = document.querySelector(".gauge"); if (gb) { gb.className = "gauge" + (h.score == null ? "" : (h.score >= 75 ? " ok" : (h.score >= 50 ? " mid" : " low"))); $("gFill").style.strokeDasharray = (h.score == null ? 0 : h.score) + " 100"; }
-    var sc = $("scoreCard");
-    if (h.score == null) sc.innerHTML = '<div><div class="big">--</div><div class="status">No data yet</div></div><p class="lede">Log a service, rate a few parts or add a code and a score appears here.</p>';
-    else sc.innerHTML = '<div><div class="big">' + h.score + '</div><div class="status">out of 100, from ' + h.used + " of 5 inputs</div></div><div class=\"bars\">" +
-      h.comps.map(function (c) { var cl = c.v < 50 ? "low" : (c.v < 75 ? "mid" : ""); return '<div class="bar ' + cl + '"><span>' + esc(c.k) + '</span><span class="tr"><span class="fl" style="display:block;width:' + Math.round(c.v) + '%"></span></span><span>' + Math.round(c.v) + "</span></div>"; }).join("") + "</div>";
-    var top = h.actions.slice(0, 10);
-    $("actions").innerHTML = top.length ? top.map(function (a) {
-      var cl = a.sev >= 85 ? "bad" : (a.sev >= 45 ? "soon" : "none");
-      return '<li><span class="pill ' + cl + '">' + (a.sev >= 85 ? "Act" : (a.sev >= 45 ? "Soon" : "Later")) + '</span><span class="tx">' + esc(a.text) + '</span><button type="button" class="quiet" data-jump="' + a.jump + '">Open</button></li>';
-    }).join("") : '<li><span class="tx">Nothing to fix yet. Enter some records and this list ranks them.</span></li>';
+    var h = computeHealth(), v = $("hudScore"), gb = document.querySelector(".gauge");
+    if (v) v.textContent = h.score == null ? "--" : String(h.score);
+    if (gb && $("gFill")) { gb.className = "gauge" + (h.score == null ? "" : (h.score >= 75 ? " ok" : (h.score >= 50 ? " mid" : " low"))); $("gFill").style.strokeDasharray = (h.score == null ? 0 : h.score) + " 100"; }
   }
 
   /* ask claude */
@@ -1091,19 +960,17 @@
   };
   function factHTML(k) { var f = FACT[k]; return esc(f.t) + (f.v ? ' <span class="tag verify">verify</span>' : ""); }
 
-  var RANKS = [[0, "Passenger"], [120, "Curious owner"], [350, "Driveway apprentice"], [700, "Weekend wrench"], [1100, "Shade-tree tech"], [1600, "Garage pro"]];
-
-  /* mission: id, type (learn | field | log), title, xp, min (minutes), need, body [paras], safety, steps [text or {t,fact}], see, quiz [{q,o:[...],a,why}], parts (part ids an outcome rates), input (special form), go (jump spec) */
+  /* mission: id, type (learn | field | log), title, min (minutes), need, body [paras], safety, steps [text or {t,fact}], see, quiz [{q,o:[...],a,why}], parts (part ids an outcome rates), input (special form), go (jump spec) */
   var CHAPTERS = [
-    { id: "c1", title: "Meet your car", badge: "First look", blurb: "Open the hood, learn what you are looking at and what is safe to touch. No tools.", missions: [
-      { id: "m-sys", type: "learn", title: "How a car stays alive", xp: 30, min: 4,
+    { id: "c1", title: "Meet your car", blurb: "Open the hood, learn what you are looking at and what is safe to touch. No tools.", missions: [
+      { id: "m-sys", type: "learn", title: "How a car stays alive", min: 4,
         body: ["Every car does the same four jobs. The engine turns fuel and air into motion. Fluids keep it cool and lubricated. Brakes, tires, steering and suspension keep you in control. The electrical system starts it, runs the computers and lights, and recharges itself while you drive.",
           "Your V60 T5 has a 2.0-liter, four-cylinder engine with a turbocharger, a fan driven by exhaust gas that packs extra air into the engine so a small engine makes big-engine power. It drives the front wheels through an 8-speed automatic transmission.",
           "Most car care is noticing small changes early. A fluid getting low, a new noise, a warning light. This campaign trains you to notice."],
         quiz: [{ q: "What does the turbocharger do?", o: ["Cools the engine", "Pushes extra air into the engine for more power", "Charges the battery", "Filters the fuel"], a: 1, why: "Exhaust spins a turbine that drives a compressor, which packs more air into the cylinders. More air plus more fuel equals more power." },
           { q: "Which wheels does your V60 T5 drive?", o: ["Front", "Rear", "All four"], a: 0, why: "The T5 Drive-E V60 is front-wheel drive. All-wheel-drive V60s used other engines." },
           { q: "What is most of car care, for an owner?", o: ["Rebuilding engines", "Noticing small changes early", "Tuning for power"], a: 1, why: "Catching a low fluid, a new noise or a light early is what prevents expensive failures." }] },
-      { id: "m-safe", type: "learn", title: "Safety rules before you touch anything", xp: 30, min: 4,
+      { id: "m-safe", type: "learn", title: "Safety rules before you touch anything", min: 4,
         body: ["Hot parts: the exhaust, the turbo and the radiator can burn you for an hour after driving. Do checks with the engine cold unless a step says otherwise.",
           "Never open the coolant cap on a hot engine. The system is under pressure and can spray scalding coolant.",
           "The electric cooling fan can switch on by itself even with the engine off. Keep fingers, sleeves and hair away from it.",
@@ -1112,28 +979,28 @@
         quiz: [{ q: "You just got home from a drive and want to check coolant. What do you do?", o: ["Open the cap carefully", "Wait until the engine is cold", "Add water quickly"], a: 1, why: "The cooling system is pressurized when hot. Opening it can spray scalding coolant." },
           { q: "The engine is off. Is it safe to put your hand near the cooling fan?", o: ["Yes, the engine is off", "No, it can start by itself"], a: 1, why: "Electric fans can run after shutdown to cool the engine." },
           { q: "What holds a car up safely while you are under it?", o: ["The jack that lifted it", "Jack stands or ramps on flat ground", "A stack of bricks"], a: 1, why: "Jacks slip and fail. Only stands or ramps rated for the car are safe." }] },
-      { id: "m-hood", type: "field", title: "Open the hood", xp: 50, min: 5, need: "The car parked on flat ground, engine off",
+      { id: "m-hood", type: "field", title: "Open the hood", min: 5, need: "The car parked on flat ground, engine off",
         steps: ["Park on flat ground, put it in Park, set the parking brake, turn the engine off.", { fact: "hood" }, "If the hood does not stay up by itself, use the prop rod and seat its tip in the marked hole.", "Close it by lowering it to about a foot above the latch and letting it drop, then press gently to check it latched."],
         see: "The engine under a plastic cover, with caps and tanks around it. You do not need to touch anything yet.",
         safety: "Make sure the hood is fully latched before driving. A hood that flies up blocks your view." },
-      { id: "m-five", type: "field", title: "Find the key landmarks", xp: 60, min: 10, need: "Hood open, engine cold, a flashlight helps", go: "tab:engine",
+      { id: "m-five", type: "field", title: "Find the key landmarks", min: 10, need: "Hood open, engine cold, a flashlight helps", go: "tab:engine",
         body: ["Stand at the front bumper. Places below are from Volvo's own drawing of the 4-cylinder engine bay (2016 V60 manual, Engine compartment – overview); the engine bay map shows the same layout. Caps and reservoirs are marked with symbols. You are only finding them, not opening them."],
         steps: ["Oil filler cap: on top of the engine cover, toward the passenger side (your left), marked with an oil-can symbol.", { fact: "oilcheck" }, "Coolant expansion tank: passenger side (your left), beside the engine. A translucent tank with MIN and MAX marks.", "Brake fluid reservoir: at the back of the bay by the windshield, just right of the middle (driver's side), under a small cover.", "Washer fluid filler: driver's side (your right), toward the front by the fender. A cap with a windshield-spray symbol.", "Engine air filter box: driver's side, the big box in front of the battery, joined to the engine by a ribbed tube.", "Battery: driver's side, behind the air filter box, under covers. The fuse and relay box sits beside it, toward the fender."],
         see: "Six of the seven landmarks found. It is fine to mark one you could not find." },
-      { id: "m-oil", type: "field", title: "Check your oil level", xp: 60, min: 8, need: "Car on level ground", parts: ["oilfilter"], go: "tab:records",
+      { id: "m-oil", type: "field", title: "Check your oil level", min: 8, need: "Car on level ground", parts: ["oilfilter"], go: "tab:records",
         body: ["Your 2016 V60 T5 has no dipstick. A sensor measures the oil and the car shows it in the instrument cluster. This engine family is known to burn oil in some cars, so this is the most important habit in the whole campaign."],
         steps: ["Park on level ground. The reading is most accurate after about 20 miles of driving, or after the car has sat parked on level ground for 5 minutes with the engine off.", "Put the ignition in mode II without starting the engine.", "Roll the thumb wheel on the left steering-wheel stalk until Oil level appears.", "Read the level. If oil is needed, add a little at a time, of the same type and viscosity as already in the engine (Volvo's manual). Volvo's documents differ on which oil: the manual and the hood label say 5W-30 A5/B5, a later US bulletin says Castrol Edge Professional V 0W-20.", "Log it in Records under Oil watch, with the odometer and any quarts added. Over months that becomes your consumption rate."],
         see: "A level within range. 'Not available' is not a fault. It means the car needs to be level or settled longer. 'Oil service required' can also mean the oil is overfilled.",
         safety: "Do not overfill. Too much oil can foam and damage the engine. Add a little, wait, and check again." },
-      { id: "m-fluids", type: "learn", title: "Identify a fluid", xp: 30, min: 4,
+      { id: "m-fluids", type: "learn", title: "Identify a fluid", min: 4,
         body: ["Fluids tell you a lot. Engine oil is amber when new and darkens to brown or black with use. Coolant is colored, and Volvo coolant is commonly blue-green. Check your tank, and never mix types. Brake fluid is clear to amber and darkens with age. Washer fluid is usually blue.",
           "A puddle under the car has a meaning too. Clear water under the front passenger side on a hot day is usually just air-conditioning condensation, which is normal. Colored or oily drips are not."],
         quiz: [{ q: "A clear, water-like puddle under the front passenger side after running the A/C. Concern?", o: ["Usually normal condensation", "Brake fluid leak, stop driving", "Coolant leak"], a: 0, why: "The A/C dehumidifies cabin air and drains water outside. That is expected." },
           { q: "Brake fluid that looks dark brown suggests...", o: ["It is old and has absorbed water", "It is brand new", "The engine needs oil"], a: 0, why: "Brake fluid darkens as it ages and takes on moisture, which lowers its boiling point." },
           { q: "Your coolant is blue-green. Can you top it up with whatever coolant the gas station sells?", o: ["Yes, coolant is coolant", "No, match the type the car specifies"], a: 1, why: "Mixing coolant types can reduce protection and in some cases form deposits. Use the type in the owner's manual, or distilled water only in an emergency." }] }
     ] },
-    { id: "c2", title: "The walkaround", badge: "Eyes on", blurb: "The ten-minute check that catches most problems: tires, lights, fluids, wipers.", missions: [
-      { id: "m-tires", type: "learn", title: "Tires 101", xp: 30, min: 5,
+    { id: "c2", title: "The walkaround", blurb: "The ten-minute check that catches most problems: tires, lights, fluids, wipers.", missions: [
+      { id: "m-tires", type: "learn", title: "Tires 101", min: 5,
         body: ["Tires are the only thing touching the road, so they matter more than anything under the hood for safety.",
           "Pressure: check it cold, before driving. The right numbers are on the vehicle's label, not the 'max pressure' on the tire sidewall.",
           "Tread: the legal minimum in most of the US is 2/32 inch. Grip in rain drops well before that, so many tire experts suggest replacing near 4/32. A US quarter in the groove with Washington's head down is a quick 4/32 test. If you can see the top of his head, plan for tires.",
@@ -1141,47 +1008,47 @@
         quiz: [{ q: "Where do you find the right tire pressure for your car?", o: ["The maximum printed on the tire", "The vehicle's tire label", "Whatever feels right"], a: 1, why: "The sidewall number is the tire's limit, not the car's recommendation." },
           { q: "A tire's DOT code ends in 1118. When was it made?", o: ["November 2018", "Week 11 of 2018", "January 2011"], a: 1, why: "Four digits: week, then two-digit year." },
           { q: "Why check pressure before driving?", o: ["Tires warm up and read higher after driving", "The gauge only works in the morning", "It does not matter"], a: 0, why: "Air expands as tires heat, so hot readings look higher than the true cold pressure." }] },
-      { id: "m-psi", type: "field", title: "Check and record tire pressure", xp: 60, min: 10, need: "A tire pressure gauge (about $5 to $15), tires cold", input: "psi", parts: ["pressure"],
+      { id: "m-psi", type: "field", title: "Check and record tire pressure", min: 10, need: "A tire pressure gauge (about $5 to $15), tires cold", input: "psi", parts: ["pressure"],
         steps: [{ fact: "placard" }, "Unscrew a valve cap, press the gauge straight on, read it, put the cap back.", "Do all four. Enter the readings below.", "If any tire is low, add air at a gas station and recheck with your own gauge.", "After changing any pressure, calibrate the tire monitor: MY CAR > Settings > Car settings > Tire monitoring > Calibrate tire pressure, then drive at least 10 minutes above 20 mph. Skipping this step can keep the warning light on."],
         see: "All four within about 2 psi of the label. A tire that keeps dropping has a slow leak." },
-      { id: "m-tread", type: "field", title: "Tread depth and tire age", xp: 60, min: 10, need: "A US quarter, a flashlight", input: "tread", parts: ["tread", "age"],
+      { id: "m-tread", type: "field", title: "Tread depth and tire age", min: 10, need: "A US quarter, a flashlight", input: "tread", parts: ["tread", "age"],
         steps: ["Quarter test in three spots across each tire: outer edge, center, inner edge.", "Uneven wear (one edge much more worn) points to alignment or pressure problems. Note it.", "Find the DOT code on each sidewall (it may be on the inner side) and enter the last four digits."],
         see: "Washington's head partly covered on every tire, even wear across the tread, and tires under about six years old." },
-      { id: "m-lights", type: "field", title: "Lights check", xp: 40, min: 8, need: "A helper, or park facing a reflective window or garage door", parts: ["lights"],
+      { id: "m-lights", type: "field", title: "Lights check", min: 8, need: "A helper, or park facing a reflective window or garage door", parts: ["lights"],
         steps: ["Headlights low and high beam.", "Turn signals front and rear, both sides. A fast blink usually means a bulb is out.", "Brake lights, including the high center light. Your helper watches while you press the pedal.", "Reverse lights: engine on, foot on the brake, shift to reverse.", "Fog and parking lights if equipped."],
         see: "Every light works. The car may also show a bulb-failure message on the dash." },
-      { id: "m-fluidlook", type: "field", title: "Fluid levels, look only", xp: 50, min: 8, need: "Engine cold, hood open, flashlight", parts: ["coolant", "bfluid", "wipers"],
+      { id: "m-fluidlook", type: "field", title: "Fluid levels, look only", min: 8, need: "Engine cold, hood open, flashlight", parts: ["coolant", "bfluid", "wipers"],
         steps: ["Coolant tank: the level should sit between MIN and MAX. Do not open it.", "Brake fluid reservoir: the level should be between MIN and MAX. If it is low, do not just top it up. Low brake fluid can mean worn pads or a leak, so get it checked.", "Washer fluid: top it up with washer fluid. This is the one you are always allowed to fill.", "Look on the ground under the engine for fresh drips."],
         see: "Coolant and brake fluid between the marks, no fresh drips." },
-      { id: "m-wipers", type: "field", title: "Wiper check", xp: 30, min: 4, need: "Washer fluid", parts: ["wipers"],
+      { id: "m-wipers", type: "field", title: "Wiper check", min: 4, need: "Washer fluid", parts: ["wipers"],
         steps: ["Spray and wipe. Watch for streaks, skipping or chatter.", "Lift each blade gently and look for cracked or torn rubber.", "Sun and heat age wiper rubber fast. Many owners in hot climates replace blades about once a year."],
         see: "A clean sweep with no streaks." }
     ] },
-    { id: "c3", title: "Dashboard and paperwork", badge: "Paper trail", blurb: "Warning lights, recalls, mileage and history. The cheapest way to avoid surprises.", missions: [
-      { id: "m-warn", type: "learn", title: "Warning lights decoded", xp: 30, min: 5,
+    { id: "c3", title: "Dashboard and paperwork", blurb: "Warning lights, recalls, mileage and history. The cheapest way to avoid surprises.", missions: [
+      { id: "m-warn", type: "learn", title: "Warning lights decoded", min: 5,
         body: ["Color tells you urgency. Red means stop safely and find out why. Amber or yellow means have it checked soon. Green and blue are information only.",
           "A steady check-engine light means a fault was recorded. Get it read within days. A flashing check-engine light means an active misfire that can overheat and ruin the catalytic converter. Ease off and get it checked right away.",
           "Red oil-pressure or temperature warnings mean pull over and turn the engine off. Driving on can destroy the engine in minutes."],
         quiz: [{ q: "The check-engine light is flashing. What does it most likely mean?", o: ["A loose gas cap", "An active misfire. Reduce load and get it checked now", "Time for an oil change"], a: 1, why: "Flashing is reserved for misfires severe enough to damage the catalytic converter." },
           { q: "A red oil-pressure warning comes on while driving. You should...", o: ["Keep going to the next town", "Pull over safely and turn the engine off", "Turn up the radio"], a: 1, why: "Without oil pressure, engine bearings fail quickly." },
           { q: "An amber tire-pressure warning means...", o: ["Check tire pressures soon", "The engine is overheating", "Nothing, ignore it"], a: 0, why: "Amber means attention needed soon. A tire is likely low." }] },
-      { id: "m-recall", type: "field", title: "Recall check", xp: 50, min: 5, need: "Your VIN: on the windshield base on the driver's side, the door pillar, your registration or your insurance card", input: "recall",
+      { id: "m-recall", type: "field", title: "Recall check", min: 5, need: "Your VIN: on the windshield base on the driver's side, the door pillar, your registration or your insurance card", input: "recall",
         steps: ["Find the 17-character VIN.", "Open nhtsa.gov/recalls and enter it. It lists open safety recalls for your exact car.", "Open recalls are repaired free at a Volvo dealer. Call to schedule if any appear."],
         see: "Either no open recalls, or a list to bring to a dealer.", link: ["https://www.nhtsa.gov/recalls", "Open NHTSA recall lookup"] },
-      { id: "m-odo", type: "log", title: "Enter your mileage", xp: 20, min: 1, input: "odo",
+      { id: "m-odo", type: "log", title: "Enter your mileage", min: 1, input: "odo",
         body: ["Every interval on this page is calculated from your odometer. Read it from the instrument cluster and enter it."] },
-      { id: "m-hist", type: "log", title: "Service history hunt", xp: 50, min: 15, go: "tab:records",
+      { id: "m-hist", type: "log", title: "Service history hunt", min: 15, go: "tab:records",
         body: ["Find what has been done to the car: receipts, the glovebox service booklet, emails from shops, or a vehicle history report. Log the last oil change, brake work, spark plugs, coolant and brake fluid in Records. Unknown is a fine answer, and then those items count as due."],
         steps: ["Gather receipts and records.", "Log each item in the Service log with date and mileage.", "Mark this step complete when you have logged what you can find."] },
-      { id: "m-belt", type: "field", title: "Timing belt history", xp: 60, min: 15, need: "Hood open, flashlight, your purchase paperwork",
+      { id: "m-belt", type: "field", title: "Timing belt history", min: 15, need: "Hood open, flashlight, your purchase paperwork",
         body: ["Your car was bought as-is from an independent lot at about 84,500 miles, so whether the timing belt was ever replaced is unknown. On this engine that is the single most expensive unknown, because a snapped belt usually ruins the engine."],
         steps: ["Look under the hood for a sticker on the timing cover, the strut tower, the radiator support or the underside of the hood. Many shops leave one with a date and mileage when they replace a timing belt.", "Go through every paper from the purchase: the Buyers Guide, any vehicle history report, and receipts left in the glovebox.", "Call any Volvo dealer with your VIN and ask whether a timing belt service shows in Volvo's service history.", "Optionally buy a vehicle history report by VIN. These sometimes list service visits from reporting shops.", "Record what you found in the notes. 'No evidence' is a real answer, and it means you should plan the job."],
         see: "Proof of a belt change with date and mileage, or a clear 'no evidence', which goes straight to the shop visit step." },
-      { id: "m-ppi", type: "log", title: "Book a baseline inspection at a Volvo specialist", xp: 80, min: 10, go: "tab:records",
+      { id: "m-ppi", type: "log", title: "Book a baseline inspection at a Volvo specialist", min: 10, go: "tab:records",
         body: ["An as-is sale means the dealer promised nothing, so a one-time baseline inspection by an independent Volvo specialist is the fastest way to learn what you actually own. A Volvo-focused shop has Volvo's own diagnostic software, which reads the airbag, ABS and body modules a phone adapter cannot."],
         steps: ["Find an independent Volvo specialist nearby. Check reviews and ask whether they use VIDA.", "Ask for: a full-module scan, the timing belt's condition and history, oil leaks (PCV system, oil filter housing, valve cover), coolant condition, brakes and fluid, tires, suspension bushings, and transmission fluid condition.", "Ask for a written report with photos and a quote for anything urgent.", "Log the results in Records and rate the matching parts in the Bay."],
         see: "A written report, and a short list ranked by safety first, engine-killers second, everything else after." },
-      { id: "m-blind", type: "learn", title: "Things owners do not know to check", xp: 40, min: 6,
+      { id: "m-blind", type: "learn", title: "Things owners do not know to check", min: 6,
         body: ["Tire age: tires age out by date, not just tread.",
           "Brake fluid: it absorbs water and is replaced on a time basis, not mileage. It is easy to forget because nothing seems wrong until the brakes get hot.",
           "Battery age: heat shortens battery life. In Texas, three to five years is a common lifespan. Most parts stores test batteries free.",
@@ -1195,44 +1062,44 @@
           { q: "Your 2016 has never had its timing belt changed. Why does that matter now?", o: ["It does not, belts last forever", "Belts age out around 10 years, and a snapped belt usually wrecks this engine", "It only affects the radio"], a: 1, why: "Rubber belts age with time as well as miles. On an interference engine the valves and pistons collide if the belt breaks." },
           { q: "What is a free way to check battery health?", o: ["Parts-store battery test", "Lick the terminals", "Wait for it to die"], a: 0, why: "Most auto parts stores test batteries and charging systems free." }] }
     ] },
-    { id: "c4", title: "Plug in", badge: "Connected", blurb: "Read the car's own data: codes, readiness and live sensors.", missions: [
-      { id: "m-obd", type: "learn", title: "What OBD-II can and cannot tell you", xp: 30, min: 5,
+    { id: "c4", title: "Plug in", blurb: "Read the car's own data: codes, readiness and live sensors.", missions: [
+      { id: "m-obd", type: "learn", title: "What OBD-II can and cannot tell you", min: 5,
         body: ["Every US car since 1996 has an OBD-II port. Through it, a scanner can read engine and emissions trouble codes, the freeze frame (a snapshot from when a code set), readiness monitors (self-tests used for emissions inspection), and live sensor data such as coolant temperature and fuel trims.",
           "A code is a clue, not a diagnosis. P0171 says the engine is running lean. It does not say which part. That is why this page pairs codes with likely causes and cheapest checks.",
           "A basic OBD-II adapter does not reach airbag, ABS or most body modules on a Volvo. Those use Volvo's own diagnostics."],
         quiz: [{ q: "A scanner shows P0171. What do you know?", o: ["The oxygen sensor is bad", "The engine is running lean. The cause still needs checking", "The car must be scrapped"], a: 1, why: "Codes describe a condition. Vacuum leaks, a dirty air-flow sensor and weak fuel delivery can all cause P0171." },
           { q: "What are readiness monitors?", o: ["Self-tests the computer runs while driving", "Lights on the dashboard", "Tire sensors"], a: 0, why: "Emissions inspections check that these have completed." },
           { q: "Can a basic OBD-II adapter read the airbag system on your Volvo?", o: ["Usually not", "Always"], a: 0, why: "Airbag and ABS modules use manufacturer-specific diagnostics." }] },
-      { id: "m-adapter", type: "field", title: "Get an adapter", xp: 40, min: 10, go: "tab:unlocks",
+      { id: "m-adapter", type: "field", title: "Get an adapter", min: 10, go: "tab:unlocks",
         steps: [{ fact: "adapter" }, "Check the return policy in case it does not connect to your car."],
         see: "An adapter in hand." },
-      { id: "m-port", type: "field", title: "Find the OBD port", xp: 30, min: 5, need: "A flashlight",
+      { id: "m-port", type: "field", title: "Find the OBD port", min: 5, need: "A flashlight",
         steps: [{ fact: "obd" }, "Plug the adapter in. Its light should turn on."], see: "Adapter seated, light on." },
-      { id: "m-scan", type: "field", title: "First health check", xp: 80, min: 10, go: "tab:diag",
+      { id: "m-scan", type: "field", title: "First health check", min: 10, go: "tab:diag",
         steps: ["Ignition on, engine off.", "Run a health check with V60 Link (bmcdoorz94.github.io/V60-Link, opened in Bluefy) or a scanner app.", "Save the report and import it in Diagnose, or type the codes into the code log.", "Look up every code in Diagnose before doing anything about it."],
         see: "Your codes in the code log, or confirmation that there are none." },
-      { id: "m-log", type: "field", title: "Record your first baseline drive", xp: 100, min: 25, go: "tab:lab",
+      { id: "m-log", type: "field", title: "Record your first baseline drive", min: 25, go: "tab:lab",
         steps: ["Start from a cold engine, ideally first drive of the day.", "Let your phone record live data (coolant, RPM, speed, fuel trims, voltage) with V60 Link or a scanner app.", "Drive about 15 minutes, including a few minutes of warm idle at the end.", "Load the CSV in the Data lab and save it as a run. This becomes your baseline."],
         see: "A saved run in the Data lab. After three runs, drift tracking turns on." }
     ] },
-    { id: "c5", title: "First wrench", badge: "First wrench", blurb: "Inspect and replace the easy parts that shops charge the most markup on.", missions: [
-      { id: "m-tools", type: "learn", title: "Starter tool kit", xp: 30, min: 5,
+    { id: "c5", title: "First wrench", blurb: "Inspect and replace the easy parts that shops charge the most markup on.", missions: [
+      { id: "m-tools", type: "learn", title: "Starter tool kit", min: 5,
         body: ["A sensible first kit: tire pressure gauge, bright flashlight or headlamp, nitrile gloves, shop towels, a funnel, a Torx bit set (Volvo uses Torx fasteners heavily), a small socket set, and a trim-removal tool.",
           "Buy the gauge and flashlight first. Everything else can wait for the first job that needs it."],
         quiz: [{ q: "Which screwdriver bit type shows up most on Volvos?", o: ["Torx (star)", "Phillips", "Flat"], a: 0, why: "Volvo uses Torx fasteners widely, inside and under the hood." },
           { q: "Which two tools should you buy first?", o: ["Tire gauge and flashlight", "Engine hoist and welder"], a: 0, why: "Most checks are about seeing clearly and measuring tire pressure." }] },
-      { id: "m-airf", type: "field", title: "Inspect the engine air filter", xp: 70, min: 15, need: "Hood open, engine cold, possibly a Torx or screwdriver", parts: ["airfilter"],
+      { id: "m-airf", type: "field", title: "Inspect the engine air filter", min: 15, need: "Hood open, engine cold, possibly a Torx or screwdriver", parts: ["airfilter"],
         steps: ["Find the air filter box from Chapter 1.", "Open the clips or screws holding the lid. Note how it comes apart, and take a photo.", "Lift the filter out and hold it up to a light. Some light through the pleats is good. Gray, packed with dirt or debris is due.", "Reseat it exactly as it was and close every clip. A badly sealed lid lets dirt into the turbo.", "Search a video for your exact car first if the box is not obvious."],
         see: "A filter that passes light, or a reason to buy one. They are an inexpensive part." },
-      { id: "m-cabin", type: "field", title: "Inspect the cabin air filter", xp: 70, min: 20, need: "A flashlight, a video for your car's exact procedure", parts: ["cabin"],
+      { id: "m-cabin", type: "field", title: "Inspect the cabin air filter", min: 20, need: "A flashlight, a video for your car's exact procedure", parts: ["cabin"],
         steps: ["The cabin filter cleans air coming into the car. On many Volvos of this era it sits behind or under the glovebox. Find a video for a 2016 V60 before starting.", "Remove the access panel, slide the filter out, and note the airflow arrow direction.", "Leaves, dirt or a musty smell mean replace it.", "Install the new one with the arrow pointing the same way."],
         see: "A clean filter installed with the arrow correct." },
-      { id: "m-blades", type: "field", title: "Replace wiper blades", xp: 50, min: 15, need: "Blades for your car (a parts store looks up sizes)", parts: ["wipers"],
+      { id: "m-blades", type: "field", title: "Replace wiper blades", min: 15, need: "Blades for your car (a parts store looks up sizes)", parts: ["wipers"],
         steps: ["Look up the blade sizes for a 2016 V60.", "Lift the arm, press the release tab, and slide the old blade off.", "Lower the arm gently onto a towel so it cannot snap onto the glass.", "Click the new blade on, lower it, and test."],
         see: "A clean, quiet sweep." }
     ] },
-    { id: "c6", after: 1, title: "Sixth sense", badge: "Sixth sense", blurb: "Sounds, smells and feelings that tell you what is wrong, and when to stop driving.", missions: [
-      { id: "m-sound", type: "learn", title: "What that noise means", xp: 40, min: 6,
+    { id: "c6", after: 1, title: "Sixth sense", blurb: "Sounds, smells and feelings that tell you what is wrong, and when to stop driving.", missions: [
+      { id: "m-sound", type: "learn", title: "What that noise means", min: 6,
         body: ["High squeal when braking: often the pad wear indicator, a small metal tab that squeals when pads get thin. Book a brake check.",
           "Grinding when braking: metal on metal. Pads may be gone. Get it checked immediately.",
           "Clicking while turning sharply: a classic sign of a worn CV joint on a front axle.",
@@ -1242,7 +1109,7 @@
         quiz: [{ q: "Grinding when you brake. What now?", o: ["Get the brakes checked immediately", "Normal, ignore it", "Add oil"], a: 0, why: "Grinding usually means metal contact. Rotors and brake safety are at risk." },
           { q: "Clicking when turning sharply in a parking lot suggests...", o: ["A worn CV joint", "Low washer fluid", "A bad radio"], a: 0, why: "The outer CV joint clicks under angle when worn." },
           { q: "A hum that gets louder with speed and changes when you swerve gently suggests...", o: ["A wheel bearing", "The air filter", "The battery"], a: 0, why: "Load shifts onto the bearing when you swerve, which changes the noise." }] },
-      { id: "m-smell", type: "learn", title: "What that smell means", xp: 40, min: 5,
+      { id: "m-smell", type: "learn", title: "What that smell means", min: 5,
         body: ["Sweet, syrupy smell: coolant leaking, possibly into the cabin through the heater. Check the coolant level when cold.",
           "Burning oil: oil dripping onto the hot exhaust, often from a seal. Look for wet spots.",
           "Raw gasoline: a fuel leak or a loose gas cap. If strong, do not drive. Fuel leaks are a fire risk.",
@@ -1250,7 +1117,7 @@
           "Hot, acrid smell after hard braking down a hill: overheated brakes. Let them cool."],
         quiz: [{ q: "A strong raw-gasoline smell around the car. Best move?", o: ["Do not drive. Get it inspected", "Drive faster to air it out"], a: 0, why: "Liquid fuel near hot parts can ignite." },
           { q: "A sweet smell from the vents with foggy windows suggests...", o: ["A coolant leak at the heater core", "New car smell"], a: 0, why: "Coolant vapor smells sweet and fogs glass." }] },
-      { id: "m-feel", type: "learn", title: "What that feeling means", xp: 40, min: 5,
+      { id: "m-feel", type: "learn", title: "What that feeling means", min: 5,
         body: ["Vibration at highway speed, often 55 to 70 mph: usually wheel balance. Cheap to fix.",
           "Pulling to one side: low tire pressure first, then alignment.",
           "Soft or sinking brake pedal: possible fluid leak or air in the system. Do not drive until checked.",
@@ -1258,7 +1125,7 @@
           "Hesitation when accelerating: air filter, ignition coils or boost leaks are common causes on turbo engines."],
         quiz: [{ q: "The brake pedal slowly sinks to the floor at a stop. Action?", o: ["Do not drive. Get it checked", "Pump it and keep going"], a: 0, why: "A sinking pedal can mean a leak or a failing master cylinder. That means a loss of braking." },
           { q: "First thing to check when the car pulls to one side?", o: ["Tire pressures", "Spark plugs"], a: 0, why: "Uneven pressure is the most common and cheapest cause." }] },
-      { id: "m-boss", type: "learn", title: "Stop or keep driving?", xp: 80, min: 6,
+      { id: "m-boss", type: "learn", title: "Stop or keep driving?", min: 6,
         body: ["Six real situations. Decide whether you can keep driving carefully or must stop. Pass with five of six."],
         pass: 5,
         quiz: [{ q: "Steady check-engine light, car drives normally.", o: ["Keep driving, get it read within days", "Stop immediately"], a: 0, why: "Steady means recorded fault, not an emergency, unless other symptoms appear." },
@@ -1270,79 +1137,20 @@
     ] }
   ];
 
-  /* Career mode: Car Mechanic Simulator style. Inspect (costs minutes) -> diagnose. */
-  var JOBS = [
-    { id: "j-lean", title: "Check-engine light, rough idle", xp: 120, complaint: "The check-engine light is on and the idle feels a little shaky when warm. The scanner shows P0171 (system too lean, bank 1).",
-      checks: [["Read live fuel trims at idle and at 2,500 rpm", 10, "Long-term trim +18 % at idle, +6 % at 2,500 rpm. Much worse at idle."], ["Listen around the engine with it idling", 5, "A faint whistle near the top of the engine, by the oil filler area."], ["Inspect the engine air filter", 5, "Moderately dirty but not blocked."], ["Remove the oil cap at idle and feel for suction", 5, "Strong suction pulling on the cap, much more than normal."], ["Check fuel pressure", 20, "Within specification."]],
-      options: ["Failed fuel pump", "PCV (crankcase ventilation) fault or vacuum leak", "Clogged air filter", "Bad oxygen sensor"], a: 1, best: 25,
-      why: "Trims much higher at idle than at speed point to unmetered air, because a leak matters most when airflow is low. The whistle and the strong cap suction point at the PCV system, a known weak spot on many turbo four-cylinders. Fuel pressure was fine, so the pump is not it." },
-    { id: "j-crank", title: "Slow to start on cold mornings", xp: 100, complaint: "The car cranks slowly on cool mornings and once needed a jump. No warning lights.",
-      checks: [["Check the battery's date label", 3, "Installed about five years ago."], ["Measure battery voltage with the engine off overnight", 5, "12.2 V, which is low. A healthy battery rests near 12.6 V."], ["Measure voltage with the engine running", 5, "14.1 V. The alternator is charging normally."], ["Inspect the terminals", 3, "Light white corrosion on the positive terminal."], ["Parts-store load test", 15, "Battery fails the load test, about 55 % of rated cranking amps."]],
-      options: ["Failing alternator", "Aged battery at end of life", "Starter motor failure", "Bad ignition switch"], a: 1, best: 13,
-      why: "Charging voltage is healthy, so the alternator is working. A five-year-old battery in Texas heat that rests at 12.2 V and fails a load test is worn out. Clean the terminals when you replace it." },
-    { id: "j-hot", title: "Temperature climbs in traffic", xp: 120, complaint: "On the highway the temperature is normal, but in stop-and-go traffic on hot afternoons it creeps toward hot. Cools down once moving.",
-      checks: [["Check the coolant level (engine cold)", 5, "Level at MIN, slightly low but present."], ["Run the A/C at idle and watch the cooling fan", 5, "The fan does not come on, even as the temperature rises."], ["Inspect the radiator front for debris", 5, "Some bugs, nothing blocking it."], ["Pressure test the cooling system", 20, "Holds pressure. No major leak."], ["Scan for codes", 5, "Stored code for the cooling fan control circuit."]],
-      options: ["Head gasket failure", "Cooling fan or its control not working", "Thermostat stuck closed", "Water pump failure"], a: 1, best: 15,
-      why: "Overheating only when stopped, normal at speed, means airflow is the problem. At speed, moving air cools the radiator. At a stop, only the fan does. A fan that never runs plus a fan-circuit code points at the fan or its control module. Top up the coolant too." },
-    { id: "j-squeal", title: "Squeal when braking", xp: 90, complaint: "A high-pitched squeal when braking lightly, which goes away with harder braking. Started last week.",
-      checks: [["Look at the pads through the wheel spokes with a flashlight", 5, "Front pad material looks thin, about 3 mm."], ["Check brake fluid level", 3, "Slightly below the middle, within range. Fluid drops as pads wear."], ["Feel the steering wheel during braking", 3, "No pulsing or shudder."], ["Look at the rotors", 5, "Smooth with a small lip at the edge."], ["Check the service history", 5, "Front pads replaced about 45,000 miles ago."]],
-      options: ["Warped rotors", "Front pads at the wear-indicator limit", "Caliper seized", "Low brake fluid leak"], a: 1, best: 13,
-      why: "The squeal is the wear tab touching the rotor. Thin pads, fluid dropping only in step with wear, and a smooth pedal all fit pads due for replacement. Have the rotors measured when the pads are done." }
-  ];
 
   function acad() { if (!state.academy) state.academy = { done: {}, quiz: {}, jobs: {}, data: {} }; return state.academy; }
   function allMissions() { var out = []; CHAPTERS.forEach(function (c) { c.missions.forEach(function (m) { out.push(m); }); }); return out; }
   function missionById(id) { return allMissions().filter(function (m) { return m.id === id; })[0]; }
-  function xpTotal() {
-    var A = acad(), x = 0;
-    allMissions().forEach(function (m) { var d = A.done[m.id]; if (d && d.outcome !== "skip") x += m.xp; if (A.quiz[m.id] && A.quiz[m.id].perfect) x += 10; });
-    JOBS.forEach(function (j) { var r = A.jobs[j.id]; if (r) x += r.xp || 0; });
-    if (A.sim && isNum(A.sim.correct)) x += 25 * A.sim.correct + 15 * (A.sim.clean || 0);
-    if (A.bayFound) x += 10 * Object.keys(A.bayFound).length;
-    MODS.forEach(function (m) { if (m.xp) try { x += m.xp(API) || 0; } catch (e) {} });
-    return x;
-  }
-  function hud() { if (window.V60_TRACK) { window.V60_TRACK.hud(); return; } var r = rankFor(xpTotal()); $("hudRank").textContent = "Lv " + r.lvl; $("hudRankName").textContent = r.name; }
-  function rankFor(x) { var r = RANKS[0], i = 0; RANKS.forEach(function (k, j) { if (x >= k[0]) { r = k; i = j; } }); return { name: r[1], lvl: i + 1, at: r[0], next: RANKS[i + 1] || null }; }
-  function chapterDone(c) { var A = acad(); return c.missions.filter(function (m) { return A.done[m.id] && A.done[m.id].outcome !== "skip"; }).length; }
-  function prereq(i) { var c = CHAPTERS[i]; return CHAPTERS[c.after != null ? c.after : i - 1]; }
-  function chapterUnlocked(i) { if (i === 0) return true; var p = prereq(i); return chapterDone(p) >= Math.ceil(p.missions.length / 2); }
-  function careerUnlocked() { return chapterDone(CHAPTERS[5]) >= 2 || chapterDone(CHAPTERS[3]) >= 2; }
-  function nextMission() {
-    var A = acad();
-    for (var i = 0; i < CHAPTERS.length; i++) { if (!chapterUnlocked(i)) continue; var m = CHAPTERS[i].missions.filter(function (m) { return !A.done[m.id]; })[0]; if (m) return m; }
-    return null;
-  }
-
-  var aui = { view: "home", id: null, jobPicks: {}, jobAns: null, root: "acadBody" };
+  /* Training: one lesson at a time, drawn into a part page's step (trainInto) or, for an old mission: link with no part
+     page, on its own page (academy). The XP, ranks, badges, chapter locks, career jobs and the lessons home were deleted
+     with the game code (2026-11-28); saved lesson ticks (academy.done, quiz, data) and the old jobs, bay-game and
+     simulator records (academy.jobs, bayFound, sim) stay in storage untouched. */
+  function hud() {}
+  var aui = { view: "home", id: null, root: "acadBody" };
   function aroot() { return $(aui.root) || $("acadBody"); }
   function renderAcademy() {
-    var x = xpTotal(), r = rankFor(x);
-    hud();
-    if (aui.view === "mission") return renderMission(missionById(aui.id));
-    if (aui.view === "job") return renderJob(JOBS.filter(function (j) { return j.id === aui.id; })[0]);
-    var pct = r.next ? Math.round(100 * (x - r.at) / (r.next[0] - r.at)) : 100;
-    var nm = nextMission();
-    var badges = CHAPTERS.map(function (c) { var full = chapterDone(c) === c.missions.length; return '<span class="badge' + (full ? " on" : "") + '" title="' + esc(c.title) + '">' + esc(c.badge) + "</span>"; }).join("") +
-      '<span class="badge' + (JOBS.every(function (j) { return acad().jobs[j.id]; }) ? " on" : "") + '">Career</span>';
-    var html = '<section class="player"><div class="badges">' + badges + "</div>" +
-      (nm ? '<div class="row"><button type="button" data-mission="' + nm.id + '">Next step: ' + esc(nm.title) + "</button></div>" : '<p>Every unlocked step is done.</p>') + "</section>";
-    html += '<p class="lede">Self-paced. Nothing expires and there are no streaks. Checks at the real car are done in person, and what you record there fills in the Service log and Home. Chapters unlock when you finish half of the one before.</p>';
-    CHAPTERS.forEach(function (c, i) {
-      var un = chapterUnlocked(i), d = chapterDone(c);
-      html += '<section class="chap' + (un ? "" : " locked") + '"><div class="chap-h"><div><div class="eyebrow">Chapter ' + (i + 1) + (un ? "" : " · locked") + '</div><h3>' + esc(c.title) + '</h3></div><span class="status">' + d + " / " + c.missions.length + '</span></div><p class="lede">' + esc(c.blurb) + "</p>";
-      if (un) html += '<ul class="mlist">' + c.missions.map(function (m) {
-        var st = acad().done[m.id], q = acad().quiz[m.id];
-        return '<li><button type="button" class="mbtn" data-mission="' + m.id + '"><span class="pill ' + (st && m.type !== "learn" ? (st.outcome === "skip" ? "info" : "ok") : "none") + '">' + (st && m.type !== "learn" ? (st.outcome === "skip" ? "Later" : "Done") : ({ learn: "Learn", field: "At the car", log: "Log" })[m.type]) + '</span><span class="mt">' + esc(m.title) + '</span><span class="status">' + m.min + " min</span></button></li>";
-      }).join("") + "</ul>";
-      else html += '<p class="status">Finish ' + Math.ceil(prereq(i).missions.length / 2) + " steps in " + esc(prereq(i).title) + " to unlock.</p>";
-      html += "</section>";
-    });
-    var cu = careerUnlocked();
-    if (!window.V60_GATE || window.V60_GATE.feature("career")) html += '<section class="chap' + (cu ? "" : " locked") + '"><div class="chap-h"><div><div class="eyebrow">Career mode' + (cu ? "" : " · locked") + '</div><h3>Shop jobs</h3></div><span class="status">' + JOBS.filter(function (j) { return acad().jobs[j.id]; }).length + " / " + JOBS.length + '</span></div><p class="lede">A customer brings in a car with a complaint. Choose what to inspect, where every check costs shop time, then make the call. Fewer minutes with the right answer is the goal. The cases are realistic, but they are practice, not your car\'s diagnosis.</p>' +
-      (cu ? '<ul class="mlist">' + JOBS.map(function (j) { var r2 = acad().jobs[j.id]; return '<li><button type="button" class="mbtn" data-job="' + j.id + '"><span class="pill ' + (r2 ? (r2.correct ? "ok" : "watch") : "none") + '">' + (r2 ? (r2.correct ? "Solved" : "Missed") : "Job") + '</span><span class="mt">' + esc(j.title) + '</span><span class="status">' + (r2 ? (r2.correct ? "solved" : "missed") : "open") + "</span></button></li>"; }).join("") + "</ul>"
-        : '<p class="status">Unlocks after two steps in Plug in or Sixth sense.</p>') + "</section>";
-    $("acadBody").innerHTML = html;
+    if (aui.view === "mission" && missionById(aui.id)) return renderMission(missionById(aui.id));
+    if ($("acadBody")) $("acadBody").innerHTML = "";
   }
 
   function stepHTML(s, i, m) {
@@ -1361,11 +1169,10 @@
     return "";
   }
   function renderMission(m) {
-    if (!m) { aui.view = "home"; return renderAcademy(); }
+    if (!m) return;
     var A = acad(), st = A.done[m.id], q = A.quiz[m.id];
-    var fc = window.V60_FROMCASE;
     var inline = aui.root !== "acadBody";
-    var html = inline ? '<p class="status">' + ({ learn: "Lesson", field: "Check at the car", log: "Log" })[m.type] + " · about " + m.min + " min</p>" : '<div class="row">' + (fc ? '<button type="button" data-jump="case:' + esc(fc.id) + '">Back to the case: ' + esc(fc.t) + "</button>" : '<button type="button" class="quiet" data-acad="home">All lessons</button>') + '<span class="status">' + (fc ? "Lesson for " + esc(fc.t) + " · " : "") + ({ learn: "Lesson", field: "Check at the car", log: "Log" })[m.type] + " · about " + m.min + " min</span></div>";
+    var html = '<p class="status">' + ({ learn: "Lesson", field: "Check at the car", log: "Log" })[m.type] + " · about " + m.min + " min</p>";
     if (!inline) html += "<h2>" + esc(m.title) + "</h2>";
     if (m.need) html += '<p><b>You need:</b> ' + esc(m.need) + "</p>";
     (m.body || []).forEach(function (p) { html += "<p>" + esc(p) + "</p>"; });
@@ -1407,9 +1214,7 @@
     if (m.input === "recall") { if (!vals.recall) { $("mStatus").textContent = "Choose a result first."; return; } if (vals.recall === "open") { outcome = "off"; msg = "Call a Volvo dealer. Recall repairs are free."; } }
     if (m.parts && outcome !== "skip" && m.input !== "tread") rate(m.parts, outcome === "good" ? 4 : 3, m.title + (note ? ": " + note : ""));
     A.done[m.id] = { date: todayStr(), outcome: outcome, note: note };
-    var before = rankFor(xpTotal() - (outcome !== "skip" ? m.xp : 0));
     renderAll(); save();
-    var after = rankFor(xpTotal());
     aui.view = "mission"; renderMission(m);
     $("mStatus").textContent = (outcome === "skip" ? "Saved for later. " : "Done. ") + msg;
   }
@@ -1423,230 +1228,22 @@
     });
     if (answered < m.quiz.length) { $("quizRes").textContent = "Answer every question first."; return; }
     var A = acad(), need = m.pass || Math.ceil(m.quiz.length * 2 / 3), passed = right >= need, prev = A.quiz[m.id] || { best: 0 };
-    var before = rankFor(xpTotal());
     A.quiz[m.id] = { best: Math.max(prev.best || 0, right), perfect: !!(prev.perfect || right === m.quiz.length) };
-    var first = passed && !A.done[m.id];
     if (passed && !A.done[m.id]) A.done[m.id] = { date: todayStr(), outcome: "good", note: "" };
     save(); renderHealth();
-    var after = rankFor(xpTotal()); hud();
     $("quizRes").textContent = "Each answer is explained above. Change an answer and check again if you like.";
-  }
-
-  function renderJob(j) {
-    if (!j) { aui.view = "home"; return renderAcademy(); }
-    var picks = aui.jobPicks[j.id] || {}, spent = 0, res = acad().jobs[j.id];
-    j.checks.forEach(function (c, i) { if (picks[i]) spent += c[1]; });
-    var html = '<div class="row"><button type="button" class="quiet" data-acad="home">All lessons</button><span class="status">Shop job</span></div><h2>' + esc(j.title) + "</h2>";
-    html += '<div class="note calm"><b>Customer says:</b> ' + esc(j.complaint) + "</div>";
-    html += '<h4>Inspect</h4><p class="lede">Each check costs shop time. Clock: <b>' + spent + " min</b>. Par is " + j.best + " minutes.</p>";
-    html += '<ul class="mlist">' + j.checks.map(function (c, i) { return "<li>" + (picks[i] ? '<div class="found"><b>' + esc(c[0]) + '</b><span class="status"> · ' + c[1] + " min</span><p>" + esc(c[2]) + "</p></div>" : '<button type="button" class="mbtn" data-check="' + j.id + ":" + i + '"><span class="pill none">' + c[1] + ' min</span><span class="mt">' + esc(c[0]) + "</span></button>") + "</li>"; }).join("") + "</ul>";
-    html += '<h4>Your diagnosis</h4><div class="quiz"><fieldset><legend>What is wrong?</legend>' + j.options.map(function (o, k) { return '<label><input type="radio" name="jobAns" value="' + k + '"' + (res && res.pick === k ? " checked" : "") + "> " + esc(o) + "</label>"; }).join("") + "</fieldset></div>";
-    html += '<div class="row"><button type="button" data-jobgo="' + j.id + '">Submit diagnosis</button><button type="button" class="quiet" data-jobreset="' + j.id + '">Restart job</button><span class="status" id="jobRes">' + (res ? (res.correct ? "Solved in " + res.min + " min." : "Last answer missed.") : "") + "</span></div>";
-    html += '<div id="jobWhy"' + (res ? "" : " hidden") + ' class="note calm">' + esc(j.why) + "</div>";
-    $("acadBody").innerHTML = '<section class="mission">' + html + "</section>";
-  }
-  function submitJob(j) {
-    var sel = aroot().querySelector('input[name="jobAns"]:checked');
-    if (!sel) { $("jobRes").textContent = "Pick a diagnosis."; return; }
-    var picks = aui.jobPicks[j.id] || {}, spent = 0, n = 0; j.checks.forEach(function (c, i) { if (picks[i]) { spent += c[1]; n++; } });
-    if (!n) { $("jobRes").textContent = "Inspect at least one thing first. Guessing is how shops lose customers."; return; }
-    var correct = +sel.value === j.a, xp = correct ? Math.round(j.xp * Math.max(0.4, Math.min(1, j.best / Math.max(spent, 1)))) : 10;
-    var prev = acad().jobs[j.id];
-    if (!prev || xp > (prev.xp || 0) || (correct && !prev.correct)) acad().jobs[j.id] = { correct: correct, xp: xp, min: spent, pick: +sel.value, date: todayStr() };
-    save(); renderJob(j);
-    $("jobRes").textContent = (correct ? "Correct. " + spent + " min on the clock." : "Not this time. Read the explanation, restart, and try a different path.");
-    $("jobWhy").hidden = false;
-    hud();
   }
 
   function academyClick(t) {
     var b;
     if ((b = t.closest("[data-mission]"))) { aui.view = "mission"; aui.id = b.getAttribute("data-mission"); renderAcademy(); return true; }
-    if ((b = t.closest("[data-job]"))) { aui.view = "job"; aui.id = b.getAttribute("data-job"); renderAcademy(); return true; }
-    if ((b = t.closest("[data-acad]"))) { aui.view = "home"; renderAcademy(); var top = $("p-academy"); if (top && top.scrollIntoView) top.scrollIntoView({ block: "start" }); return true; }
     if ((b = t.closest("[data-outcome]"))) { finishMission(missionById(aui.id), b.getAttribute("data-outcome")); return true; }
     if (t.id === "quizGo") { gradeQuiz(missionById(aui.id)); return true; }
-    if ((b = t.closest("[data-check]"))) { var p = b.getAttribute("data-check").split(":"); (aui.jobPicks[p[0]] = aui.jobPicks[p[0]] || {})[p[1]] = true; renderJob(JOBS.filter(function (j) { return j.id === p[0]; })[0]); return true; }
-    if ((b = t.closest("[data-jobgo]"))) { submitJob(JOBS.filter(function (j) { return j.id === b.getAttribute("data-jobgo"); })[0]); return true; }
-    if ((b = t.closest("[data-jobreset]"))) { aui.jobPicks[b.getAttribute("data-jobreset")] = {}; renderJob(JOBS.filter(function (j) { return j.id === b.getAttribute("data-jobreset"); })[0]); return true; }
     return false;
   }
   function academyStep(t) {
     if (!t.matches || !t.matches("input[data-step]") || !aroot().contains(t)) return false;
     var A = acad(); A.data[aui.id] = A.data[aui.id] || {}; A.data[aui.id].steps = A.data[aui.id].steps || {}; A.data[aui.id].steps[t.getAttribute("data-step")] = t.checked; save(); return true;
-  }
-
-  /* ================= FAULT SIMULATOR ================= */
-  var FAULTS = [
-    { k: "vac", n: "Vacuum or PCV leak", d: "Air sneaks in after the airflow sensor, so the computer never measured it.", how: "Unmeasured air leans the mixture, and the computer adds fuel to compensate. It matters most at idle, when total airflow is small, so fuel trims rise far more at idle than at cruise. Idle can wander. A failing PCV valve or a cracked intake hose are the classic causes." },
-    { k: "maf", n: "Dirty airflow sensor", d: "The mass-airflow sensor under-reads the air coming in.", how: "The computer fuels for the air it thinks it sees, which is too little, so it trims fuel up at every speed, not mostly at idle like a vacuum leak. Idle airflow reads lower than your baseline. Cleaning the sensor with MAF cleaner often fixes it." },
-    { k: "inj", n: "Leaking fuel injector", d: "Extra fuel drips in that the computer did not command.", how: "Too much fuel means the computer pulls fuel out, so trims go negative. Rough starts after sitting and a fuel smell can come with it. A purge valve stuck open looks similar." },
-    { k: "boost", n: "Boost leak", d: "A charge pipe or intercooler hose leaks under pressure.", how: "Under boost, measured air escapes before reaching the engine, so peak intake pressure falls short and the car feels flat when you accelerate hard. At idle the same hole can pull in a little unmeasured air. You need a full-throttle pull in the log to see it." },
-    { k: "thermo", n: "Thermostat stuck open", d: "Coolant flows to the radiator before the engine has warmed up.", how: "The engine warms slowly and settles cooler than normal, often worse on the highway in cool weather. Cabin heat is weak, fuel use rises, and a P0128 code is common." },
-    { k: "fan", n: "Cooling fan not working", d: "The electric fan never switches on.", how: "At speed, air through the grille cools the radiator, so everything looks normal. In traffic or at idle only the fan moves air, so temperature climbs until you move again. Watch it in the Traffic route." },
-    { k: "alt", n: "Weak alternator", d: "The charging system cannot hold normal voltage.", how: "Running voltage sags toward battery-resting levels and can slowly drain. Dim lights, a slow crank the next morning and a battery warning follow. Smart charging can also lower voltage on purpose, so compare against your own baseline." },
-    { k: "mis", n: "Misfire", d: "A worn plug or failing coil makes one cylinder skip.", how: "Idle gets shaky: RPM spreads out and short-term trim jitters. Under load it can flash the check-engine light. On this engine coils and plugs are the usual first checks." }
-  ];
-  var ROUTES = { mixed: "Mixed drive", city: "City stop-and-go", highway: "Highway with a merge", traffic: "Traffic jam, hot afternoon" };
-  var SIMKEYS = ["speed", "coolant", "rpm", "stft", "ltft", "volt", "map", "maf"];
-  var sim = { route: "mixed", amb: 24, f: {}, mode: "sandbox", mystery: null, show: { speed: true, coolant: true, rpm: true, stft: true, ltft: true, volt: true, map: false, maf: false } };
-  FAULTS.forEach(function (x) { sim.f[x.k] = 0; });
-
-  function routeKeys(r) {
-    if (r === "city") { var k = [[0, 0]], tt = 60; while (tt < 1140) { k.push([tt, 0], [tt + 20, 45], [tt + 70, 50], [tt + 90, 0]); tt += 120; } k.push([1200, 0]); return k; }
-    if (r === "highway") return [[0, 0], [60, 0], [120, 50], [240, 60], [300, 0], [330, 0], [360, 70], [380, 125], [400, 110], [1080, 112], [1120, 60], [1160, 0], [1200, 0]];
-    if (r === "traffic") { var q = [[0, 0], [40, 0], [90, 60], [150, 60], [180, 0]], t2 = 200; while (t2 < 1000) { q.push([t2, 0], [t2 + 15, 12], [t2 + 40, 10], [t2 + 55, 0]); t2 += 80; } q.push([1020, 0], [1200, 0]); return q; }
-    return [[0, 0], [80, 0], [100, 30], [140, 50], [160, 20], [175, 0], [215, 0], [245, 45], [290, 55], [320, 30], [340, 0], [380, 0], [420, 70], [470, 100], [640, 112], [660, 150], [690, 115], [800, 110], [830, 155], [860, 112], [1000, 105], [1060, 40], [1100, 0], [1200, 0]];
-  }
-  function simDrive(route, amb, F, seedIn) {
-    var seed = seedIn || 777;
-    function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296 - 0.5; }
-    var key = routeKeys(route), N = 1201, o = { t: [] };
-    var pulls = { mixed: [[650, 662]], highway: [[362, 378]], city: [], traffic: [] }[route] || [];
-    function inPull(x) { return pulls.some(function (p) { return x >= p[0] && x <= p[1]; }); }
-    SIMKEYS.concat(["throttle", "load", "iat"]).forEach(function (k) { o[k] = []; });
-    function spd(x) { for (var i = 1; i < key.length; i++) if (x <= key[i][0]) { var a = key[i - 1], b = key[i], fr = (x - a[0]) / Math.max(b[0] - a[0], 1e-9); return a[1] + (b[1] - a[1]) * fr; } return 0; }
-    var cool = amb, tau = 190 * (1 + Math.max(0, 25 - amb) / 60) * (1 + 1.5 * F.thermo), ltftMem = 2;
-    for (var s = 0; s < N; s++) {
-      o.t.push(s);
-      var v = spd(s), acc = spd(s + 1) - v, idle = v < 0.5;
-      var thr = idle ? 0 : (inPull(s) ? 96 : Math.max(0, Math.min(100, 8 + v * 0.18 + acc * 7)));
-      var dip = rnd() + 0.5, jit = rnd();
-      var rpm = idle ? 760 + 40 * F.vac + jit * (40 + 300 * F.mis) - (F.mis > 0.2 && dip < 0.04 * F.mis ? 90 : 0) : 1100 + v * 17 + acc * 40 + jit * (40 + 40 * F.mis);
-      var load = 18 + thr * 0.6 + rnd() * 2;
-      var boost = thr > 55 ? (thr - 55) * 2.2 * (1 - 0.6 * F.boost) : 0;
-      var map = 34 + load * 0.55 + boost + rnd() * 2;
-      var mafTrue = 2.6 + (rpm * load) / 3200;
-      /* fuel trim the engine needs, in percent */
-      var need = 0;
-      need += (1.6 * F.vac * (map < 100 ? 1 : 0.2)) / mafTrue * 100;
-      need += 17 * F.maf * (0.85 + 0.3 * Math.min(1, mafTrue / 30));
-      need -= 17 * F.inj * (idle ? 1.4 : 1);
-      need += boost > 0 ? -7 * F.boost : (idle ? 6 * F.boost : 2 * F.boost);
-      var closed = cool > 40;
-      ltftMem = closed ? ltftMem + (0.8 * need + 2 - ltftMem) * 0.08 : ltftMem;
-      var ltft = ltftMem + rnd() * 0.8;
-      var stft = closed ? 0.2 * need + rnd() * (6 + 10 * F.mis) : rnd() * 1;
-      /* coolant */
-      var target = 89 - 22 * F.thermo - (v > 80 ? 6 * F.thermo : 0);
-      var slow = v < 15, pullBack = slow ? 0.02 * (1 - F.fan) : 0.02;
-      if (cool < target) cool += (target - cool) / tau;
-      else cool += (target - cool) * pullBack;
-      if (F.fan > 0 && slow && cool >= target - 1) cool += 0.07 * F.fan;
-      if (cool > 116) cool = 116;
-      var volt = s < 3 ? 12.2 : 14.1 - 1.7 * F.alt - 0.0004 * s * F.alt - (idle ? 0.15 * F.alt : 0) + rnd() * 0.25;
-      o.speed.push(Math.max(0, v + rnd() * 0.4)); o.rpm.push(rpm); o.throttle.push(thr + rnd()); o.load.push(load);
-      o.maf.push(mafTrue * (1 - 0.18 * F.maf) + rnd() * 0.3); o.map.push(map);
-      o.coolant.push(cool + rnd() * 0.6); o.iat.push(amb + 4 + 10 * (1 - Math.exp(-s / 260)) + rnd() * 0.5);
-      o.stft.push(stft); o.ltft.push(ltft); o.volt.push(volt);
-    }
-    return o;
-  }
-  var SIMCOLS = { coolant: "Coolant Temp (C)", rpm: "Engine RPM (rpm)", speed: "Vehicle Speed (km/h)", throttle: "Throttle Position (%)", load: "Engine Load (%)", maf: "MAF (g/s)", map: "Intake Manifold Pressure (kPa)", stft: "Short Term Fuel Trim B1 (%)", ltft: "Long Term Fuel Trim B1 (%)", volt: "Control Module Voltage (V)", iat: "Intake Air Temp (C)" };
-  function simToDs(o, name) {
-    var ch = {}, cols = [], units = {};
-    Object.keys(SIMCOLS).forEach(function (k) { var c = SIMCOLS[k]; ch[c] = o[k]; cols.push(c); var m = /\(([^)]*)\)\s*$/.exec(c); units[c] = m ? m[1] : ""; });
-    return { t: o.t, ch: ch, cols: cols, units: units, name: name || "Simulated drive", demo: true };
-  }
-  function simAnalyze(o) { var ds = simToDs(o); return analyze(ds, autoMap(ds.cols), { tF: false, mph: false, mps: false, mapU: "kPa" }); }
-
-  var SCW = 760, SCH = 120, SML = 52, SMR = 10, SMT = 10, SMB = 22;
-  function simChart(k, t, base, now) {
-    var all = (base || []).concat(now).filter(isNum), lo = minOf(all), hi = maxOf(all);
-    if (hi - lo < 1e-9) { lo -= 1; hi += 1; } var pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
-    var pw = SCW - SML - SMR, ph = SCH - SMT - SMB, t0 = t[0], tw = Math.max(t[t.length - 1] - t0, 1);
-    function X(x) { return SML + (x - t0) / tw * pw; } function Y(y) { return SMT + (1 - (y - lo) / (hi - lo)) * ph; }
-    function path(arr) { var d = [], step = Math.max(1, Math.floor(arr.length / 600)); for (var i = 0; i < arr.length; i += step) if (isNum(arr[i])) d.push((d.length ? "L" : "M") + X(t[i]).toFixed(1) + " " + Y(arr[i]).toFixed(1)); return d.join(""); }
-    var grid = "", ylab = "";
-    [0, 0.5, 1].forEach(function (f) { var yv = lo + pad + (hi - lo - 2 * pad) * f, y = Y(yv).toFixed(1); grid += '<line class="grid" x1="' + SML + '" x2="' + (SCW - SMR) + '" y1="' + y + '" y2="' + y + '"/>'; ylab += '<text x="' + (SML - 6) + '" y="' + (+y + 4) + '" text-anchor="end">' + niceVal(k, yv) + "</text>"; });
-    var xl = (SCW < 500 ? [0, 600, 1200] : [0, 300, 600, 900, 1200]).map(function (s) { return '<text x="' + X(s).toFixed(1) + '" y="' + (SCH - 5) + '" text-anchor="' + (s === 0 ? "start" : (s === 1200 ? "end" : "middle")) + '">' + fmtT(s) + "</text>"; }).join("");
-    return '<svg viewBox="0 0 ' + SCW + " " + SCH + '" role="img" aria-label="' + esc(roleLabel(k)) + ': healthy car versus your setup">' + grid + ylab + xl +
-      (base ? '<path class="trace base" d="' + path(base) + '"/>' : "") + '<path class="trace" d="' + path(now) + '"/><line class="cur" x1="0" x2="0" y1="' + SMT + '" y2="' + (SCH - SMB) + '"/></svg>';
-  }
-  var simCache = { base: null, now: null, res: null };
-  function simUnit(k) { return { coolant: "°C", rpm: "rpm", speed: "km/h", stft: "%", ltft: "%", volt: "V", map: "kPa", maf: "g/s" }[k]; }
-  function simRun() {
-    var F = sim.mode === "mystery" && sim.mystery ? sim.mystery.f : sim.f, route = sim.mode === "mystery" && sim.mystery ? sim.mystery.route : sim.route;
-    var zero = {}; FAULTS.forEach(function (x) { zero[x.k] = 0; });
-    simCache.base = simDrive(route, sim.amb, zero, 777); simCache.now = simDrive(route, sim.amb, F, 777);
-    simCache.res = simAnalyze(simCache.now);
-    SCW = Math.max(320, Math.min(760, ($("simCharts").clientWidth || 760) - 22));
-    $("simCharts").innerHTML = SIMKEYS.filter(function (k) { return sim.show[k]; }).map(function (k) {
-      return '<div class="chart" data-sk="' + k + '"><div class="chead"><span class="nm">' + esc(roleLabel(k)) + " (" + simUnit(k) + ')</span><span class="cv">hover or touch to read</span></div>' + simChart(k, simCache.base.t, (sim.mode === "mystery" && sim.mystery && !sim.mystery.hint && !sim.mystery.done) ? null : simCache.base[k], simCache.now[k]) + "</div>";
-    }).join("");
-    var fs = simCache.res.finds;
-    $("simFinds").innerHTML = fs.map(function (f) { return '<li><span class="pill ' + f.level + '">' + ({ ok: "Good", watch: "Watch", concern: "Concern", info: "Note" })[f.level] + "</span><b>" + esc(f.title) + "</b>" + (f.detail ? '<span class="d">' + esc(f.detail) + "</span>" : "") + "</li>"; }).join("");
-    var active = FAULTS.filter(function (x) { return sim.f[x.k] > 0; });
-    $("simWhy").innerHTML = sim.mode === "mystery" ? "" : (active.length ? active.map(function (x) { return '<div class="note calm"><b>' + esc(x.n) + " at " + Math.round(sim.f[x.k] * 100) + "%.</b> " + esc(x.how) + "</div>"; }).join("") : '<p class="lede">The car is healthy. Drag a fault slider and watch the solid line pull away from the dashed healthy line.</p>');
-  }
-  function renderSim() {
-    var m = sim.mode === "mystery";
-    $("simModeS").setAttribute("aria-pressed", String(!m)); $("simModeM").setAttribute("aria-pressed", String(m));
-    $("simControls").hidden = m; $("simMystery").hidden = !m;
-    $("simFaults").innerHTML = FAULTS.map(function (x) { var v = Math.round(sim.f[x.k] * 100); return '<div class="fault"><label for="sf-' + x.k + '"><b>' + esc(x.n) + '</b> <span class="status" id="sfv-' + x.k + '">' + (v ? v + "%" : "off") + '</span></label><span class="lede" style="font-size:13.5px">' + esc(x.d) + '</span><input type="range" id="sf-' + x.k + '" data-fault="' + x.k + '" min="0" max="100" step="5" value="' + v + '"></div>'; }).join("");
-    $("simShow").innerHTML = SIMKEYS.map(function (k) { return '<label><input type="checkbox" data-simshow="' + k + '"' + (sim.show[k] ? " checked" : "") + "> " + esc(roleLabel(k)) + "</label>"; }).join("");
-    var st = acad().sim || { played: 0, correct: 0 };
-    $("simScore").textContent = st.played ? st.correct + " of " + st.played + " mysteries solved" : "No mysteries played yet";
-    simRun();
-  }
-  var simTimer = null;
-  function simSoon() { if (simTimer) return; simTimer = setTimeout(function () { simTimer = null; simRun(); }, 60); }
-  function newMystery() {
-    var pool = FAULTS.map(function (x) { return x.k; }).concat(["none"]), pick = pool[Math.floor(Math.random() * pool.length)];
-    var f = {}; FAULTS.forEach(function (x) { f[x.k] = 0; }); if (pick !== "none") f[pick] = 0.6 + Math.random() * 0.4;
-    var route = pick === "fan" ? "traffic" : (pick === "boost" ? (Math.random() < 0.5 ? "highway" : "mixed") : ["mixed", "city", "highway", "traffic"][Math.floor(Math.random() * 4)]);
-    sim.mystery = { f: f, route: route, answer: pick, done: false, hint: false };
-    $("simHint").disabled = false;
-    $("simQ").innerHTML = '<p class="lede">Route: <b>' + esc(ROUTES[route]) + '</b>. Read the charts and the findings, then name the fault. Solving it without the healthy reference is the harder read.</p><fieldset class="quizset"><legend>What is wrong with this car?</legend>' +
-      FAULTS.map(function (x) { return '<label><input type="radio" name="simAns" value="' + x.k + '"> ' + esc(x.n) + "</label>"; }).join("") + '<label><input type="radio" name="simAns" value="none"> Nothing, the car is healthy</label></fieldset>';
-    $("simRes").textContent = ""; $("simReveal").hidden = true; $("simGuess").disabled = false;
-    simRun();
-  }
-  function guessMystery() {
-    var M = sim.mystery; if (!M || M.done) return;
-    var sel = document.querySelector('input[name="simAns"]:checked'); if (!sel) { $("simRes").textContent = "Pick an answer first."; return; }
-    M.done = true; $("simGuess").disabled = true;
-    var A = acad(); A.sim = A.sim || { played: 0, correct: 0 }; A.sim.played++;
-    var right = sel.value === M.answer, fx = FAULTS.filter(function (x) { return x.k === M.answer; })[0];
-    if (right) { A.sim.correct++; if (!M.hint) A.sim.clean = (A.sim.clean || 0) + 1; }
-    save(); hud();
-    $("simRes").textContent = right ? (M.hint ? "Correct." : "Correct without the hint.") : "Not this time. It was: " + (fx ? fx.n : "nothing, a healthy car") + ".";
-    $("simHint").disabled = true; simRun();
-    $("simReveal").hidden = false;
-    $("simReveal").innerHTML = '<div class="note calm"><b>' + esc(fx ? fx.n + " at " + Math.round(M.f[M.answer] * 100) + "%" : "Healthy car") + ".</b> " + esc(fx ? fx.how : "Every line stays on top of the healthy baseline. A good log is the reference that makes future problems stand out.") + "</div>";
-    var st = A.sim; $("simScore").textContent = st.correct + " of " + st.played + " mysteries solved";
-  }
-  function simCursor(clientX, el) {
-    var svg = el.querySelector("svg"); if (!svg || !simCache.base) return;
-    var rect = svg.getBoundingClientRect(), xv = (clientX - rect.left) / rect.width * SCW;
-    var frac = Math.max(0, Math.min(1, (xv - SML) / (SCW - SML - SMR))), idx = Math.round(frac * 1200), x = SML + frac * (SCW - SML - SMR);
-    document.querySelectorAll("#simCharts .chart").forEach(function (c) {
-      var k = c.getAttribute("data-sk"), cur = c.querySelector(".cur"), cv = c.querySelector(".cv");
-      if (cur) { cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.style.opacity = 1; }
-      var hideBase = sim.mode === "mystery" && sim.mystery && !sim.mystery.hint && !sim.mystery.done;
-      if (cv) cv.textContent = fmtT(idx) + (hideBase ? "  " : "  healthy " + niceVal(k, simCache.base[k][idx]) + " · this car ") + niceVal(k, simCache.now[k][idx]);
-    });
-  }
-  function wireSim() {
-    $("p-sim").addEventListener("input", function (e) {
-      var t = e.target;
-      if (t.hasAttribute("data-fault")) { var v = +t.value / 100; sim.f[t.getAttribute("data-fault")] = v; $("sfv-" + t.getAttribute("data-fault")).textContent = v ? Math.round(v * 100) + "%" : "off"; simSoon(); }
-      if (t.id === "simAmb") { sim.amb = +t.value; $("simAmbV").textContent = t.value + " °C / " + Math.round(t.value * 1.8 + 32) + " °F"; simSoon(); }
-    });
-    $("p-sim").addEventListener("change", function (e) {
-      var t = e.target;
-      if (t.id === "simRoute") { sim.route = t.value; simRun(); }
-      if (t.hasAttribute("data-simshow")) { sim.show[t.getAttribute("data-simshow")] = t.checked; simRun(); }
-    });
-    $("simModeS").addEventListener("click", function () { sim.mode = "sandbox"; renderSim(); });
-    $("simModeM").addEventListener("click", function () { sim.mode = "mystery"; renderSim(); newMystery(); });
-    $("simNext").addEventListener("click", newMystery);
-    $("simHint").addEventListener("click", function () { if (!sim.mystery || sim.mystery.done) return; sim.mystery.hint = true; this.disabled = true; simRun(); });
-    $("simGuess").addEventListener("click", guessMystery);
-    $("simReset").addEventListener("click", function () { FAULTS.forEach(function (x) { sim.f[x.k] = 0; }); renderSim(); });
-    $("simToLab").addEventListener("click", function () { if (!simCache.now) return; loadDataset(simToDs(simCache.now, "Simulated drive"), "Simulated drive"); showTab("lab"); });
-    $("simCharts").addEventListener("pointermove", function (ev) { var c = ev.target.closest ? ev.target.closest(".chart") : null; if (c) simCursor(ev.clientX, c); });
-    $("simCharts").addEventListener("pointerleave", function () { document.querySelectorAll("#simCharts .chart").forEach(function (c) { var cur = c.querySelector(".cur"); if (cur) cur.style.opacity = 0; var cv = c.querySelector(".cv"); if (cv) cv.textContent = "hover or touch to read"; }); });
   }
 
   /* ================= MY V60: build, recalls, verified data, photos ================= */
@@ -1934,7 +1531,9 @@
     claudeUse("sample").then(function (s) { if (!s || !s.limits) return null; return s.limits().then(function (l) { sampleImg = !!(l && l.images); }); }).catch(function () {});
   }
 
-  /* ================= ENGINE BAY EXPLORER ================= */
+  /* ================= ENGINE BAY PARTS =================
+     The explorer page and its find-it game were deleted with the game code (2026-11-28); the part list stays for the
+     part pages' "Find: ..." steps (manual.js), and a saved bay photo and pins (state.bayMap) stay in storage. */
   /* Top-down as seen standing at the front bumper: windshield at the top, bumper and hood catch at the bottom,
      passenger side on the left, driver side on the right (Volvo's 2016 V60 manual, Engine compartment - overview,
      4-cylinder illustration; the manual's bay figure uses the same layout). conf: "volvo" = position from Volvo's manual,
@@ -1954,100 +1553,7 @@
     { id: "coolant", n: "Coolant expansion tank", conf: "volvo", part: "coolant", sh: '<rect x="29.5" y="194.4" width="34.8" height="115.9" rx="10"/>', at: [46.9, 252.3], d: "Volvo's manual places it on the passenger side of the engine bay: a translucent tank with MIN and MAX marks. The cooling system is pressurized when hot.", can: "Check the level cold only. Use Volvo coolant mixed 50/50. Never open it hot.", game: false },
     { id: "airbox", n: "Engine air filter box", conf: "volvo", part: "airfilter", sh: '<rect x="259.5" y="255" width="69.7" height="137" rx="10"/>', at: [294.3, 323.5], d: "Holds the engine air filter. Everything the turbo breathes passes through here first.", can: "Open the clips, lift the filter, hold it to light. Reseat it carefully so no dirt gets past it.", game: false }
   ];
-  var BAYLAYERS = [
-    { k: "cool", n: "Cooling loop", c: "flow-cool", d: '<path d="M139.6 407.8C139.6 392 138.2 384 136.8 376.1"/><path d="M279 407.8C279 392 251.1 386.7 244.1 376.1"/><path d="M64.4 255C90.8 255 97.8 260.2 110.3 265.5" class="approx"/>', t: "Coolant leaves the engine hot, passes through the radiator to shed heat, and returns cooler. The expansion tank gives it room to expand." },
-    { k: "air", n: "Air path", c: "flow-air", d: '<path d="M259.5 312.9C255.3 312.9 251.1 307.7 247.6 299.8" class="approx"/>', t: "Air enters through the filter box, the turbo compresses it, an intercooler cools it, and the throttle meters it into the engine. Positions here are approximate." },
-    { k: "elec", n: "Electrical", c: "flow-elec", d: '<path d="M333.3 181.2C341.7 194.4 348.7 207.6 352.2 218.1"/><path d="M277.6 181.2C265.1 194.4 256.7 207.6 247.6 220.7"/><path d="M292.9 212.8C265.1 392 104.8 418.3 63 341.9"/>', t: "The battery feeds the fuse box, which feeds every circuit. The alternator on the engine recharges the battery while you drive." },
-    { k: "check", n: "Things you can check", c: "", d: "", t: "Highlighted: the fluids and parts a beginner can safely check. Oil level is read in the instrument cluster, not under the hood." }
-  ];
-  var BAYLABELS = { radiator: [209.3, 399.9, "middle", "Radiator"], catch: [196.8, 467, "start", "Hood catch"], washer: [376.6, 398, "middle", "Washer|fluid"], fusebox: [361.2, 310.3, "middle", "Fuses"], battery: [304.8, 236.5, "middle", "Battery"], brake: [235.8, 79.8, "end", "Brake fluid"], engine: [178.6, 341.9, "middle", "Engine"], oilcap: [154.9, 224.7, "start", "Oil cap"], coils: [199.5, 186.5, "middle", "Coils"], belt: [80, 80, "middle", "Timing|belt"], ground: [50, 378.7, "middle", "Ground"], coolant: [46, 172, "middle", "Coolant|tank"], airbox: [294.3, 331.4, "middle", "Air box"] };
-  var CHECKABLE = { washer: 1, brake: 1, coolant: 1, battery: 1, airbox: 1, radiator: 1 };
-  var eb = { sel: null, layers: { labels: true }, game: null, mode: "draw", pinFor: null };
-
-  function bayData() { if (!state.bayMap) state.bayMap = { photo: null, pins: {} }; return state.bayMap; }
-  function renderEngine() {
-    var mp = bayData(), photo = mp.photo ? (state.photos || []).filter(function (p) { return p.id === mp.photo; })[0] : null;
-    var bayPhotos = (state.photos || []).filter(function (p) { return p.kind === "bay"; });
-    $("ebMode").innerHTML = '<button type="button" class="quiet" data-ebmode="draw" aria-pressed="' + (eb.mode === "draw") + '">Diagram</button><button type="button" class="quiet" data-ebmode="photo" aria-pressed="' + (eb.mode === "photo") + '">My photo</button>';
-    $("ebLayers").innerHTML = '<label><input type="checkbox" data-eblayer="labels"' + (eb.layers.labels ? " checked" : "") + "> Labels</label>" + BAYLAYERS.map(function (l) { return '<label><input type="checkbox" data-eblayer="' + l.k + '"' + (eb.layers[l.k] ? " checked" : "") + "> " + esc(l.n) + "</label>"; }).join("");
-    $("ebLayers").hidden = eb.mode !== "draw";
-    if (eb.mode === "draw") {
-      var items = BAYITEMS.map(function (it) {
-        var cls = "bi conf-" + it.conf + (eb.sel === it.id ? " sel" : "") + (eb.layers.check && CHECKABLE[it.id] ? " chk" : "");
-        return '<g class="' + cls + '" data-bi="' + it.id + '" role="button" tabindex="0" aria-label="' + esc(it.n) + (it.conf === "approx" ? ", position approximate" : "") + '"><title>' + esc(it.n) + "</title><g class=\"hit\"><circle cx=\"" + it.at[0] + "\" cy=\"" + it.at[1] + "\" r=\"26\"/></g>" + it.sh + (it.conf === "approx" ? '<text class="q" x="' + (it.at[0] + 12) + '" y="' + (it.at[1] - 12) + '">?</text>' : "") + "</g>";
-      }).join("");
-      var labels = eb.layers.labels && !eb.game ? Object.keys(BAYLABELS).map(function (k) { var L = BAYLABELS[k]; return '<text class="lbl" x="' + L[0] + '" y="' + L[1] + '" text-anchor="' + L[2] + '">' + L[3].split("|").map(function (t, i) { return '<tspan x="' + L[0] + '" dy="' + (i ? "1.1em" : "0") + '">' + esc(t) + "</tspan>"; }).join("") + "</text>"; }).join("") : ""; /* "|" breaks a label onto a second line */
-      var layers = BAYLAYERS.filter(function (l) { return eb.layers[l.k] && l.d; }).map(function (l) { return '<g class="flow ' + l.c + '">' + l.d + "</g>"; }).join("");
-      $("ebStage").innerHTML = '<svg viewBox="0 0 420 560" class="ebsvg" role="group" aria-label="Engine bay map as seen from the front bumper: windshield at the top, driver side on the right">' +
-        '<path class="bayshell" d="M35.1 49.5L383.5 49.5L403 497.3Q209.3 528.9 15.6 497.3Z"/>' +
-        '<circle class="tower" cx="42.1" cy="141.7" r="20.9"/>' +
-        '<line class="cowl" x1="35.1" y1="49.5" x2="383.5" y2="49.5"/>' +
-        '<text class="edge" x="209.3" y="31.1" text-anchor="middle">Windshield</text><text class="edge" x="209.3" y="542.1" text-anchor="middle">Front bumper: you stand here</text>' +
-        '<text class="edge" x="10" y="273.4" text-anchor="middle" transform="rotate(-90 10 273.4)">Passenger side</text><text class="edge" x="410" y="273.4" text-anchor="middle" transform="rotate(90 410 273.4)">Driver side</text>' +
-        items + layers + labels + "</svg>";
-      $("ebPhotoTools").hidden = true;
-    } else {
-      $("ebPhotoTools").hidden = false;
-      $("ebPhotoSel").innerHTML = bayPhotos.length ? bayPhotos.map(function (p) { return '<option value="' + p.id + '"' + (mp.photo === p.id ? " selected" : "") + ">Engine bay photo, " + esc(p.date) + "</option>"; }).join("") : '<option value="">No engine bay photos yet</option>';
-      if (!photo && bayPhotos.length) { mp.photo = bayPhotos[bayPhotos.length - 1].id; photo = bayPhotos[bayPhotos.length - 1]; }
-      $("ebPinSel").innerHTML = '<option value="">Choose a part to pin</option>' + BAYITEMS.map(function (it) { return '<option value="' + it.id + '"' + (eb.pinFor === it.id ? " selected" : "") + ">" + esc(it.n) + (mp.pins[it.id] ? " (pinned)" : "") + "</option>"; }).join("");
-      if (!photo) { $("ebStage").innerHTML = '<div class="ebempty"><p><b>Take one photo of your engine bay from the front, hood open, standing at the bumper.</b></p><p class="lede">Then pin each part where it really sits on your car. Your photo becomes the map, and it is exact for your car.</p><button type="button" data-jump="tab:my">Take the photo in My V60</button></div>'; }
-      else {
-        var pins = Object.keys(mp.pins).map(function (id) { var it = BAYITEMS.filter(function (x) { return x.id === id; })[0]; if (!it) return ""; var xy = mp.pins[id]; return '<button type="button" class="ppin' + (eb.sel === id ? " sel" : "") + '" data-bi="' + id + '" style="left:' + (xy[0] * 100).toFixed(2) + "%;top:" + (xy[1] * 100).toFixed(2) + '%" aria-label="' + esc(it.n) + '"><span>' + esc(it.n) + "</span></button>"; }).join("");
-        $("ebStage").innerHTML = '<div class="ebphoto' + (eb.pinFor ? " pinning" : "") + '" id="ebPhotoBox"><img src="' + esc(photoUrl(photo)) + '" alt="Your engine bay">' + pins + "</div>";
-      }
-      $("ebPinHelp").textContent = eb.pinFor ? "Now tap the photo where it is on your car." : "Pick a part, then tap the photo to place its pin. Tap a pin to read about it.";
-    }
-    renderEbInfo();
-    var g = eb.game;
-    $("ebGame").innerHTML = g ? '<div class="note calm"><b>Find: ' + esc(g.target.n) + '</b> <span class="status">' + g.found + " found, " + g.left.length + " to go</span></div>" + (g.msg ? '<p class="status" role="status">' + esc(g.msg) + "</p>" : "") : "";
-    $("ebGameBtn").textContent = g ? "Stop the game" : "Play: find it";
-    $("ebGameBtn").hidden = eb.mode !== "draw";
-    var lt = BAYLAYERS.filter(function (l) { return eb.layers[l.k]; });
-    $("ebLayerInfo").innerHTML = eb.mode === "draw" ? lt.map(function (l) { return "<p><b>" + esc(l.n) + ".</b> " + esc(l.t) + "</p>"; }).join("") : "";
-  }
-  function renderEbInfo() {
-    var it = BAYITEMS.filter(function (x) { return x.id === eb.sel; })[0];
-    if (!it) { $("ebInfo").innerHTML = '<p class="lede">Tap any part on the map.</p><p class="lede">Not on your car, so do not go looking for them: an oil dipstick (the level is read in the instrument cluster) and a power-steering fluid reservoir (the steering is fully electric).</p>'; return; }
-    var src = { volvo: "Position from Volvo's owner's manual.", third: "Position from a third-party source.", approx: "This part is on your car, but its exact position is not confirmed. Pin it on your own photo to make the map exact." }[it.conf];
-    var pinned = bayData().pins[it.id];
-    $("ebInfo").innerHTML = "<h3>" + esc(it.n) + "</h3><p>" + esc(it.d) + "</p><p><b>What you can do:</b> " + esc(it.can) + '</p><p class="status">' + esc(src) + (pinned ? " Pinned on your photo." : "") + '</p><div class="row">' + (it.part ? '<button type="button" class="quiet" data-jump="part:' + it.part + '">Open in the parts list</button>' : "") + "</div>";
-  }
-  function ebPick(id) {
-    var g = eb.game;
-    if (g && eb.mode === "draw") {
-      if (id === g.target.id) {
-        g.found++; var A = acad(); A.bayFound = A.bayFound || {}; var first = !A.bayFound[id]; A.bayFound[id] = 1; if (first) { save(); hud(); }
-        g.left = g.left.filter(function (x) { return x.id !== id; });
-        if (!g.left.length) { eb.game = null; eb.sel = id; renderEngine(); $("ebGame").innerHTML = '<div class="note calm"><b>All found.</b> You can now point to every confirmed part in your engine bay. Next, check them on the real car with the Academy\'s "Find the key landmarks" mission.</div>'; return; }
-        g.target = g.left[Math.floor(Math.random() * g.left.length)]; g.msg = "Correct.";
-      } else { var w = BAYITEMS.filter(function (x) { return x.id === id; })[0]; g.msg = "That is the " + (w ? w.n.toLowerCase() : "wrong part") + ". Try again."; }
-      eb.sel = id; renderEngine(); return;
-    }
-    eb.sel = id; renderEngine();
-  }
-  function wireEngine() {
-    $("p-engine").addEventListener("click", function (e) {
-      var t = e.target, b;
-      if ((b = t.closest("[data-ebmode]"))) { eb.mode = b.getAttribute("data-ebmode"); eb.game = null; renderEngine(); return; }
-      if (t.id === "ebGameBtn") { if (eb.game) eb.game = null; else { var pool = BAYITEMS.filter(function (x) { return x.game; }); eb.game = { left: pool.slice(), found: 0, target: pool[Math.floor(Math.random() * pool.length)], msg: "" }; eb.sel = null; } renderEngine(); return; }
-      var box = t.closest("#ebPhotoBox");
-      if (box && eb.pinFor && !t.closest(".ppin")) {
-        var r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        bayData().pins[eb.pinFor] = [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]; eb.sel = eb.pinFor; eb.pinFor = null; save(); renderEngine(); return;
-      }
-      if ((b = t.closest("[data-bi]"))) { ebPick(b.getAttribute("data-bi")); return; }
-      if (t.id === "ebUnpin" && eb.sel) { delete bayData().pins[eb.sel]; save(); renderEngine(); }
-    });
-    $("p-engine").addEventListener("keydown", function (e) { var g = e.target.closest && e.target.closest("g[data-bi]"); if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); ebPick(g.getAttribute("data-bi")); } });
-    $("p-engine").addEventListener("change", function (e) {
-      var t = e.target;
-      if (t.hasAttribute("data-eblayer")) { eb.layers[t.getAttribute("data-eblayer")] = t.checked; renderEngine(); }
-      if (t.id === "ebPinSel") { eb.pinFor = t.value || null; renderEngine(); }
-      if (t.id === "ebPhotoSel" && t.value) { bayData().photo = t.value; save(); renderEngine(); }
-    });
-  }
-  /* ================= 12-MONTH BUDGET ================= */
+  /* ================= COSTS (Plan & shop reads them) ================= */
   /* Price ranges are national shop estimates (RepairPal, YourMechanic) and parts prices (FCP Euro, Volvo parts, Batteries Plus), researched Oct 2026. Austin quotes will differ. */
   var COSTS = [
     { k: "timingbelt", n: "Timing belt kit", lo: 736, hi: 986, diy: null, note: "RepairPal's 2016 V60 range (updated Sep 3, 2026) is for the belt alone. A full kit with tensioner and idler, which Volvo's schedule calls for, and dealer quotes run much higher. YourMechanic estimates $3,800 to $5,700 at a shop or dealer for a 2015 S60 2.0. Get two quotes.", hard: true },
@@ -2078,36 +1584,6 @@
     if (it.mo && monthsSince(last.date) + months >= it.mo) reasons.push("by time");
     return reasons.length ? "Due within " + months + " months " + reasons.join(" and ") : null;
   }
-  var budget = { pick: null, mpy: 5000 };
-  function defaultPicks() {
-    var p = {};
-    COSTS.forEach(function (c) {
-      var it = itemByKey(c.k);
-      if (it && dueWithin(it, 12, budget.mpy)) p[c.k] = true;
-    });
-    if (ratingOf("tread") && ratingOf("tread") <= 2 || ratingOf("age") && ratingOf("age") <= 2) { p.tires = true; p.align = true; }
-    if (ratingOf("battery") && ratingOf("battery") <= 2) p.battery = true;
-    if (ratingOf("pads") && ratingOf("pads") <= 2) p.padjob = true;
-    p.baseline = true; p.tpms = true;
-    return p;
-  }
-  function money(n) { return "$" + fmt(Math.round(n)); }
-  function renderBudget() {
-    if (!budget.pick) budget.pick = defaultPicks();
-    var lo = 0, hi = 0, dl = 0, dh = 0;
-    $("budBody").innerHTML = COSTS.map(function (c) {
-      var it = itemByKey(c.k), why = it ? dueWithin(it, 12, budget.mpy) : null, on = !!budget.pick[c.k];
-      if (on) { lo += c.lo; hi += c.hi; if (typeof c.diy === "number" && !c.hard) { dl += c.diy; dh += c.diy; } else { dl += c.lo; dh += c.hi; } }
-      return '<tr class="' + (on ? "on" : "") + '"><td><label class="bud"><input type="checkbox" data-bud="' + c.k + '"' + (on ? " checked" : "") + "> <span><b>" + esc(c.n) + "</b>" + (why ? '<small class="due">' + esc(why) + "</small>" : "") + "<small>" + esc(c.note) + '</small></span></label></td><td class="num">' + (c.hi ? money(c.lo) + "–" + money(c.hi) : "Free") + '</td><td class="num">' + (c.diy === "easy" ? "Easy DIY" : (typeof c.diy === "number" && !c.hard ? (c.diy ? "~" + money(c.diy) + " parts" : "Free") : "Shop")) + "</td></tr>";
-    }).join("");
-    $("budTotal").innerHTML = '<div class="budsum"><div><span class="lab">At a shop</span><span class="big">' + money(lo) + "–" + money(hi) + '</span></div><div><span class="lab">Doing the priced DIY jobs yourself</span><span class="big">' + money(dl) + "–" + money(dh) + '</span></div><div><span class="lab">Per month, set aside</span><span class="big">' + money(lo / 12) + "–" + money(hi / 12) + "</span></div></div>";
-  }
-  function wireBudget() {
-    $("budBody").addEventListener("change", function (e) { var k = e.target.getAttribute && e.target.getAttribute("data-bud"); if (k) { budget.pick[k] = e.target.checked; renderBudget(); } });
-    $("budMpy").addEventListener("change", function () { var v = parseFloat(this.value); budget.mpy = isFinite(v) && v > 0 ? v : 5000; budget.pick = null; renderBudget(); });
-    $("budReset").addEventListener("click", function () { budget.pick = null; renderBudget(); });
-  }
-
   /* ================= SPEC SHEET (Volvo 2016 V60 US owner's manual and maintenance schedule) ================= */
   var SPECS = [
     ["Engine", [["Code", "B4204T11, 1,969 cc four-cylinder turbo"], ["Bore and stroke", "82 x 93.2 mm"], ["Compression", "10.8:1"], ["Power", "240 hp at 5,600 rpm"], ["Torque", "258 lb-ft at 1,500 to 4,500 rpm"], ["Timing drive", "Belt"]]],
@@ -2132,8 +1608,8 @@
 
   function renderAll() {
     $("odo").value = state.odo == null ? "" : state.odo;
-    renderBay(); renderCodes(); renderDue(); renderLog(); renderOil(); renderRuns(); renderHealth();
-    renderSymptom(); renderCodeLookup(); renderAcademy(); renderMy();
+    renderCodes(); renderLog(); renderOil(); renderRuns(); renderHealth();
+    renderCodeLookup(); renderAcademy(); renderMy();
     MODS.forEach(function (m) { if (m.refresh) try { m.refresh(API); } catch (e) { console.error(m.id, e); } });
     var cur = modByTab(ui.tab); if (cur && cur.render && !$("p-" + ui.tab).hidden) try { cur.render(API, ui.tab); } catch (e) { console.error(e); }
   }
@@ -2141,7 +1617,6 @@
     car: '<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>',
     maint: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
     trouble: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
-    story: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h8"/>',
     glove: '<path d="M3 8h18v11H3z"/><path d="M3 8l2-3h14l2 3"/><path d="M10 12h4"/>',
     live: '<path d="M4 12h4l2-5 4 10 2-5h4"/>',
     care: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
@@ -2157,13 +1632,12 @@
      Which button a page lights, and what a button opens (where you last were in that branch), come from the tree;
      the tab lists below are only the fallback for pages outside it. */
   var SECTIONS = [
-    { id: "car", n: "Home", tabs: [["health", "Health", 40, true]] },
-    { id: "care", n: "Care", tabs: [["records", "Service log", 50, true]] },
-    { id: "fix", n: "Fix", tabs: [["diag", "Diagnose", 60, true], ["lab", "Data lab", 70, true], ["sim", "Simulator", 80, true]] },
-    { id: "thecar", n: "The car", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "This car", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true]] },
+    { id: "car", n: "Home", tabs: [] },
+    { id: "care", n: "Care", tabs: [] },
+    { id: "fix", n: "Fix", tabs: [["lab", "Data lab", 70, true]] },
+    { id: "thecar", n: "The car", tabs: [["my", "This car", 30, true], ["academy", "Lesson", 90, true], ["learn", "Reference", 95, true]] },
     { id: "papers", n: "Papers", tabs: [["unlocks", "Adapters and tools", 96, true]] }
   ];
-  var ROOT_LOCK = { glove: "Opens with 3.5 Glovebox, or the case The Paper Trail.", live: "Opens with 3.3 The diagnostic port, or the case The Signal." };
   function modByTab(t) { for (var i = 0; i < MODS.length; i++) if ((MODS[i].tabs || []).some(function (x) { return x.id === t; })) return MODS[i]; return null; }
   function installModules() {
     MODS.forEach(function (m) {
@@ -2182,57 +1656,47 @@
     var T = window.V60_TREE, s = T && T.section ? T.section(name) : null;
     if (s) for (var j = 0; j < SECTIONS.length; j++) if (SECTIONS[j].id === s) return SECTIONS[j];
     for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].tabs.some(function (t) { return t[0] === name; })) return SECTIONS[i]; return SECTIONS[0]; }
-  /* window.V60_GATE (story module) decides which tabs exist yet; a tab can still be reached by a direct jump */
-  function gateOk(id) { var G = window.V60_GATE; return id === "today" || id === "car" || !G || G.visible(id); }
-  function gateNew(id) { var G = window.V60_GATE; return !!(G && G.isNew && G.isNew(id)); }
-  function firstTab(sec) { var v = sec.tabs.filter(function (t) { return !t[3] && gateOk(t[0]); }); return (v[0] || sec.tabs[0] || ["today"])[0]; }
   function renderNav(name) {
-    if (window.V60_GATE && window.V60_GATE.sync) window.V60_GATE.sync();
     var sec = sectionOf(name); lastTab[sec.id] = name;
-    /* the bar always shows its roots; a root the gate has not opened is drawn locked */
+    /* every page is open: the bar always shows its five roots, none locked (the story's gate went with the game code) */
     $("rail").innerHTML = SECTIONS.map(function (x) {
-      var on = x.id === sec.id, ok = gateOk(x.id), nw = false; /* no "new" dots since the reference redesign */
-      return '<button type="button" ' + (ok ? 'data-tab="' + x.id + '"' : 'data-locked="' + esc(ROOT_LOCK[x.id] || "Not open yet.") + '" class="locked" aria-disabled="true"') + (on ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[x.id] + "</svg><span>" + esc(x.n) + "</span>" + (nw ? '<i class="newdot" aria-label="new"></i>' : "") + "</button>";
+      var on = x.id === sec.id;
+      return '<button type="button" data-tab="' + x.id + '"' + (on ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[x.id] + "</svg><span>" + esc(x.n) + "</span></button>";
     }).join("");
     $("rail").setAttribute("data-n", SECTIONS.length);
     $("subnav").innerHTML = ""; $("subnav").hidden = true;
     document.body.setAttribute("data-branch", sec.id); /* the branch colour: bar button, stripe, parent line */
-    document.body.classList.toggle("gate-nohealth", !gateOk("health"));
   }
   function showTab(name) {
     /* retired pages send you to their new place (tidy.js, window.V60_ALIAS) */
     var al = window.V60_ALIAS && window.V60_ALIAS[name];
     if (al) { if (al.go && al.go(API)) return; name = al.tab; }
+    if (name === "academy" && !(aui.view === "mission" && missionById(aui.id))) name = "thecar";
     ui.tab = name;
     if (!$("p-" + name)) name = "car";
     ui.tab = name;
     document.querySelectorAll("main > .panel").forEach(function (p) { p.hidden = p.id !== "p-" + name; });
     document.body.classList.toggle("inner", name !== "car"); /* inner pages get the one-row header */
-    if (window.V60_GATE && window.V60_GATE.shown) window.V60_GATE.shown(name);
     renderNav(name);
     try { window.scrollTo(0, 0); } catch (e) {}
     var md = modByTab(name); if (md && md.render) try { md.render(API, name); } catch (e) { console.error(md.id, e); }
     MODS.forEach(function (m) { if (m.shown) try { m.shown(API, name); } catch (e) { console.error(m.id, e); } });
-    if (name === "health") renderHealth();
     if (name === "academy") renderAcademy();
-    if (name === "sim") renderSim();
     if (name === "my") { renderMy(); renderSpecs(); }
-    if (name === "engine") renderEngine();
-    if (name === "health") renderBudget();
     if (al && al.at && $(al.at)) try { $(al.at).scrollIntoView({ block: "start" }); } catch (e) {}
   }
   function jump(spec) {
     var p = spec.split(":"), kind = p[0], id = p.slice(1).join(":");
     if (kind === "tab") { showTab(id); return; }
-    if (kind === "mission") { if (!missionById(id)) return; aui.view = "mission"; aui.id = id; showTab("academy"); renderAcademy(); window.scrollTo(0, 0); return; }
+    if (kind === "mission") { if (!missionById(id)) return; if (window.V60_MANUAL && window.V60_MANUAL.lesson && window.V60_MANUAL.lesson(id)) return; aui.view = "mission"; aui.id = id; aui.root = "acadBody"; showTab("academy"); renderAcademy(); window.scrollTo(0, 0); return; }
     for (var mi = 0; mi < MODS.length; mi++) if (MODS[mi].jump && MODS[mi].jump(API, kind, id)) return;
     if (kind === "backup") { var bs = $("backupSec"), pn = bs && bs.closest(".panel"); if (pn) { showTab(pn.id.slice(2)); bs.scrollIntoView({ block: "start" }); } return; }
-    if (kind === "bay") { eb.mode = "draw"; eb.sel = id; eb.game = null; showTab("engine"); var bi = document.querySelector('[data-bi="' + id + '"]'); if (bi && bi.scrollIntoView) bi.scrollIntoView({ block: "center" }); return; }
-    if (kind === "sys") { ui.sys = id; showTab("bay"); renderBay(); return; }
+    /* the engine bay explorer and the whole-car map are gone: bay: opens the hood view, sys: Know your car, part: its part page */
+    if (kind === "bay") { if (window.V60_MANUAL && window.V60_MANUAL.go) window.V60_MANUAL.go("view", "bay"); else showTab("know"); return; }
+    if (kind === "sys") { showTab("know"); return; }
     if (kind === "part") {
-      var part = partById(id); if (!part) return;
-      ui.sys = part.sys; ui.open[id] = true; showTab("bay"); renderBay();
-      var el = $("part-" + id); if (el && el.scrollIntoView) el.scrollIntoView({ block: "center" });
+      var M = window.V60_MANUAL, it = M && M.data ? M.data.items.filter(function (x) { return x.part === id; })[0] : null;
+      if (it) M.go("item", it.id); else showTab("know");
     }
   }
   function bumpOdo(m) { if (state.odo == null || m > state.odo) { setOdo(m); $("odo").value = state.odo; } }
@@ -2255,8 +1719,8 @@
   var API = {
     get state() { return state; }, save: function () { save(); }, renderAll: function () { renderAll(); }, go: function (t) { showTab(t); }, jump: function (s) { jump(s); },
     $: $, esc: esc, uid: uid, todayStr: todayStr, fmt: fmt, f1: f1, isNum: isNum, claudeUse: claudeUse,
-    acad: function () { return acad(); }, xp: function () { return xpTotal(); }, rankFor: rankFor, PARTS: PARTS, ITEMS: ITEMS, partById: partById, lastFor: lastFor, statusFor: statusFor, ratingOf: ratingOf,
-    JOBS: JOBS, CHAPTERS: CHAPTERS, SPECS: SPECS, BAYITEMS: BAYITEMS, SCHEDULE: SCHEDULE, BUILD: BUILD, RECALLS: RECALLS, CODES: CODES, decodeCode: decodeCode, monthsSince: monthsSince,
+    acad: function () { return acad(); }, PARTS: PARTS, ITEMS: ITEMS, partById: partById, lastFor: lastFor, statusFor: statusFor, ratingOf: ratingOf,
+    CHAPTERS: CHAPTERS, SPECS: SPECS, BAYITEMS: BAYITEMS, SCHEDULE: SCHEDULE, BUILD: BUILD, RECALLS: RECALLS, CODES: CODES, decodeCode: decodeCode, monthsSince: monthsSince,
     computeHealth: function () { return computeHealth(); }, loadDataset: function (ds, n) { loadDataset(ds, n); }, parseCSV: parseCSV, analyze: analyze, autoMap: autoMap,
     dueWithin: function (it, m, y) { return dueWithin(it, m, y); }, odoEst: function () { return odoEst(); }, COSTS: COSTS,
     bumpOdo: function (m) { bumpOdo(m); }, updateHud: function () { hud(); },
@@ -2275,13 +1739,8 @@
     installModules();
     $("logItem").innerHTML = ITEMS.concat(EXTRA).map(function (i) { return '<option value="' + i.key + '">' + esc(i.name) + "</option>"; }).join("");
     ["logDate", "oilDate", "clDate"].forEach(function (id) { $(id).value = todayStr(); });
-    $("symSel").innerHTML = '<option value="">Choose a symptom</option>' + SYMPTOMS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("");
-    buildBay();
     renderNav(ui.tab);
-    wireSim();
     initPhotos();
-    wireEngine();
-    wireBudget();
 
     $("odo").addEventListener("change", function () { var v = parseFloat(this.value); if (isFinite(v) && v >= 0) { if (Math.round(v) !== state.odo) setOdo(v); } else { state.odo = null; delete state.odoAt; } renderAll(); save(); });
     /* Saving only on "change" lost the number when the page was left before the field lost focus (switching apps, tapping a tab). Save while typing and again when the page is hidden. */
@@ -2289,8 +1748,6 @@
     $("odo").addEventListener("input", odoNow);
     document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") odoNow(); });
     window.addEventListener("pagehide", odoNow);
-    $("overlay").addEventListener("change", function () { ui.overlay = this.value; renderBay(); });
-    $("symSel").addEventListener("change", renderSymptom);
     $("codeIn").addEventListener("input", renderCodeLookup);
 
     $("logForm").addEventListener("submit", function (ev) {
@@ -2421,19 +1878,15 @@
       var t = ev.target; if (!t || !t.closest) return;
       var tabB = t.closest("button[data-tab]");
       if (tabB) { if (tabB.closest("#rail") && window.V60_TREE && window.V60_TREE.bar) window.V60_TREE.bar(tabB.getAttribute("data-tab")); else showTab(tabB.getAttribute("data-tab")); return; }
-      var lockB = t.closest("button[data-locked]");
-      if (lockB) { $("saveStatus").textContent = lockB.getAttribute("data-locked"); return; }
       var jmp = t.closest("[data-jump]");
       if (jmp) { jump(jmp.getAttribute("data-jump")); return; }
       if (aroot().contains(t) && academyClick(t)) return;
-      var sysB = t.closest("[data-sys]");
-      if (sysB) { ui.sys = sysB.getAttribute("data-sys"); renderBay(); return; }
       var rate = t.closest("button[data-rate]");
       if (rate) {
         var pr = rate.getAttribute("data-rate").split(":"), pid = pr[0], lv = parseInt(pr[1], 10);
         if (lv === 0) delete state.rate[pid];
         else state.rate[pid] = { r: lv, d: todayStr(), n: state.rate[pid] ? state.rate[pid].n : "" };
-        ui.open[pid] = true; renderBay(); renderHealth(); save(); return;
+        renderHealth(); save(); return;
       }
       var del = t.closest("button[data-del]");
       if (del) {
@@ -2447,9 +1900,6 @@
         else if (parts[0] === "spec") state.specs = (state.specs || []).filter(function (e) { return e.id !== id; });
         pendingDel = {}; renderAll(); save();
       }
-    });
-    document.addEventListener("keydown", function (ev) {
-      if ((ev.key === "Enter" || ev.key === " ") && ev.target && ev.target.classList && ev.target.classList.contains("pin")) { ev.preventDefault(); ui.sys = ev.target.getAttribute("data-sys"); renderBay(); }
     });
     document.addEventListener("change", function (ev) {
       var t = ev.target; if (!t || !t.getAttribute) return;
@@ -2466,9 +1916,6 @@
         lab.show[t.getAttribute("data-show")] = t.checked; renderCharts();
       }
     });
-    document.addEventListener("toggle", function (ev) {
-      var t = ev.target; if (t && t.classList && t.classList.contains("part")) ui.open[t.getAttribute("data-pid")] = t.open;
-    }, true);
   }
 
   function claudeUse(name) {
@@ -2506,6 +1953,6 @@
       });
     }).catch(function () { loadLocal(); });
   }
-  if (typeof window !== "undefined") window.__v60 = { go: function (t) { showTab(t); }, simDrive: simDrive, simAnalyze: simAnalyze, FAULTS: FAULTS, xpTotal: function () { return xpTotal(); }, CHAPTERS: CHAPTERS, JOBS: JOBS, computeDrift: computeDrift, setRuns: function (r) { state.runs = r; }, parseCSV: parseCSV, analyze: analyze, autoMap: autoMap, demoDataset: demoDataset, decodeCode: decodeCode, clean: clean, stats: stats };
+  if (typeof window !== "undefined") window.__v60 = { go: function (t) { showTab(t); }, CHAPTERS: CHAPTERS, computeDrift: computeDrift, setRuns: function (r) { state.runs = r; }, parseCSV: parseCSV, analyze: analyze, autoMap: autoMap, demoDataset: demoDataset, decodeCode: decodeCode, clean: clean, stats: stats };
   init();
 })();

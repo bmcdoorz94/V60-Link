@@ -149,7 +149,5 @@
       var d = api.mod("glove"); if (!d) return;
       [["regExp", "Registration"], ["insRenew", "Insurance"], ["inspDue", "Emissions inspection"]].forEach(function (f) { var v = d.docs[f[0]], n = daysTo(v); if (v && n != null && n < 30) list.push({ sev: n < 0 ? 85 : 62, text: f[1] + (n < 0 ? " is " + Math.abs(n) + " days overdue." : " is due in " + n + " days."), jump: "tab:glove" }); });
     },
-    xp: function (api) { var d = api.mod("glove"); if (!d) return 0; return Math.min(120, d.receipts.length * 15) + Object.keys(d.tools).filter(function (k) { return d.tools[k]; }).length * 2; },
-    today: function (api) { var d = api.mod("glove"); var hasLog = api.state.log.length; if (hasLog > 2) return []; return [{ order: 25, html: '<article class="tcard"><h3>Fill in the history</h3><p class="status">Your car came with no records. Every past service you add turns a guessed due date into a real one.</p><button type="button" data-jump="tab:glove">Add a receipt</button></article>' }]; }
   });
 })();

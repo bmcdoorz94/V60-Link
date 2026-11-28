@@ -13,10 +13,10 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   for (let i = 1; i <= 4; i++) { await p.reload(); await p.waitForTimeout(500); ok(await p.inputValue('#odo') === '95321', 'odometer still there after reload ' + i); }
   const stored = await p.evaluate(() => (JSON.parse(localStorage.getItem('v60-garage-v1') || '{}')).odo);
   ok(stored === 95321, 'storage holds the odometer, not an empty copy (' + stored + ')');
-  await p.evaluate(() => { const d = V60.mod('story'); d.all = true; V60.save(); });
+  await p.evaluate(() => { const d = V60.mod('story') || {}; d.all = true; V60.setMod('story', d); V60.save(); });
   for (let i = 1; i <= 2; i++) { await p.reload(); await p.waitForTimeout(500); }
-  ok(await p.evaluate(() => !!(V60.mod('story') || {}).all), 'Show everything stays on after reloads');
-  ok(await p.inputValue('#odo') === '95321', 'odometer survives with Show everything on');
+  ok(await p.evaluate(() => !!(V60.mod('story') || {}).all), 'a saved story setting stays after reloads');
+  ok(await p.inputValue('#odo') === '95321', 'the odometer survives alongside it');
   ok(errs.length === 0, 'no errors ' + JSON.stringify(errs));
   await b.close();
 })();

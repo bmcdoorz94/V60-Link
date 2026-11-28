@@ -113,6 +113,5 @@
       $("p-upgrades").addEventListener("change", function (e) { var q = e.target.getAttribute && e.target.getAttribute("data-upq"); if (!q) return; var p = q.split(":"), d = data(api); d.ans[p[0]] = d.ans[p[0]] || {}; d.ans[p[0]][p[1]] = e.target.checked; api.save(); render(api); var el = document.querySelector('[data-upq="' + q + '"]'); if (el) { el.closest("details").open = true; el.focus(); } });
       $("p-upgrades").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-upw]"); if (!b) return; var p = b.getAttribute("data-upw").split(":"), d = data(api); if (d.want[p[0]] === p[1]) delete d.want[p[0]]; else d.want[p[0]] = p[1]; api.save(); render(api); });
     },
-    xp: function (api) { var d = api.mod("upg"); if (!d) return 0; return Object.keys(d.want).filter(function (k) { return d.want[k] === "done"; }).length * 30; }
   });
 })();
