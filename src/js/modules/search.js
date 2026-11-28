@@ -42,7 +42,7 @@
     WARN.forEach(function (w) { out.push({ g: "warn", t: w[0], k: w[2], d: w[3], jump: w[1] }); });
     D.items.forEach(function (it) { out.push({ g: "part", t: it.n, k: (it.tags || []).join(" "), d: (area[it.view] || "") + ". " + (it.d || ""), sub: area[it.view] || "", jump: "item:" + it.id }); });
     D.views.forEach(function (v) { out.push({ g: "part", t: v.n, k: "area", d: v.d || "", sub: "Area of the car", jump: "view:" + v.id }); });
-    (window.V60_DIY || []).forEach(function (j) { out.push({ g: "job", t: j.t, k: "", d: (j.cost ? j.cost + ". " : "") + (j.min ? j.min + " min" : ""), jump: "diy:" + j.id }); });
+    (window.V60_DIY || []).forEach(function (j) { out.push({ g: "job", t: j.t, k: j.kw || "", d: (j.cost ? j.cost + ". " : "") + (j.min ? j.min + " min" : ""), jump: "diy:" + j.id }); });
     var TR = window.V60_TREES || {};
     Object.keys(TR).forEach(function (id) { out.push({ g: "guide", t: TR[id].t, k: "", d: "A yes-or-no guide.", jump: "tree:" + id }); });
     if (window.V60_SHOP && window.V60_SHOP.list) window.V60_SHOP.list(api).forEach(function (x) { out.push({ g: "shop", t: x.t, k: "", d: x.why || "", jump: "shop:" + x.id }); });
