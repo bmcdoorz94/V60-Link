@@ -422,6 +422,174 @@ ul.sched li { display: grid; grid-template-columns: minmax(10em, 13em) 1fr; gap:
   #lk-noBt a { display: inline-block; padding: 8px 0; }
 }
 
+/* Step by step player (howto.js, drawings in data/howto.js). Full screen on the phone, centred at phone width on a
+   desktop. Square corners, hairlines, no shadows. Drawings use the manual's fg-* line classes (manual.css) plus the
+   ht-* marks below. Every animated group (class "an") is drawn at the end of its move; the keyframes start it from its
+   first position, and reduced motion switches them off, leaving the finished step. */
+.ht-ov { position: fixed; inset: 0; z-index: 200; background: var(--bg); color: var(--ink); display: flex; justify-content: center; }
+.ht-ov[hidden] { display: none; }
+html.ht-open, html.ht-open body { overflow: hidden; }
+.ht-box { width: 100%; max-width: 440px; height: 100%; display: flex; flex-direction: column; background: var(--bg); }
+@media (min-width: 600px) { .ht-ov { background: var(--panel2); } .ht-box { border-inline: 1px solid var(--line); } }
+.ht-top { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; border-bottom: 1px solid var(--line); }
+.ht-job { flex: 1; min-width: 0; margin: 0; font: 600 19px/1.15 var(--font-display); letter-spacing: .01em; }
+.ht-ov .ht-x { min-width: 44px; min-height: 44px; padding: 0; font-size: 26px; line-height: 1; font-weight: 400; background: transparent; color: var(--ink); border: 1px solid var(--line); }
+.ht-prog { display: flex; gap: 3px; padding: 8px 16px 0; }
+.ht-prog i { flex: 1; height: 3px; background: var(--line); }
+.ht-prog i.on { background: var(--ink); }
+.ht-prog i.now { background: var(--muted); }
+.ht-scr { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; padding: 12px 16px 20px; }
+.ht-scr:focus, .ht-l:focus { outline: none; }
+.ht-l:focus-visible { outline: none; } /* focus is moved here by script so a screen reader starts at the heading; it is not a control */
+.ht-nav { display: flex; gap: 10px; padding: 10px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--bg); }
+.ht-nav button { flex: 1; min-height: 50px; font-size: 16px; }
+.ht-nav .ht-next { flex: 1.7; }
+.ht-n { margin: 14px 0 2px; font: 600 12px/1.3 var(--font-data); letter-spacing: .12em; color: var(--muted); }
+.ht-scr > .ht-n:first-child { margin-top: 2px; }
+.ht-l { margin: 0 0 8px; font: 700 27px/1.05 var(--font-display); }
+.ht-s { margin: 0 0 10px; font-size: 17px; line-height: 1.5; }
+.ht-src, .ht-meta, .ht-vnote { margin: 4px 0 0; font: 12.5px/1.45 var(--font-data); color: var(--muted); }
+.ht-fig { margin: 0; }
+.ht-draw { border: 1px solid var(--line); background: var(--panel); }
+.ht-draw svg { display: block; width: 100%; height: auto; max-height: 46vh; max-height: 46dvh; }
+.ht-fig figcaption { margin-top: 6px; font: 11px/1.45 var(--font-data); color: var(--muted); letter-spacing: .02em; }
+.ht-sec { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ht-sec h3 { margin: 0 0 8px; font-size: 19px; }
+.ht-sec .note { margin: 6px 0 0; font-size: 14px; }
+.ht-tools { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ht-tools li { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--line); background: var(--panel); }
+.ht-tools svg { width: 56px; height: 52px; }
+.ht-tools .t { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.ht-tools .d { font: 11px/1.35 var(--font-data); color: var(--muted); }
+.ht-check { margin: 0; padding-left: 20px; }
+.ht-check li { margin: 3px 0; font-size: 15px; }
+.ht-vids { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ht-vid { display: flex; flex-direction: column; gap: 1px; min-height: 44px; padding: 9px 12px; border: 1px solid var(--ink); background: var(--panel); color: var(--ink); text-decoration: none; }
+.ht-vid .t { font-weight: 700; font-size: 15px; }
+.ht-vid .d, .ht-vid .lab { font: 11.5px/1.4 var(--font-data); color: var(--muted); }
+.ht-vid .lab { color: var(--warn); }
+.ht-vnote { margin: 4px 0 2px; }
+.ht-row { align-items: center; margin: 4px 0 8px; }
+.ht-row .status { flex: 1; min-width: 12em; }
+
+/* marks inside the drawings */
+.ht-ln { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.ht-ln2 { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.ht-ln2w { fill: none; stroke: var(--bg); stroke-width: 2; stroke-linecap: round; }
+.ht-ah { fill: var(--ink); }
+.ht-mk circle { fill: var(--bg); stroke: var(--ink); stroke-width: 2.5; }
+.ht-mk text { fill: var(--ink); font-family: var(--font-data); font-weight: 700; font-size: 17px; }
+.ht-hi { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.ht-no { fill: none; stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
+.ht-yes { fill: none; stroke: var(--ok); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+.ht-bolt { fill: var(--ink); stroke: var(--bg); stroke-width: 2; }
+.ht-ground { stroke: var(--ink); stroke-width: 2; }
+.ht-haz { fill: none; stroke: var(--bad); stroke-width: 3.5; stroke-linejoin: round; }
+.ht-sym { fill: none; stroke: var(--warn); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.ht-hose, .ht-wire { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.ht-needle { fill: none; stroke: var(--bad); stroke-width: 3.5; stroke-linecap: round; }
+.ht-wr { fill: none; stroke: var(--bad); stroke-width: 5; stroke-linecap: round; }
+.ht-wb { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.ht-cr { fill: var(--bad); stroke: var(--ink); stroke-width: 1.5; }
+.ht-cb { fill: var(--ink); stroke: var(--ink); stroke-width: 1.5; }
+.ht-arm { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.ht-arm8 { fill: none; stroke: var(--ink); stroke-width: 9; stroke-linecap: round; }
+.ht-stalk { fill: none; stroke: var(--ink); stroke-width: 10; stroke-linecap: round; }
+.ht-wheelr { fill: none; stroke: var(--ink); stroke-width: 9; }
+.ht-beam { fill: none; stroke: var(--warn); stroke-width: 3.5; stroke-linecap: round; }
+.ht-carpet { fill: var(--panel2); stroke: var(--ink); stroke-width: 1.5; }
+
+/* motion: 3.2 s loops, sequences 4.5 s */
+.ht-draw .an { animation-duration: 3.2s; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-fill-mode: both; transform-box: view-box; }
+.ht-draw .a-press, .ht-draw .a-press2 { transform-box: fill-box; transform-origin: center; }
+.ht-draw .a-gy { transform-box: fill-box; transform-origin: 50% 100%; }
+.ht-draw .a-s0, .ht-draw .a-s1, .ht-draw .a-s2, .ht-draw .a-s3, .ht-draw .a-s4, .ht-draw .a-s5, .ht-draw .a-aside { animation-duration: 4.5s; }
+.ht-draw .a-blink { animation-duration: 1.6s; }
+.ht-draw .a-spin { animation-duration: 12s; animation-timing-function: linear; }
+@keyframes ht-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+.a-blink { animation-name: ht-blink; }
+@keyframes ht-s0 { 0%, 4% { opacity: .2; } 8%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes ht-s1 { 0%, 18% { opacity: .2; } 22%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes ht-s2 { 0%, 32% { opacity: .2; } 36%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes ht-s3 { 0%, 46% { opacity: .2; } 50%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes ht-s4 { 0%, 60% { opacity: .2; } 64%, 92% { opacity: 1; } 100% { opacity: .2; } }
+@keyframes ht-s5 { 0%, 74% { opacity: .2; } 78%, 92% { opacity: 1; } 100% { opacity: .2; } }
+.a-s0 { animation-name: ht-s0; } .a-s1 { animation-name: ht-s1; } .a-s2 { animation-name: ht-s2; } .a-s3 { animation-name: ht-s3; } .a-s4 { animation-name: ht-s4; } .a-s5 { animation-name: ht-s5; }
+/* rotate from N degrees to the drawn position */
+@keyframes ht-r30 { 0%, 20% { transform: rotate(30deg); } 65%, 100% { transform: none; } }
+@keyframes ht-r-30 { 0%, 20% { transform: rotate(-30deg); } 65%, 100% { transform: none; } }
+@keyframes ht-r35 { 0%, 20% { transform: rotate(35deg); } 65%, 100% { transform: none; } }
+@keyframes ht-r45 { 0%, 20% { transform: rotate(45deg); } 65%, 100% { transform: none; } }
+@keyframes ht-r-45 { 0%, 20% { transform: rotate(-45deg); } 65%, 100% { transform: none; } }
+@keyframes ht-r-60 { 0%, 20% { transform: rotate(-60deg); } 65%, 100% { transform: none; } }
+.a-r30 { animation-name: ht-r30; } .a-r-30 { animation-name: ht-r-30; } .a-r35 { animation-name: ht-r35; } .a-r45 { animation-name: ht-r45; } .a-r-45 { animation-name: ht-r-45; } .a-r-60 { animation-name: ht-r-60; }
+/* move from N px to the drawn position; L starts late, after something else has moved */
+@keyframes ht-y24 { 0%, 20% { transform: translateY(24px); } 65%, 100% { transform: none; } }
+@keyframes ht-y30 { 0%, 20% { transform: translateY(30px); } 60%, 100% { transform: none; } }
+@keyframes ht-y-30 { 0%, 20% { transform: translateY(-30px); } 60%, 100% { transform: none; } }
+@keyframes ht-y30L { 0%, 45% { transform: translateY(30px); } 80%, 100% { transform: none; } }
+@keyframes ht-y-30L { 0%, 45% { transform: translateY(-30px); } 80%, 100% { transform: none; } }
+@keyframes ht-y34 { 0%, 20% { transform: translateY(34px); } 60%, 100% { transform: none; } }
+@keyframes ht-y50 { 0%, 20% { transform: translateY(50px); } 60%, 100% { transform: none; } }
+@keyframes ht-y-50 { 0%, 20% { transform: translateY(-50px); } 60%, 100% { transform: none; } }
+@keyframes ht-y-60 { 0%, 20% { transform: translateY(-60px); } 60%, 100% { transform: none; } }
+@keyframes ht-y90 { 0%, 20% { transform: translateY(90px); } 65%, 100% { transform: none; } }
+@keyframes ht-y-90 { 0%, 15% { transform: translateY(-90px); } 45%, 100% { transform: none; } }
+@keyframes ht-y-90L { 0%, 45% { transform: translateY(-90px); } 80%, 100% { transform: none; } }
+@keyframes ht-x44 { 0%, 30% { transform: translateX(44px); } 70%, 100% { transform: none; } }
+@keyframes ht-x-44 { 0%, 30% { transform: translateX(-44px); } 70%, 100% { transform: none; } }
+@keyframes ht-x40 { 0%, 20% { transform: translateX(40px); } 60%, 100% { transform: none; } }
+@keyframes ht-x-60 { 0%, 20% { transform: translateX(-60px); } 60%, 100% { transform: none; } }
+@keyframes ht-x-130 { 0%, 10% { transform: translateX(-130px); } 40%, 100% { transform: none; } }
+.a-y24 { animation-name: ht-y24; } .a-y30 { animation-name: ht-y30; } .a-y-30 { animation-name: ht-y-30; } .a-y30L { animation-name: ht-y30L; } .a-y-30L { animation-name: ht-y-30L; }
+.a-y34 { animation-name: ht-y34; } .a-y50 { animation-name: ht-y50; } .a-y-50 { animation-name: ht-y-50; } .a-y-60 { animation-name: ht-y-60; }
+.a-y90 { animation-name: ht-y90; } .a-y-90 { animation-name: ht-y-90; } .a-y-90L { animation-name: ht-y-90L; }
+.a-x44 { animation-name: ht-x44; } .a-x-44 { animation-name: ht-x-44; } .a-x40 { animation-name: ht-x40; } .a-x-60 { animation-name: ht-x-60; } .a-x-130 { animation-name: ht-x-130; }
+/* the jack's column grows with the car */
+@keyframes ht-gy { 0%, 20% { transform: scaleY(.7); } 65%, 100% { transform: none; } }
+.a-gy { animation-name: ht-gy; }
+/* a cover or lid on a hinge: drawn open */
+.a-fx { transform: scaleX(-1); animation-name: ht-fx; }
+@keyframes ht-fx { 0%, 15% { transform: none; } 40%, 100% { transform: scaleX(-1); } }
+@keyframes ht-flip { 0%, 20% { transform: scaleY(-1); } 55%, 100% { transform: none; } }
+.a-flip { animation-name: ht-flip; }
+/* a press: once, or twice */
+@keyframes ht-press { 0%, 4%, 26%, 100% { transform: none; } 14% { transform: scale(.8); } }
+@keyframes ht-press2 { 0%, 3%, 13%, 23%, 100% { transform: none; } 8%, 18% { transform: scale(.8); } }
+.a-press { animation-name: ht-press; } .a-press2 { animation-name: ht-press2; }
+/* wiper service position: button (press2), then the stalk up, then the arms stand */
+@keyframes ht-stalk { 0%, 32% { transform: rotate(18deg); } 42%, 100% { transform: none; } }
+@keyframes ht-stand { 0%, 55% { transform: rotate(-70deg); } 82%, 100% { transform: none; } }
+@keyframes ht-park { 0%, 30% { transform: rotate(70deg); } 70%, 100% { transform: none; } }
+.a-stalk { animation-name: ht-stalk; } .a-stand { animation-name: ht-stand; } .a-park { animation-name: ht-park; }
+@keyframes ht-tug { 0%, 15% { transform: translateX(-44px); } 55% { transform: none; } 68% { transform: translateX(-5px); } 78%, 100% { transform: none; } }
+.a-tug { animation-name: ht-tug; }
+@keyframes ht-pop { 0%, 55% { opacity: 0; } 60%, 100% { opacity: 1; } }
+.a-pop { animation-name: ht-pop; }
+/* headlight housing: rock the edges, lift out (drawn lifted); drop back in (drawn seated) */
+@keyframes ht-rock { 0% { transform: translateY(50px); } 12% { transform: translateY(50px) rotate(-3deg); } 24% { transform: translateY(50px) rotate(3deg); } 36% { transform: translateY(50px) rotate(-3deg); } 48% { transform: translateY(50px); } 80%, 100% { transform: none; } }
+.a-rock { animation-name: ht-rock; }
+@keyframes ht-aside { 0%, 55% { transform: translateY(-150px); } 85%, 100% { transform: none; } }
+.a-aside { animation-name: ht-aside; }
+@keyframes ht-aside2 { 0%, 20% { transform: translate(80px, -70px); } 65%, 100% { transform: none; } }
+.a-aside2 { animation-name: ht-aside2; }
+@keyframes ht-coveroff { 0%, 50% { transform: translateX(-70px); } 80%, 100% { transform: none; } }
+.a-coveroff { animation-name: ht-coveroff; }
+@keyframes ht-outin { 0%, 10% { transform: none; } 35%, 55% { transform: translateX(80px); } 85%, 100% { transform: none; } }
+.a-outin { animation-name: ht-outin; }
+@keyframes ht-twist { 0%, 10% { transform: none; } 35%, 55% { transform: rotate(-45deg); } 85%, 100% { transform: none; } }
+.a-twist { animation-name: ht-twist; }
+@keyframes ht-drop { 0%, 12% { transform: translateY(-50px); } 42%, 100% { transform: none; } }
+@keyframes ht-dropL { 0%, 45% { transform: translateY(-34px); } 66%, 100% { transform: none; } }
+.a-drop { animation-name: ht-drop; } .a-dropL { animation-name: ht-dropL; }
+.a-fadeout { opacity: 0; animation-name: ht-fadeout; }
+@keyframes ht-fadeout { 0%, 25% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes ht-fadein { 0%, 76% { opacity: 0; } 88%, 100% { opacity: 1; } }
+.a-fadein { animation-name: ht-fadein; }
+@keyframes ht-spin { from { transform: none; } to { transform: rotate(360deg); } }
+.a-spin { animation-name: ht-spin; }
+@media (prefers-reduced-motion: reduce) { .ht-draw .an { animation: none !important; } }
+
 /* The workshop manual: home, views, items, chapters (manual.js). Paper, ink, hairlines, mono numbers.
    Amber only ever means "new" (glow) or "where you left off" (dot). */
 .mn { display: flex; flex-direction: column; gap: 14px; }
@@ -1151,6 +1319,30 @@ a.hm-row { text-decoration: none; }
 .sr-ask { margin: 22px 0 0; }
 .sr-q { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
 .srbody { margin: 6px 0 0; }
+
+/* A message on the dash (dashmsg.js): search box, matches, then every message by system in folds */
+.dm-list { margin-top: 14px; }
+.dm-list:empty { display: none; }
+.dm-list > .mn-kick { padding-bottom: 5px; border-bottom: 1px solid var(--ink); }
+.dm-sys, .dm-msg { border-bottom: 1px solid var(--line); scroll-margin-top: 72px; }
+.dm-rows > .dm-msg:last-child { border-bottom: 0; }
+.dm-sum { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; cursor: pointer; list-style: none; }
+.dm-sum::-webkit-details-marker { display: none; }
+.dm-b { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dm-m { font-weight: 600; font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.dm-sys > .dm-sum .dm-m { font-size: 16px; }
+.dm-s { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.dm-sum .pill { flex: none; }
+.dm-pm { flex: none; width: 14px; text-align: center; }
+.dm-pm::after { content: "+"; font-family: var(--font-data); font-size: 16px; color: var(--muted); }
+details[open] > .dm-sum .dm-pm::after { content: "\2013"; }
+.dm-rows { margin: 0 0 10px 2px; padding-left: 12px; border-left: 1px solid var(--line); }
+.dm-body { padding: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.dm-body p { margin: 6px 0; }
+.dm-note { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); background: var(--panel); font-size: 15px; line-height: 1.45; }
+.dm-note p { margin: 6px 0; }
+.dm-note .dm-k { margin-top: 0; font-weight: 600; }
+.dm-body b, .dm-note b { font-weight: 600; }
 
 /* Theme overrides, loaded last: the whole app in the manual's dress. Square corners, hairline borders, no shadows,
    ink buttons, mono numbers. Live link and the Data lab keep their instrument faces (teal traces, gauges). */
