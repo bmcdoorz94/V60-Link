@@ -25,11 +25,27 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await p.evaluate(() => !document.querySelector('#p-item').hidden && !!document.querySelector('#mnItem #ch-0 details.mn-stepx[open] .mn-train .mission')), 'the chapter is a section on the part page and the lesson renders inside the open step');
   await p.evaluate(() => { const m = V60.CHAPTERS[0].missions.filter(x => x.id === 'm-sys')[0]; m.quiz.forEach((q, i) => { document.querySelector('#mnItem input[name="q' + i + '"][value="' + q.a + '"]').checked = true; }); });
   await p.click('#mnItem #ch-0 details.mn-stepx[open] #quizGo'); await p.waitForTimeout(250);
-  ok(await p.evaluate(() => { const x = V60.acad().done['m-sys']; return !!(x && x.outcome === 'good') && !!document.querySelector('#mnItem #ch-0 details.mn-stepx.done'); }), 'finishing the lesson in place ticks the step');
+  ok(await p.evaluate(() => { const x = V60.acad().done['m-sys']; return !!(x && x.outcome === 'good') && !document.querySelector('#mnItem details.mn-stepx[data-k="0:0"] .mn-tick, #mnItem details.mn-stepx[data-k="0:0"].done'); }), 'finishing a lesson in place saves it but shows no tick (reading and lessons carry no ticks)');
   ok(await p.evaluate(() => document.querySelector('#p-academy').hidden), 'Training stayed on the part page');
   await p.evaluate(() => { const A = V60.acad(); ['m-sys', 'm-safe', 'm-hood', 'm-five'].forEach(m => { A.done[m] = { date: V60.todayStr(), outcome: 'good' }; }); V60.save(); V60_MANUAL.bust(); __v60.go('car'); });
   await p.waitForTimeout(200);
-  ok(await st('0') === 'closed', 'doing every step closes the chapter');
+  ok(await st('0') === 'closed', 'doing every step still closes the chapter in the saved data');
+  /* no completion markers on part, view, Index or Know pages (Kyle, 2026-11-28) */
+  const noMarks = sel => p.evaluate(sel => { const r = document.querySelector(sel); const t = r.textContent; return !r.querySelector('.mn-prog, .mn-segs, .mn-stamp, .mn-pill, .mn-locked, .mn-legend') && !/closed|CLOSED|NEW ·|Pick up|Pointed at|Locked|Every page|back of the book|\d+ \/ \d+|\d+ of \d+ chapters/.test(t) && !r.querySelector('.mn-hs.new, .mn-hs.locked, .mn-hs.resume, .mn-hs.closed, .mn-ix.new, .mn-ix.closed, .mn-ix.locked, .mn-chs.new, .mn-chs.closed'); }, sel);
+  await p.evaluate(() => V60_MANUAL.go('ch', '0')); await p.waitForTimeout(100);
+  ok(await noMarks('#mnItem'), 'a part page (chapter 0, every step done) shows no bars, counts, stamps or markers');
+  ok(await p.evaluate(() => !document.querySelector('#mnItem .mn-chip.locked')), 'the glossary shows every term');
+  await p.evaluate(() => V60_MANUAL.go('item', 'oil')); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => !document.querySelector('#p-item').hidden && /Engine oil|Oil/i.test(document.querySelector('#mnItem .mn-h1').textContent)) && await noMarks('#mnItem'), 'an ordinary part page shows no markers');
+  await p.evaluate(() => V60_MANUAL.go('view', 'bay')); await p.waitForTimeout(100);
+  ok(await noMarks('#mnView') && await p.evaluate(() => /\d+ chapters/.test(document.querySelector('#mnView .mn-ix .st').textContent)), 'an area page lists its parts with plain counts and no markers');
+  await p.evaluate(() => V60.jump('tab:index')); await p.waitForTimeout(100);
+  ok(await noMarks('#mnIndex') && await p.evaluate(() => /^Index$/.test(document.querySelector('#mnIndex h2').textContent) && !document.querySelector('#mnIndex [data-ch="0"]') && /\d+ parts/.test(document.querySelector('#mnIndex .mn-ix .st').textContent)), 'the Index is retitled, has no chapter 0 row and no fractions');
+  /* ticks only on how-to jobs and checks at the car */
+  await p.evaluate(() => { for (const id of Object.keys(V60_MANUAL.chapters)) { const c = V60_MANUAL.chapters[id]; if (c.steps.some(s => s.diy) && c.steps.some(s => s.kb)) { window.__tickCh = id; break; } } V60_MANUAL.go('ch', window.__tickCh); });
+  await p.waitForTimeout(120);
+  ok(await p.evaluate(() => { const c = V60_MANUAL.chapters[window.__tickCh]; const ds = [...document.querySelectorAll('#mnItem #ch-' + CSS.escape(window.__tickCh) + ' details.mn-stepx')]; return ds.every((d, i) => { const s = c.steps[i]; const want = !!(s.diy || s.record || s.oil || s.scans || s.photo || s.manual); return want === !!d.querySelector('.mn-tick'); }); }), 'a chapter with both reading and a how-to job ticks only the job');
+  await p.evaluate(() => __v60.go('car')); await p.waitForTimeout(100);
   ok(await p.evaluate(() => !document.querySelector('#mnHome .mn-toast')), 'no announcement toast on the home');
   /* a step that leads to a workbench page keeps a Go button and the crumb leads back to the part */
   await p.evaluate(() => V60_MANUAL.go('ch', '3.1.2')); await p.waitForTimeout(150);
@@ -49,7 +65,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await p.evaluate(() => !!V60.mod('manual').went['1.1.4:0'] && !!document.querySelector('#mnItem #ch-1\\.1\\.4 .mn-note')), 'reaching an outcome marks the troubleshooter step done');
   /* reload: what was done survives */
   await p.reload(); await p.waitForTimeout(700);
-  ok(await st('0') === 'closed' && !!(await p.evaluate(() => V60.mod('manual').went['1.1.4:0'])), 'closures and done steps survive a reload');
+  ok(await st('0') === 'closed' && !!(await p.evaluate(() => V60.mod('manual').went['1.1.4:0'])), 'saved closures and done steps survive a reload');
   await p.evaluate(() => { V60.state.photos = (V60.state.photos || []).concat([{ id: 'ph1', asset: 'x', url: 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', local: false, date: V60.todayStr(), kind: 'bay', part: null, note: '', ai: null }]); V60.save(); V60_MANUAL.go('view', 'bay'); });
   await p.waitForTimeout(100); await p.click('#mnView [data-fm="photo"]'); await p.waitForTimeout(100);
   ok(await p.isVisible('#mnView [data-usephoto="ph1"]'), 'the bay offers the saved engine-bay photo');
