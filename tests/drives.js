@@ -1,5 +1,6 @@
 /* Recorded drives (2026-11-26): the iPhone app's drives, summed up by Kyle's PC at https://<pc>/drives/summary.json, keep the
-   odometer estimate current without overwriting the entered reading; Maintain shows a Recorded drives card; emissions
+   odometer estimate current without overwriting the entered reading; Care shows a Recorded drives card (in its
+   "Fuel, costs and drives" fold, moved there from Maintenance 2026-11-28); emissions
    readiness comes from the newest drive that read it. No PC address, or no answer: nothing is shown and nothing breaks. */
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const path = require('path'); const ROOT = path.resolve(__dirname, '..');
@@ -20,7 +21,10 @@ function summary(newest) {
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(500);
     await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
-    ok(!(await p.$('#mtBody #drives')), 'no PC address: no Recorded drives card');
+    ok(!(await p.$('#mtBody #drives')), 'no PC address: no Recorded drives card on Maintenance');
+    await p.evaluate(() => V60.jump('tab:care')); await p.waitForTimeout(150);
+    ok(!(await p.$('#mnBr-care #drives')) && await p.evaluate(() => !!document.querySelector('#mnBr-care button.tr-go[data-fold="fuel"][data-jump="tab:fuel"]')), 'no PC address: no card on Care, and its fold is a plain link to Fuel & costs');
+    await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
     /* Volvo's schedule PDF opens blank in some iPhone browsers: links to it open the printed rows in the app */
     ok(await p.evaluate(() => /Volvo's schedule: .Timing belt tensioner & idler pulley, replace \(engines A2\/26\/40\/49: 4-cylinder only\).*150 000 miles\/240 000 kilometers or 10 years/.test(document.querySelector('#mtBody').textContent)), "Maintain quotes Volvo's timing belt row and footnote");
     await p.evaluate(() => { const a = document.createElement('a'); a.href = V60_SOURCES.ms[1]; a.target = '_blank'; a.id = 'msLink'; a.textContent = 'x'; document.querySelector('#mtBody').appendChild(a); });
@@ -46,14 +50,15 @@ function summary(newest) {
   ok(await p.evaluate(() => V60.state.odo === 91357 && document.getElementById('odo').value === '91357'), 'the entered reading is not overwritten');
   ok(await p.evaluate(() => /\(estimated\)/.test(V60.statusFor(V60.ITEMS.filter(i => i.key === 'oil')[0]).detail)), 'service miles left are marked estimated');
   ok(await p.evaluate(() => /estimated from recorded drives/.test(document.querySelector('#mnHome').textContent)), 'the home says the miles are estimated');
-  await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(200);
-  const card = await p.evaluate(() => { const c = document.querySelector('#mtBody #drives'); return c ? c.textContent : ''; });
-  ok(/RECORDED DRIVES/.test(card) && /91,363/.test(card) && /Last drive/.test(card) && /6\.1 mi/.test(card) && /24\.8 mpg estimated/.test(card), 'Maintain shows the card: estimate, last drive, mpg');
+  await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelector('#p-care').hidden && document.querySelector('#mnBr-care details[data-fold="fuel"]').open && !document.querySelector('#mtBody #drives')), 'the card is on Care, in the open Fuel, costs and drives fold, and no longer on Maintenance');
+  const card = await p.evaluate(() => { const c = document.querySelector('#mnBr-care #drives'); return c ? c.textContent : ''; });
+  ok(/RECORDED DRIVES/.test(card) && /91,363/.test(card) && /Last drive/.test(card) && /6\.1 mi/.test(card) && /24\.8 mpg estimated/.test(card), 'Care shows the card: estimate, last drive, mpg');
   ok(/This week: 20\.3 mi/.test(card) && /2 drives/.test(card), 'miles this week count only the last 7 days');
   ok(/Ready/.test(card) && /one self-test not ready \(Evaporative system\)/.test(card), 'readiness from the newest drive: one not ready passes');
-  ok(await p.evaluate(() => ['https://pc.test/drives/', 'https://pc.test/drives/week', 'https://pc.test/drives/trends'].every(u => document.querySelector('#mtBody #drives a[href="' + u + '"][target="_blank"]'))), 'links to the PC report pages');
+  ok(await p.evaluate(() => ['https://pc.test/drives/', 'https://pc.test/drives/week', 'https://pc.test/drives/trends'].every(u => document.querySelector('#mnBr-care #drives a[href="' + u + '"][target="_blank"]'))), 'links to the PC report pages');
   await p.screenshot({ path: path.join(ROOT, 'tests', 'shots', 'drives-maint.png'), fullPage: true });
-  ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll on Maintain');
+  ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll on Care');
   /* readiness that would fail: check-engine light on */
   body = summary({ mil: true, dtcs: 2, notReady: ['Catalyst', 'Evaporative system'] });
   await p.evaluate(() => V60_DRIVES.refresh()); await p.waitForTimeout(400);
@@ -67,7 +72,7 @@ function summary(newest) {
   await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(150); await p.fill('#odo', '91400'); await p.dispatchEvent('#odo', 'change'); await p.waitForTimeout(150);
   ok(await p.evaluate(() => { const o = V60.odoEst(); return !o.est && o.miles === 91400; }), 'a new reading restarts the count');
   /* an odometer saved before this feature (no time) is counted from now, never backwards */
-  await p.evaluate(() => { delete V60.state.odoAt; V60.save(); V60.jump('tab:maint'); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { delete V60.state.odoAt; V60.save(); V60.jump('fold:fuel'); }); await p.waitForTimeout(150);
   ok(await p.evaluate(() => !!V60.state.odoAt && !V60.odoEst().est), 'an old reading with no time counts drives from now on');
   /* the PC read the car when it started (bridge/auto.js) and Claude sent a recap: Home shows both; the car's own
      odometer, newer than the typed one, becomes the base without changing the typed reading */
@@ -83,18 +88,18 @@ function summary(newest) {
   ok(/Odometer 91,500 mi/.test(home.replace(/\s+/g, ' ')), 'Home shows the odometer read from the car');
   await p.locator('#fromcar').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(ROOT, 'tests', 'shots', 'drives-fromcar.png') });
   ok(await p.evaluate(() => { const o = V60.odoEst(); return o.car && o.miles === 91500 && V60.state.odo === 91400; }), 'the car\'s newer reading is the base; the typed 91,400 is kept');
-  await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
-  ok(/Read from the car/.test(await p.textContent('#mtBody #drives')), 'Maintain says the mileage was read from the car');
+  await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
+  ok(/Read from the car/.test(await p.textContent('#mnBr-care #drives')), 'Care says the mileage was read from the car');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll with the new section');
   /* the PC is off: the cached summary still shows, no errors */
   await ctx.unroute('https://pc.test/drives/summary.json'); await ctx.route('https://pc.test/**', (r) => r.abort());
-  await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
-  ok(!!(await p.$('#mtBody #drives')), 'PC off: the last summary still shows');
+  await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
+  ok(!!(await p.$('#mnBr-care #drives')), 'PC off: the last summary still shows');
   /* the PC has no drives yet (Kyle's real feed on 2026-11-27) */
   await ctx.unroute('https://pc.test/**'); body = { updated: at(0), drives: [], totals: { drives: 0, miles: 0, first: null }, links: summary().links };
   await ctx.route('https://pc.test/drives/summary.json', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }));
-  await p.evaluate(() => V60_DRIVES.refresh()); await p.waitForTimeout(400); await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => /No drives on your PC yet/.test(document.querySelector('#mtBody #drives').textContent) && !/This week:/.test(document.querySelector('#mtBody #drives').textContent)), 'no drives yet: says so plainly');
+  await p.evaluate(() => V60_DRIVES.refresh()); await p.waitForTimeout(400); await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => /No drives on your PC yet/.test(document.querySelector('#mnBr-care #drives').textContent) && !/This week:/.test(document.querySelector('#mnBr-care #drives').textContent)), 'no drives yet: says so plainly');
   ok(errs.length === 0, 'no errors ' + JSON.stringify(errs));
   await b.close();
 })();

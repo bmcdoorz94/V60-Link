@@ -342,8 +342,8 @@
     thecar: { n: "The car", b: "car", p: "car", o: 3, d: "Every area and part, and what each one does." },
     papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
     index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
-    maint: { n: "Maintenance", b: "care", p: "care", g: "Due and the service log", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
-    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due and the service log", o: 11, d: "The printed rows for this engine, with page numbers." },
+    maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
+    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due now and soon", o: 11, d: "The printed rows for this engine, with page numbers." },
     shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
     plan: { n: "Your plan", b: "care", p: "care", g: "Plan & shop", o: 21, d: "The jobs you picked, DIY or shop, and the text for a shop quote." },
     diy: { n: "How-to jobs", b: "care", p: "care", g: "Plan & shop", o: 22, d: "Step-by-step jobs, each with its source." },
@@ -392,39 +392,64 @@
   function pageName(tab) { return nodeName(tab); }
   function rowAttr(k) { var n = TREE[k]; return n && n.jump ? 'data-jump="' + esc(n.jump) + '"' : n && n.view ? 'data-view="' + esc(n.view) + '"' : /^item:/.test(k) ? 'data-ch="' + esc(k.slice(5)) + '"' : 'data-jump="tab:' + esc(k) + '"'; }
   function shown(k) { var n = TREE[k]; return !!n && !!(n.jump || n.view || /^item:/.test(k) || seen(k)); }
-  function rowHtml(k, sub, num) { var n = TREE[k]; return '<button type="button" class="mn-ix tr-row' + (sub ? " sub" : "") + '" ' + rowAttr(k) + ">" + (num != null ? '<span class="n">' + esc(num) + "</span>" : "") + '<span class="b"><span class="t">' + esc(n.n) + "</span>" + (n.d ? '<span class="d">' + esc(n.d) + "</span>" : "") + '</span><span class="st">' + (n.view ? n.parts + " parts" : "") + "</span></button>"; }
+  /* lb: [title, line] in place of the page's own, where a fold of the same name would repeat it */
+  function rowHtml(k, sub, num, st, lb) { var n = TREE[k], t = lb ? lb[0] : n.n, dd = lb ? lb[1] : n.d; return '<button type="button" class="mn-ix tr-row' + (sub ? " sub" : "") + '" ' + rowAttr(k) + ">" + (num != null ? '<span class="n">' + esc(num) + "</span>" : "") + '<span class="b"><span class="t">' + esc(t) + "</span>" + (dd ? '<span class="d">' + esc(dd) + "</span>" : "") + '</span><span class="st">' + esc(st || (n.view ? n.parts + " parts" : "")) + "</span></button>"; }
   /* a branch page (Kyle, 2026-11-28): the branch name, one plain line, then its folds. A fold is a name with one line
      about what is in it; it opens in place to its pages. At most five folds, never more than two deep: on The car each
      area opens its parts in place. Fix opens with "What is happening?" (the symptom list). #hmBrDraw is the slot for the
      car drawing on The car. */
   var BR_LEDE = { care: "What is due, the service log, plans and shopping.", fix: "Pick what the car is doing, or look something up.", car: "Every area and part, and what each one does.", papers: "Receipts, documents, tools and settings." };
-  var FOLD_D = { "Areas and parts": "The five areas of the car, and the parts in each.", "Due and the service log": "What is due, what has been done, and Volvo's printed schedule.", "Plan & shop": "What the car needs by section, your plan, how-to jobs and upgrades.", "What is happening?": "Start from what the car is doing, or from a code.", "Read the car": "Link reads the car through the adapter. The Data lab charts a saved log.", "Library and how it works": "Articles with sources, and how the turbo engine moves air and oil.", "Glovebox and documents": "Receipts, coverage and tools, and any other paper about the car." };
+  var FOLD_D = { "Areas and parts": "The five areas of the car, and the parts in each.", "Due now and soon": "Volvo's schedule against your service log, and the log itself.", "Plan & shop": "What the car needs by section or by need, your plan, how-to jobs, then upgrades.", "Claude's suggestions": "Claude's own list, each marked how sure it is. Not Volvo's schedule.", "Fuel, costs and drives": "Recorded drives from the iPhone app, fill-ups and what the car costs.", "What is happening?": "Start from what the car is doing, or from a code.", "Read the car": "Link reads the car through the adapter. The Data lab charts a saved log.", "Library and how it works": "Articles with sources, and how the turbo engine moves air and oil.", "Glovebox and documents": "Receipts, coverage and tools, and any other paper about the car." };
+  /* Care (Kyle, 2026-11-28): the one place for what the car needs. Each fold shows its content in place, then the pages
+     under it: the due list (the same list Home's Coming due shows the top of), the catalog's groups by need, Claude's top
+     suggestions (their own list, with how sure Claude is), the Recorded drives card. A fold with nothing to show in place
+     and one page stays a plain link. top: html before the rows; after: html after the row with that key; st: a row's
+     right-hand note. */
+  var FOLD_ID = { "Due now and soon": "due", "Plan & shop": "shop", "Claude's suggestions": "reco", "Fuel, costs and drives": "fuel" };
+  var FOLD_EXTRA = {
+    "Due now and soon": function (api) { return { top: window.V60_HOME && window.V60_HOME.due ? window.V60_HOME.due(api) + '<div class="row tr-act"><button type="button" class="quiet" data-jump="tab:records">Log a service</button></div>' : "" }; },
+    "Plan & shop": function (api) { return window.V60_SHOP && window.V60_SHOP.fold ? window.V60_SHOP.fold(api) : {}; },
+    "Claude's suggestions": function (api) { return { top: window.V60_RECO && window.V60_RECO.foldHtml ? window.V60_RECO.foldHtml(api) : "", lb: { reco: ["All of Claude's suggestions", "Each with its evidence and sources, and Done or Not interested."] } }; },
+    "Fuel, costs and drives": function (api) { return { top: window.V60_DRIVES && window.V60_DRIVES.html ? window.V60_DRIVES.html(api) : "" }; }
+  };
+  function extraFor(api, br, g) { if (br !== "care" || !FOLD_EXTRA[g]) return {}; try { return FOLD_EXTRA[g](api) || {}; } catch (e) { console.error("care fold", g, e); return {}; } }
+  /* which folds are open, per branch, kept for the session so a redraw does not close what you opened; "fold:<id>" opens one */
+  var foldMem = {}, foldWant = null;
   function dueCount(api) { try { return window.V60_HOME ? window.V60_HOME.schedule(api).filter(function (r) { return r.rank < 3; }).length : 0; } catch (e) { return 0; } }
   function renderBranch(api, br) {
     var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
     var h = '<div class="mn-top"><h2 class="mn-h1">' + esc(B.t) + '</h2><p class="tr-lede">' + esc(BR_LEDE[br]) + "</p></div>";
     if (br === "car") h += '<div id="hmBrDraw" class="hm-slot" data-slot="drawing"></div>';
-    var first = true;
+    var first = true, mem = foldMem[br] || (foldMem[br] = {}), want = foldWant; foldWant = null;
     h += folds(br).map(function (f) {
       var rows = f.rows.filter(shown), isNow = br === "fix" && f.g === "What is happening?"; if (!rows.length && !isNow) return "";
-      var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "";
-      /* a fold that would hold one page is a plain link to that page, under the page's own name */
-      if (rows.length === 1 && !isNow && !lead.view) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
-      if (br === "care" && f.g === "Due and the service log") { var dn = dueCount(api); if (dn) pill = '<span class="pill watch">' + dn + " due</span>"; }
-      var open = first || (br === "car" && f.g === "Areas and parts"); first = false;
+      var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "", ex = extraFor(api, br, f.g), after = ex.after || {}, st = ex.st || {}, fid = FOLD_ID[f.g] || "";
+      /* a fold that would hold one page, with nothing to show in place, is a plain link to that page under its own name */
+      if (rows.length === 1 && !isNow && !lead.view && !ex.top && !after[rows[0]]) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + (fid ? ' data-fold="' + fid + '"' : "") + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
+      if (br === "care" && f.g === "Due now and soon") { var dn = dueCount(api); if (dn) pill = '<span class="pill watch">' + dn + " due</span>"; }
+      var open = want ? fid === want : mem[f.g] != null ? mem[f.g] : first || (br === "car" && f.g === "Areas and parts"); first = false;
+      if (want) mem[f.g] = open;
       var body = isNow ? '<p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p>' + sosRows(true) : "";
+      if (ex.top) body += '<div class="tr-inline">' + ex.top + "</div>";
       body += rows.map(function (k) {
         var n = TREE[k], sub = n.p !== root;
         if (isNow && k === "trouble") return rowHtml(k, sub).replace(">What is happening?<", ">All the guides, by symptom<");
-        if (!n.view) return rowHtml(k, sub);
+        if (!n.view) return rowHtml(k, sub, null, st[k], (ex.lb || {})[k]) + (after[k] || "");
         var v = VIEWS.filter(function (q) { return q.id === n.view; })[0];
         return '<details class="tr-area" data-area="' + esc(v.id) + '"><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
           v.items.map(function (it) { return '<button type="button" class="mn-ix tr-row sub" data-item="' + esc(it.id) + '"><span class="n">' + esc(it.num) + '</span><span class="b"><span class="t">' + esc(it.n) + "</span></span></button>"; }).join("") +
           '<button type="button" class="mn-ix tr-row sub" data-view="' + esc(v.id) + '"><span class="b"><span class="t">' + esc(v.n) + ": the drawing</span></span></button></div></details>";
       }).join("");
-      return '<details class="mn-fold tr-fold"' + (open ? " open" : "") + '><summary><span class="tr-sum"><span class="tr-t">' + esc(f.g) + '</span><span class="tr-d">' + esc(desc) + "</span></span>" + pill + '<span class="tr-pm" aria-hidden="true"></span></summary><div class="tr-rows">' + body + "</div></details>";
+      return '<details class="mn-fold tr-fold"' + (fid ? ' data-fold="' + fid + '"' : "") + ' data-g="' + esc(f.g) + '"' + (open ? " open" : "") + '><summary><span class="tr-sum"><span class="tr-t">' + esc(f.g) + '</span><span class="tr-d">' + esc(desc) + "</span></span>" + pill + '<span class="tr-pm" aria-hidden="true"></span></summary><div class="tr-rows">' + body + "</div></details>";
     }).join("");
     el.innerHTML = h;
+    if (want) { var fe = el.querySelector('[data-fold="' + want + '"]'); if (fe && fe.scrollIntoView) try { fe.scrollIntoView({ block: "start" }); } catch (e) {} }
+  }
+  /* fold:<id> opens that fold on its branch page (due, shop, reco, fuel on Care) */
+  function openFold(api, id) {
+    var br = null; Object.keys(FOLD_ID).forEach(function (g) { if (FOLD_ID[g] === id) ["care", "fix", "car", "papers"].forEach(function (b) { if (folds(b).some(function (f) { return f.g === g; })) br = b; }); });
+    if (!br) return false;
+    foldWant = id; api.go(BRANCH[br].tab); return true;
   }
   /* "More in <branch>": the pages beside this one and under it, at the foot of every full page in the tree */
   var OWN = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, know: 1, view: 1, item: 1, index: 1, path: 1 };
@@ -674,7 +699,9 @@
     ["mnHome", "mnKnow", "mnView", "mnItem", "mnIndex", "mnPath", "mnBr-care", "mnBr-fix", "mnBr-thecar", "mnBr-papers"].forEach(function (id) {
       var root = $(id); if (!root) return;
       root.addEventListener("toggle", function (e) {
-        var dt = e.target; if (!dt.matches || !dt.matches("details.mn-stepx")) return;
+        var dt = e.target;
+        if (dt.matches && dt.matches("details.tr-fold") && dt.parentNode === root) { var bk = id.slice(5) === "thecar" ? "car" : id.slice(5); (foldMem[bk] || (foldMem[bk] = {}))[dt.getAttribute("data-g")] = dt.open; return; }
+        if (!dt.matches || !dt.matches("details.mn-stepx")) return;
         var k = dt.getAttribute("data-k");
         if (dt.open) { if (ui.openStep === k) return; ui.openStep = k; var c = CH[k.split(":")[0]], d = D(api); if (c) { if (!d.opened[c.id]) d.opened[c.id] = api.todayStr(); if (!compute(api).closed[c.id]) d.last = c.id; api.save(); bust(); } renderItem(api); }
         else if (ui.openStep === k) { ui.openStep = null; if (api.trainReset) api.trainReset(); }
@@ -773,6 +800,6 @@
     shown: function (api, tab) { crumb(api, tab); rootAlso(tab); if (tab !== "item" && api.trainReset) api.trainReset(); },
     clean: function (v) { return v && typeof v === "object" ? v : {}; },
     xp: function (api) { var d = api.mod("manual"); if (!d || !d.closed) return 0; return Object.keys(d.closed).length * 15 + (d.closed["0"] ? 15 : 0); },
-    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "path") { if (id === "next") goNext(api); else api.go("path"); return true; } return false; }
+    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "fold") return openFold(api, id); if (kind === "path") { if (id === "next") goNext(api); else api.go("path"); return true; } return false; }
   });
 })();

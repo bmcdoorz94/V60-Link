@@ -30,6 +30,10 @@ const RECO = { updated: now, items: [
   const sec = home.slice(home.indexOf('RECOMMENDED'));
   ok(/RECOMMENDED/.test(home) && sec.indexOf('PCV') < sec.indexOf('Headlight') && sec.indexOf('Headlight') < sec.indexOf('Cabin'), 'Home shows the recommendations, most urgent first');
   ok(!/Polestar/.test(sec.slice(0, sec.indexOf('All recommendations'))), 'Home shows only the top three');
+  /* Care: Claude's suggestions are their own labelled fold, apart from Volvo's schedule and the Plan & shop catalog */
+  await p.evaluate(() => V60.jump('fold:reco')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="reco"]'); if (!f || !f.open) return false; const t = f.textContent; return /Claude/.test(f.querySelector('summary').textContent) && t.indexOf('PCV') >= 0 && t.indexOf('PCV') < t.indexOf('Headlight') && /Claude: (likely|unconfirmed|confirmed)/.test(t) && !!f.querySelector('[data-jump="tab:reco"]'); }), 'Care shows Claude\'s suggestions in their own fold, most urgent first, each saying how sure Claude is');
+  ok(await p.evaluate(() => { const due = document.querySelector('#mnBr-care details[data-fold="due"]'), shop = document.querySelector('#mnBr-care details[data-fold="shop"]'); return !/PCV|Headlight/.test(due.textContent) && !/PCV|Headlight/.test(shop.textContent); }), 'and never inside Volvo\'s due list or the Plan & shop groups');
   await p.evaluate(() => V60.jump('tab:reco')); await p.waitForTimeout(200);
   const t = await p.textContent('#rcList');
   ok(['PCV', 'Headlight', 'Cabin', 'Polestar'].every((x) => t.includes(x)) && !/Dropped/.test(t), 'the page lists the four valid items and drops the malformed ones');

@@ -690,3 +690,12 @@ a.hm-row { text-decoration: none; }
 .tr-pm::after { content: "+"; }
 .tr-fold[open] > summary .tr-pm::after { content: "\2013"; }
 .mn-branch .tr-fold[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+/* Care's folds show their content in place (the due list, Claude's top suggestions, the Recorded drives card), then the
+   pages under them */
+.tr-inline { margin: 0 0 6px; }
+.tr-inline > .hm-sec:first-child { margin-top: 4px; }
+.tr-inline .tr-act { margin: 10px 0 4px; }
+.tr-inline + .tr-row, .tr-inline + .tr-row.sub { border-top: 1px solid var(--ink); }
+.tr-rows > .tr-kick { margin: 10px 0 0 1.4em; }
+/* a fold opened by a link (fold:<id>) lands below the sticky top line */
+.mn-branch .tr-fold { scroll-margin-top: 60px; }

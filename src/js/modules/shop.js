@@ -86,7 +86,9 @@
   function groupsHtml(list, showSec) {
     var h = GROUPS.map(function (g) {
       var l = list.filter(function (x) { return x.k === g[0] && (ui.filter === "all" || ui.filter === g[0]); });
-      return l.length ? '<section class="hm-sec"><div class="mn-kick"><span>' + g[1] + "</span><span>" + esc(g[2]) + "</span></div>" + l.map(function (x) { return rowHtml(x, showSec); }).join("") + "</section>" : "";
+      /* upgrades are the last group; the Upgrades page ranks them with its is-it-worth-it questions */
+      return l.length ? '<section class="hm-sec"><div class="mn-kick"><span>' + g[1] + "</span><span>" + esc(g[2]) + "</span></div>" + l.map(function (x) { return rowHtml(x, showSec); }).join("") +
+        (g[0] === "up" ? '<button type="button" class="mn-link hm-more" data-jump="tab:upgrades">Upgrades ranked for this car, with is-it-worth-it questions</button>' : "") + "</section>" : "";
     }).join("");
     var ok = list.filter(function (x) { return x.k === "ok"; });
     if (ok.length && (ui.filter === "all")) h += '<details class="sp-ok"><summary>' + ok.length + " on track</summary>" + ok.map(function (x) { return rowHtml(x, showSec); }).join("") + "</details>";
@@ -103,6 +105,7 @@
     var h = '<div class="seg sp-mode" role="group" aria-label="Show"><button type="button" data-sp-mode="section" aria-pressed="' + (ui.mode === "section") + '">By section</button><button type="button" data-sp-mode="need" aria-pressed="' + (ui.mode === "need") + '">By need</button></div>';
     h += planBar(all);
     if (ui.mode === "need") {
+      if (ui.filter !== "all") h += '<button type="button" class="mn-link sp-back" data-sp-filter="all">← Every group</button>';
       h += '<div class="mn-chips sp-chips">' + [["all", "Whole car"]].concat(views().map(function (v) { return [v.id, v.n]; })).map(function (c) { var on = (ui.sec || "all") === c[0]; return '<button type="button" class="mn-chip" data-sp-sec="' + c[0] + '" aria-pressed="' + on + '">' + esc(c[1]) + "</button>"; }).join("") + "</div>";
       return h + groupsHtml(ui.sec ? all.filter(function (x) { return x.sec === ui.sec; }) : all, !ui.sec);
     }
@@ -123,7 +126,7 @@
     var reco = window.V60_DRIVES && window.V60_DRIVES.data && window.V60_DRIVES.data(), rn = reco && reco.recommendations && reco.recommendations.items ? reco.recommendations.items.length : 0;
     if (rn) h += '<p class="status">Claude has ' + rn + ' pick' + (rn === 1 ? "" : "s") + ' for your car this week. <button type="button" class="mn-link" data-jump="tab:reco">See them</button></p>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>SOMETHING WRONG RIGHT NOW?</span></div><div class="mn-chips">' + data().symptoms.map(function (y) { return '<button type="button" class="mn-chip" data-jump="' + esc(y[1]) + '">' + esc(y[0]) + "</button>"; }).join("") + "</div></section>";
-    h += '<p class="status">Prices appear only where a source gives one, and are estimates. Also: <button type="button" class="mn-link" data-jump="tab:upgrades">Upgrades, with is-it-worth-it questions</button> · <button type="button" class="mn-link" data-jump="tab:diy">How-to jobs</button>.</p>';
+    h += '<p class="status">Prices appear only where a source gives one, and are estimates.</p>';
     return h;
   }
 
@@ -237,6 +240,20 @@
     el.innerHTML = h;
   }
 
+  /* ---------- Care's "Plan & shop" fold (Kyle, 2026-11-28): the catalog's groups by need, opened in place ----------
+     Only the catalog's own groups (sourced data). Claude's suggestions (reco.js) are a separate fold, never counted here. */
+  var FOLD_GROUPS = [["need", "Needed", "Due on Volvo's schedule."], ["rec", "Recommended", "No record yet, or worth doing."], ["opt", "Only if needed", "After a check says so."]];
+  function foldParts(api) {
+    API = api;
+    var all = build(api), p = plan(), n = Object.keys(p).filter(function (id) { return byId(all, id); }).length, up = count(all, "up");
+    var rows = FOLD_GROUPS.map(function (g) {
+      var c = count(all, g[0]);
+      return '<button type="button" class="mn-ix tr-row sub" data-jump="shopneed:' + g[0] + '"><span class="b"><span class="t">' + esc(g[1]) + '</span><span class="d">' + esc(g[2]) + '</span></span><span class="st">' + c + " item" + (c === 1 ? "" : "s") + "</span></button>";
+    }).join("");
+    return { after: { shop: '<div class="mn-kick tr-kick"><span>BY NEED, WHOLE CAR</span></div>' + rows }, lb: { shop: ["Every item, by section of the car", "The five sections, each with what it needs, and the ways to get it done."] }, st: { plan: n ? n + " job" + (n === 1 ? "" : "s") : "", upgrades: up ? up + " upgrade" + (up === 1 ? "" : "s") : "" } };
+  }
+  window.V60_SHOP = { fold: foldParts, counts: function (api) { API = api; var all = build(api); return { need: count(all, "need"), rec: count(all, "rec"), opt: count(all, "opt"), up: count(all, "up") }; } };
+
   /* ---------- sending to Claude on the PC ---------- */
   function post(body) {
     var h = window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host();
@@ -268,7 +285,7 @@
         if (b.hasAttribute("data-sp-item")) { ui.item = a("data-sp-item"); top = true; api.go("shop"); }
         else if (b.hasAttribute("data-sp-add")) { var p = plan(), id = a("data-sp-add"); if (p[id]) delete p[id]; else { var x = byId(build(api), id); p[id] = x ? x.how : "shop"; } setPlan(p); }
         else if (b.hasAttribute("data-sp-addas")) { var q = a("data-sp-addas").split(":"), pl = plan(); pl[q[0]] = q[1]; setPlan(pl); }
-        else if (b.hasAttribute("data-sp-sec")) { ui.sec = a("data-sp-sec") === "all" ? null : (a("data-sp-sec") || null); ui.filter = "all"; ui.item = null; top = true; }
+        else if (b.hasAttribute("data-sp-sec")) { ui.sec = a("data-sp-sec") === "all" ? null : (a("data-sp-sec") || null); if (ui.mode !== "need") ui.filter = "all"; ui.item = null; top = true; }
         else if (b.hasAttribute("data-sp-filter")) ui.filter = a("data-sp-filter");
         else if (b.hasAttribute("data-sp-mode")) { ui.mode = a("data-sp-mode"); ui.sec = null; ui.filter = "all"; ui.item = null; }
         else if (b.hasAttribute("data-sp-back")) { ui.item = null; top = true; }
@@ -302,6 +319,8 @@
     render: function (api, tab) { API = api; if (tab === "shop") render(api); else if (tab === "plan") renderPlan(api); },
     jump: function (api, kind, id) {
       if (kind === "shop") { ui.item = id || null; api.go("shop"); window.scrollTo(0, 0); return true; }
+      /* shopneed:<group>: the whole car by need, showing one group (need, rec, opt, up) or every group (all) */
+      if (kind === "shopneed") { ui.mode = "need"; ui.sec = null; ui.item = null; ui.filter = ["need", "rec", "opt", "up"].indexOf(id) >= 0 ? id : "all"; api.go("shop"); window.scrollTo(0, 0); return true; }
       return false;
     },
     clean: function (v) {

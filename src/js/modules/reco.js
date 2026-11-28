@@ -63,6 +63,18 @@
     }).join("") + '<button type="button" class="mn-link hm-more" data-jump="tab:reco">All recommendations</button></section>';
   }
 
+  /* Care's "Claude's suggestions" fold (Kyle, 2026-11-28): the same top three, each with how sure Claude is, kept as
+     Claude's own list apart from Volvo's schedule and the Plan & shop catalog. Done and Not interested live on the page. */
+  var CONF = { confirmed: "confirmed", likely: "likely", unconfirmed: "unconfirmed" };
+  function foldHtml(api) {
+    API = api;
+    var all = sorted(open()), list = all.slice(0, 3); if (!list.length) return "";
+    return list.map(function (r) {
+      var w = WHEN[r.when] || WHEN.later;
+      return '<button type="button" class="hm-row" data-jump="tab:reco"><span class="hm-b"><span class="hm-t">' + esc(r.title) + '</span><span class="hm-s">' + esc([KIND[r.kind] || "", "Claude: " + (CONF[r.confidence] || "likely")].filter(Boolean).join(" · ") + (r.why ? ". " + r.why : "")) + '</span></span><span class="pill ' + w[0] + '">' + w[1] + "</span></button>";
+    }).join("") + (all.length > list.length ? '<p class="status">' + (all.length - list.length) + " more on the page.</p>" : "");
+  }
+
   function ask() {
     var h = window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host(); if (!h) return;
     $("rcAsk").disabled = true; $("rcMsg").textContent = "Asking…";
@@ -72,7 +84,7 @@
       .then(function () { $("rcAsk").disabled = false; });
   }
 
-  window.V60_RECO = { homeHtml: homeHtml };
+  window.V60_RECO = { homeHtml: homeHtml, foldHtml: foldHtml };
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "reco",
     tabs: [{ id: "reco", section: "maint", label: "Recommended", order: 45, html:

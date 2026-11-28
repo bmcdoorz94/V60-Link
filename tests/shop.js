@@ -17,7 +17,21 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const txt = (sel) => p.evaluate((s) => (document.querySelector(s) || {}).textContent || '', sel);
   await p.evaluate(() => { V60.state.odo = 91357; V60.save(); });
 
-  ok(await p.evaluate(() => !!document.querySelector('#mnHome [data-jump="tab:shop"]') && !!document.querySelector('#p-maint [data-jump="tab:shop"]') || (V60.jump('tab:maint'), !!document.querySelector('#mtBody [data-jump="tab:shop"]'))), 'Home and Maintain lead to Plan & shop');
+  /* Care is the one place for what the car needs (2026-11-28): its Plan & shop fold opens the catalog by section and by
+     need; Maintenance no longer repeats Care's links */
+  await p.evaluate(() => V60.jump('fold:shop')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="shop"]'); return f && f.open && !!f.querySelector('[data-jump="tab:shop"]') && ['need', 'rec', 'opt'].every(g => f.querySelector('[data-jump="shopneed:' + g + '"]')) && !f.querySelector('[data-jump="tab:reco"]'); }), 'Care\'s Plan & shop fold leads to the catalog by section and to each group by need, and holds none of Claude\'s suggestions');
+  ok(await p.evaluate(() => { const r = [...document.querySelectorAll('#mnBr-care details[data-fold="shop"] .tr-rows > .tr-row')].map(x => x.getAttribute('data-jump')); return r[r.length - 1] === 'tab:upgrades'; }), 'Upgrades is the last row of Plan & shop');
+  const recN = await p.evaluate(() => V60_SHOP.counts(V60).rec);
+  ok(await p.evaluate(n => new RegExp(n + ' items?').test(document.querySelector('#mnBr-care [data-jump="shopneed:rec"]').textContent), recN), 'the Recommended row counts the catalog\'s Recommended group (' + recN + ')');
+  await p.click('#mnBr-care [data-jump="shopneed:rec"]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => !document.querySelector('#p-shop').hidden && document.querySelector('#spBody [data-sp-mode="need"]').getAttribute('aria-pressed') === 'true' && /RECOMMENDED/.test(document.querySelector('#spBody').textContent) && !/NEEDED|UPGRADES/.test(document.querySelector('#spBody').textContent)), 'a group row opens Plan & shop by need, showing that group');
+  await p.click('#spBody [data-sp-filter="all"]'); await p.waitForTimeout(100);
+  ok(/NEEDED/.test(await txt('#spBody')) && /UPGRADES/.test(await txt('#spBody')), 'Every group brings the other groups back');
+  ok(await p.evaluate(() => !!document.querySelector('#spBody [data-jump="tab:upgrades"]')), 'the Upgrades group leads to the ranked Upgrades page');
+  await p.click('#spBody [data-sp-mode="section"]'); await p.waitForTimeout(100);
+  await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !document.querySelector('#mtBody [data-jump="tab:shop"]') && !document.querySelector('#mtBody .mn-chips') && !!document.querySelector('#p-maint .mn-alsofoot [data-jump="tab:shop"]')), 'Maintenance drops its own Plan & shop button and More chips; its More in Care strip still leads there');
   await p.evaluate(() => V60.jump('tab:shop')); await p.waitForTimeout(200);
   ok(await p.evaluate(() => document.querySelectorAll('#spBody .sp-secrow').length === 5), 'the five sections of the car are listed');
   ok(await p.evaluate(() => ['Needed', 'Recommended', 'If needed', 'Upgrade'].every(t => document.querySelector('#spBody .sp-tot').textContent.includes(t))), 'totals for each group');
