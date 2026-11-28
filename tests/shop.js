@@ -1,6 +1,8 @@
 /* Plan & shop (2026-11-27): the five sections with their counts, a section's grouped list, the by-need switch, an item's
    four ways (check, DIY only when sourced, shop with what to ask for, ask Claude), the plan with totals and a shop-quote
-   text, Log it, the belt-squeal troubleshooter leading to the item, and Ask Claude against a mocked PC (and its fallback). */
+   text, Log it, the belt-squeal troubleshooter leading to the item, and Ask Claude against a mocked PC (and its fallback).
+   One page per part (2026-11-28): an item with a part page opens there, in its Plan & shop section; only items with no
+   part page keep their own view under Care. */
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const path = require('path'); const ROOT = path.resolve(__dirname, '..');
 function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log(' ok', m); }
@@ -50,30 +52,43 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.click('#spBody [data-sp-filter="all"]'); await p.waitForTimeout(100);
   await shot('bay');
 
-  /* an item: four ways */
+  /* an item: four ways, on its part page (one page per part, 2026-11-28) */
   await p.click('#spBody [data-sp-item="abelt"]'); await p.waitForTimeout(150);
-  const it = await txt('#spBody');
+  ok(await p.evaluate(() => !document.querySelector('#p-item').hidden && /Belts/.test(document.querySelector('#mnItem .mn-h1').textContent) && !!document.querySelector('#mnItem #ch-shop details.sp-px[data-spx="abelt"][open]') && document.querySelector('#p-shop').hidden), 'an item opens on its part page (Belts & timing), in its Plan & shop section, open');
+  ok(/the car · engine bay/i.test(await txt('#crumb [data-up]')), 'the parent line names the area (' + await txt('#crumb [data-up]') + ')');
+  ok(await p.evaluate(() => [...document.querySelectorAll('#mnItem #ch-shop details.sp-px')].map(d => d.getAttribute('data-spx')).join() === 'tbelt,abelt'), 'the part page lists both belt items from the catalog');
+  const it = await txt('#mnItem #ch-shop');
   ok(/FOUR WAYS/.test(it) && /Check it yourself/.test(it) && /Do it yourself/.test(it) && /Have a shop do it/.test(it) && /Ask Claude/.test(it), 'the item shows the four ways');
   ok(/page 16/.test(it) && /10 years/.test(it), "it quotes Volvo's schedule row and footnote");
   ok(/No Volvo owner procedure for this engine/.test(it) && /VIDA/.test(it), 'DIY says plainly that no procedure is sourced');
   ok(/Ask for: .Accessory drive belt, belt tensioner & idler pulley, replace/.test(it), 'the shop step says exactly what to ask for');
-  ok(await p.evaluate(() => !!document.querySelector('#spBody a[href*="gatestechzone"]')), 'the check cites Gates');
-  ok(await p.evaluate(() => !document.querySelector('#spBody [data-sp-addas="abelt:diy"]')), 'no DIY option without a sourced procedure');
+  ok(await p.evaluate(() => !!document.querySelector('#mnItem #ch-shop a[href*="gatestechzone"]')), 'the check cites Gates');
+  ok(await p.evaluate(() => !document.querySelector('#mnItem [data-sp-addas="abelt:diy"]')), 'no DIY option without a sourced procedure');
+  ok(await p.evaluate(() => document.querySelectorAll('#mnItem .sp-q').length === 1 && !!document.getElementById('mnSpQ')), 'only the open item draws its four ways');
   await shot('item');
+  /* the timing belt row opens in place, and the belt item closes */
+  await p.click('#mnItem details.sp-px[data-spx="tbelt"] > summary'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !!document.querySelector('#mnItem details.sp-px[data-spx="tbelt"][open] .sp-tier') && !document.querySelector('#mnItem details.sp-px[data-spx="abelt"][open]') && /\$736–986/.test(document.querySelector('#mnItem details.sp-px[data-spx="tbelt"]').textContent)), 'another item opens in place with its own price and source');
   await p.evaluate(() => V60.jump('shop:tpms')); await p.waitForTimeout(150);
-  ok(/Calibrate tire pressure/.test(await txt('#spBody')) && /12–15 minutes/.test(await txt('#spBody')) && await p.evaluate(() => document.querySelectorAll('#spBody .sp-steps li').length >= 7), "the tire monitor item has Volvo's calibration steps");
+  ok(await p.evaluate(() => /Pressure monitor/.test(document.querySelector('#mnItem .mn-h1').textContent)) && /Calibrate tire pressure/.test(await txt('#mnItem #ch-shop')) && /12–15 minutes/.test(await txt('#mnItem #ch-shop')) && await p.evaluate(() => document.querySelectorAll('#mnItem details.sp-px[open] .sp-steps li').length >= 7), "shop:tpms lands on the pressure monitor's part page, with Volvo's calibration steps");
   await shot('tpms');
+  /* an item with no part page keeps its own view under Care */
+  await p.evaluate(() => V60.jump('shop:carplay')); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !document.querySelector('#p-shop').hidden && /FOUR WAYS/.test(document.querySelector('#spBody').textContent) && !!document.querySelector('#spBody h3.sp-h')) && /^\W*care$/i.test((await txt('#crumb [data-up]')).trim()), 'an item with no part page (CarPlay) keeps its own view in Plan & shop, under Care');
+  ok(await p.evaluate(() => V60_SHOP_DATA.items.filter(i => !V60_SHOP.partOf(i.id)).map(i => i.id).join() === 'carplay,dashcam,modem'), 'only the whole-car upgrades have no part page');
+  ok(await p.evaluate(() => V60_SHOP_DATA.items.filter(i => V60_SHOP.partOf(i.id)).every(i => V60_SHOP.ids(V60, i.part).includes(i.id))), 'every other catalog item sits on its part page');
   await p.evaluate(() => V60.jump('shop:abelt')); await p.waitForTimeout(150);
-  await p.click('#spBody [data-sp-addas="abelt:shop"]'); await p.waitForTimeout(100);
+  await p.click('#mnItem [data-sp-addas="abelt:shop"]'); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => V60.mod('shop').plan.abelt === 'shop' && !!document.querySelector('#mnItem details.sp-px[data-spx="abelt"][open]') && /IN YOUR PLAN/.test(document.querySelector('#mnItem details.sp-px[data-spx="abelt"] .kind').textContent) && /In your plan as a shop job/.test(document.querySelector('#mnItem #ch-shop').textContent)), 'adding it to the plan from the part page saves it and keeps the item open');
   /* Ask Claude: sent to the PC, then the fallback when the PC refuses */
-  await p.click('#spBody [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
+  await p.click('#mnItem [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
   ok(asks.length === 1 && asks[0].kind === 'item' && /Accessory belt/.test(asks[0].item) && /B4204T11/.test(asks[0].question), 'Ask Claude sends the item and the car to the PC');
-  ok(/Sent/.test(await txt('#spAskMsg')), 'and says it was sent');
-  askStatus = 404; await p.click('#spBody [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
-  ok(/Copy the question/.test(await txt('#spAskMsg')), 'a PC that refuses gets the copy fallback');
-  askStatus = 429; await p.click('#spBody [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
-  ok(/limit of questions for this hour/.test(await txt('#spAskMsg')), "the PC's hourly limit gets its own message");
-  await p.click('#spBody [data-sp-back]'); await p.waitForTimeout(100);
+  ok(/Sent/.test(await txt('#mnSpAskMsg')), 'and says it was sent');
+  askStatus = 404; await p.click('#mnItem [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
+  ok(/Copy the question/.test(await txt('#mnSpAskMsg')), 'a PC that refuses gets the copy fallback');
+  askStatus = 429; await p.click('#mnItem [data-sp-ask="abelt"]'); await p.waitForTimeout(300);
+  ok(/limit of questions for this hour/.test(await txt('#mnSpAskMsg')), "the PC's hourly limit gets its own message");
+  await p.evaluate(() => V60.jump('tab:shop')); await p.waitForTimeout(100);
 
   /* add a DIY item from the list, and a shop item */
   await p.click('#spBody [data-sp-add="cabinf"]'); await p.waitForTimeout(100);
@@ -106,7 +121,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.click('#trBox [data-ans="n"]'); await p.waitForTimeout(80); await p.click('#trBox [data-ans="y"]'); await p.waitForTimeout(80);
   ok(/too little belt tension/.test(await txt('#trBox')) && /Gates/.test(await txt('#trBox')), 'a squeal at start-up points to belt tension, citing Gates');
   await p.click('#trBox [data-jump="shop:abelt"]'); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => !document.querySelector('#p-shop').hidden && /Accessory belt kit/.test(document.querySelector('#spBody h3').textContent)), 'and opens the accessory belt item');
+  ok(await p.evaluate(() => !document.querySelector('#p-item').hidden && !!document.querySelector('#mnItem details.sp-px[data-spx="abelt"][open]') && /Accessory belt kit/.test(document.querySelector('#mnItem details.sp-px[data-spx="abelt"] .t').textContent)), 'and opens the accessory belt item on the Belts & timing page');
 
   /* the plan survives a reload */
   await p.reload(); await p.waitForTimeout(700);

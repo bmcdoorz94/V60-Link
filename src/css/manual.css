@@ -173,6 +173,13 @@
 .mn-chnote { padding: 2px 0 0 3.4em; }
 .mn-homefoot { padding: 6px 0 2px; }
 @media (max-width: 600px) { .mn-stepb { padding-left: 0; } .mn-chnote { padding-left: 0; } .mn-chh2 .mn-num { width: 3em; } }
+/* the part page's Plan & shop section (2026-11-28): the catalog's items for this part, each opening to its four ways */
+.sp-px > summary .t .pill { margin-left: 4px; vertical-align: 1px; }
+.sp-px > summary .sp-price { margin-top: 0; color: var(--ink); }
+.sp-ways .sp-tier:first-of-type { margin-top: 0; }
+.mn-spfoot { margin-top: 2px; }
+/* a jump to a chapter or a Plan & shop item lands just below the top line, not under it */
+#mnItem .mn-chs, #mnItem .sp-px { scroll-margin-top: 60px; }
 
 /* ---- the certification track ---- */
 .track { display: flex; flex-direction: column; gap: 18px; }

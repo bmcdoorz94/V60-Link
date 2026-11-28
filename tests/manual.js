@@ -24,7 +24,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.click('#hmDue [data-jump="fold:due"]'); await p.waitForTimeout(150);
   const careDue = await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="due"]'); return f && f.open ? [...f.querySelectorAll('.tr-inline .hm-row .hm-t')].map(x => x.textContent) : []; });
   ok(homeDue.length >= 1 && careDue.length > homeDue.length && homeDue.every((t, i) => careDue[i] === t), "Home's Coming due is the top of Care's due list, and its link opens that list on Care (" + homeDue.length + ' of ' + careDue.length + ')');
-  ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="due"]'); return !!f.querySelector('[data-jump="tab:maint"]') && !!f.querySelector('[data-jump="tab:vsched"]') && !!f.querySelector('[data-jump="tab:records"]') && !!f.querySelector('.tr-inline [data-jump^="shop:"]'); }), 'the due fold leads to Maintenance, Volvo\'s schedule and Log a service, and each due item to its Plan & shop page');
+  ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="due"]'); return !!f.querySelector('[data-jump="tab:maint"]') && !!f.querySelector('[data-jump="tab:vsched"]') && !!f.querySelector('[data-jump="tab:records"]') && !!f.querySelector('.tr-inline [data-jump^="shop:"]'); }), 'the due fold leads to Maintenance, Volvo\'s schedule and Log a service, and each due item to its Plan & shop item (on its part page where it has one)');
   ok(await p.evaluate(() => [...document.querySelectorAll('#mnBr-care > .tr-fold')].map(f => f.getAttribute('data-fold')).join() === 'due,shop,reco,fuel'), 'Care holds four folds: due now and soon, Plan & shop, Claude\'s suggestions, fuel, costs and drives');
   await p.evaluate(() => V60.jump('tab:fix')); await p.waitForTimeout(100);
   ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-fix > details.tr-fold'); return f.open && /What is happening/.test(f.textContent) && f.querySelectorAll('[data-jump^="tree:"]').length >= 5; }), 'Fix opens with the What is happening list (the symptom guides)');
@@ -87,6 +87,21 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await p.evaluate(() => !!document.querySelector('#mnItem #ch-1\\.1\\.4 details.mn-stepx:nth-of-type(1)[open] .mn-tree [data-tree]')), 'the troubleshooter opens in place');
   for (let i = 0; i < 4; i++) { const b = await p.$('#mnItem #ch-1\\.1\\.4 .mn-tree [data-tree$=":n"]'); if (!b) break; await b.click(); await p.waitForTimeout(120); }
   ok(await p.evaluate(() => !!V60.mod('manual').went['1.1.4:0'] && !!document.querySelector('#mnItem #ch-1\\.1\\.4 .mn-note')), 'reaching an outcome marks the troubleshooter step done');
+  /* one page per part (2026-11-28): Plan & shop is a section of the part page, after Know, Check and Service and before
+     Diagnose, and the door you came through decides where the page opens */
+  await p.evaluate(() => V60_MANUAL.go('item', 'oil')); await p.waitForTimeout(120);
+  ok(await p.evaluate(() => [...document.querySelectorAll('#mnItem .mn-chs')].map(s => s.id).join() === 'ch-1.1.1,ch-1.1.2,ch-1.1.3,ch-shop,ch-1.1.4' && [...document.querySelectorAll('#mnItem #ch-shop details.sp-px')].map(d => d.getAttribute('data-spx')).join() === 'oil,enginecover'), 'the oil page holds its Plan & shop items as a section between Service and Diagnose');
+  await p.evaluate(() => V60.jump('tab:care')); await p.waitForTimeout(80);
+  await p.evaluate(() => V60_MANUAL.go('item', 'belts')); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => { const d = document.querySelector('#mnItem #ch-shop details.sp-px[open]'); return !!d && d.getAttribute('data-spx') === 'tbelt' && !!d.querySelector('.sp-tier') && window.scrollY > 0 && d.getBoundingClientRect().top < 300 && !document.querySelector('#mnItem details.mn-stepx:not(.sp-px)[open]'); }), 'from Care a part page opens on Plan & shop, its first item open with the four ways');
+  await p.evaluate(() => V60.jump('tab:fix')); await p.waitForTimeout(80);
+  await p.evaluate(() => V60_MANUAL.go('item', 'coolant')); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => !!document.querySelector('#mnItem #ch-1\\.2\\.3 details.mn-stepx[open] .mn-tree') && !document.querySelector('#mnItem details.sp-px[open]') && window.scrollY > 0), 'from Fix a part page opens on Diagnose, its first step open');
+  await p.evaluate(() => V60.jump('tab:thecar')); await p.waitForTimeout(80);
+  await p.evaluate(() => { const a = document.querySelector('#mnBr-thecar details.tr-area[data-area="bay"]'); a.open = true; }); await p.waitForTimeout(50);
+  await p.click('#mnBr-thecar details.tr-area[data-area="bay"] [data-item="battery"]'); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => /Battery/.test(document.querySelector('#mnItem .mn-h1').textContent) && window.scrollY < 40 && !document.querySelector('#mnItem details.mn-stepx[open]') && document.querySelector('#mnItem .mn-chs').id === 'ch-1.3.1'), 'from The car a part page opens at the top, on Know');
+  ok(/the car · engine bay/i.test(await p.evaluate(() => document.querySelector('#crumb [data-up]').textContent)), 'whichever door, the parent line names the area');
   /* reload: what was done survives */
   await p.reload(); await p.waitForTimeout(700);
   ok(await st('0') === 'closed' && !!(await p.evaluate(() => V60.mod('manual').went['1.1.4:0'])), 'saved closures and done steps survive a reload');

@@ -238,7 +238,9 @@
   }
 
   /* ---------- UI state ---------- */
-  var ui = { view: null, item: null, openCh: null, openStep: null, selView: null, arrange: false, from: null };
+  /* openShop: the Plan & shop item open on the part page; scrollShop: scroll to it once drawn; door: the branch you came
+     through to the part page (care, fix, car, home); land: that door, waiting for the page to be drawn */
+  var ui = { view: null, item: null, openCh: null, openStep: null, selView: null, arrange: false, from: null, openShop: null, scrollShop: null, door: null, land: null };
   /* Fix > What is happening? (Kyle, 2026-11-28): one list, the same eight things in the same order. Each row goes to the
      right tool: a troubleshooter (trees.js), Problem cases, the code lookup and log, Bulletins & recalls, Link, Ask about
      my car. Red warning lights come first: Volvo's manual says stop for those. A row with one way goes straight there;
@@ -592,10 +594,43 @@
       '<p class="status">Rate it after you look. Ratings feed the home page\'s findings.</p><div class="seg mn-rateseg" role="group" aria-label="Rating">' +
       [0, 1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rate="' + esc(pid) + ":" + n + '" aria-pressed="' + (r === n) + '">' + (n ? n + " " + L[n] : L[0]) + "</button>"; }).join("") + "</div></details>";
   }
+  /* ---------- the part page's Plan & shop section (Kyle, 2026-11-28: one page per part) ----------
+     The Plan & shop catalog's items for this part (shop.js draws each row and its four ways: check it yourself, do it
+     yourself only with a sourced step-by-step, have a shop do it, ask Claude). It sits after Know, Check and Service,
+     before Diagnose and Upgrade. Only one item is open at a time; its four ways are drawn when it opens. */
+  function shopIds(api, it) { return it && window.V60_SHOP && window.V60_SHOP.ids ? window.V60_SHOP.ids(api, it.id) : []; }
+  function shopSection(api, it) {
+    if (!shopIds(api, it).length) return "";
+    var pn = Object.keys((api.mod("shop") || {}).plan || {}).length;
+    return '<section class="mn-chs mn-spsec" id="ch-shop"><div class="mn-chh2"><span class="mn-num" aria-hidden="true"></span><div class="b"><h3>Plan &amp; shop</h3><p>What it costs, and four ways to deal with it: check it yourself, do it yourself (only with a sourced step-by-step), have a shop do it, or ask Claude. Prices appear only where a source gives one, and are estimates.</p></div></div>' +
+      '<div class="mn-steps" id="mnShopRows">' + window.V60_SHOP.partRows(api, it.id, ui.openShop) + "</div>" +
+      '<p class="status mn-spfoot"><button type="button" class="mn-link" data-jump="tab:plan">Your plan' + (pn ? " (" + pn + (pn === 1 ? " job" : " jobs") + ")" : "") + '</button> · <button type="button" class="mn-link" data-jump="tab:shop">The whole car in Plan &amp; shop</button></p></section>';
+  }
+  /* after adding to the plan or opening another item: redraw only the rows, so an open lesson above stays as it is */
+  function redrawShop(api) {
+    var el = $("mnShopRows"), it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; if (!el || !it || $("p-item").hidden) return;
+    el.innerHTML = window.V60_SHOP.partRows(api, it.id, ui.openShop);
+    var f = el.parentNode.querySelector(".mn-spfoot [data-jump=\"tab:plan\"]"), pn = Object.keys((api.mod("shop") || {}).plan || {}).length;
+    if (f) f.textContent = "Your plan" + (pn ? " (" + pn + (pn === 1 ? " job" : " jobs") + ")" : "");
+  }
+  /* the door you came through decides where the part page opens (Kyle, 2026-11-28): from Care, Plan & shop with its
+     first item open (or Service, then Check, when the part has no Plan & shop items); from Fix, Diagnose with its first
+     step open; from The car (or anywhere else), the top of the page, which is Know */
+  function land(api, it) {
+    var L = ui.land; ui.land = null; if (!it || !L) return;
+    var first = function (t) { return it.chapters.filter(function (c) { return c.tier === t; })[0]; };
+    if (L === "fix") { var dc = first("D"); if (dc) { ui.openCh = dc.id; ui.openStep = null; } }
+    else if (L === "care") {
+      var ids = shopIds(api, it);
+      if (ids.length) { ui.openShop = ids[0]; ui.scrollShop = ids[0]; }
+      else { var sc = first("S") || first("C"); if (sc) { ui.openCh = sc.id; ui.openStep = null; } }
+    }
+  }
   function renderItem(api) {
     sweep(api);
     var d = D(api), x = compute(api), it = ui.item === "0" ? null : ITEMS.filter(function (q) { return q.id === ui.item; })[0];
     if (ui.item !== "0" && !it) { api.go("car"); return; }
+    land(api, it);
     var chapters = it ? it.chapters : [PREFACE], v = it ? it.viewObj : null;
     /* arriving at a chapter opens it (the glow stops) and makes it the one to pick up */
     if (ui.openCh && CH[ui.openCh] && x.open[ui.openCh]) { var oc = CH[ui.openCh]; if (!d.opened[oc.id]) d.opened[oc.id] = api.todayStr(); if (!x.closed[oc.id]) d.last = oc.id; if (!ui.openStep) for (var i = 0; i < oc.steps.length; i++) if (!info(api, oc, i).done) { ui.openStep = stepKey(oc, i); break; } api.save(); bust(); x = compute(api); }
@@ -608,7 +643,8 @@
       h += rateHtml(api, it);
       if (spec.length) h += '<details class="mn-fold"' + (spec.length <= 3 ? " open" : "") + '><summary><span class="mn-kick"><span>YOUR CAR · ' + spec.length + " FACTS</span>" + (dot ? '<span class="mn-amber">UNCONFIRMED WHERE SAID</span>' : "") + '</span></summary><dl class="mn-spec">' + spec.map(function (s) { return "<div><dt>" + esc(s[0]) + "</dt><dd>" + esc(s[1]) + "</dd></div>"; }).join("") + "</dl></details>";
     }
-    h += chapters.map(function (c) { return chapterHtml(api, c, d, x); }).join("");
+    var cut = chapters.map(function (c) { return c.tier === "D" || c.tier === "U"; }).indexOf(true); if (cut < 0) cut = chapters.length;
+    h += chapters.slice(0, cut).map(function (c) { return chapterHtml(api, c, d, x); }).join("") + shopSection(api, it) + chapters.slice(cut).map(function (c) { return chapterHtml(api, c, d, x); }).join("");
     /* the G1 task box left the part page with the game layer (2026-11-28); the G1 shelf stays in the Index */
     if (false && it && window.V60_TRACK && window.V60_TRACK.tasksFor) {
       var g1 = window.V60_TRACK.tasksFor(it.id);
@@ -624,6 +660,7 @@
     $("mnItem").innerHTML = h;
     mountOpen(api);
     if (ui.openCh) { var sec = $("ch-" + ui.openCh); ui.openCh = null; if (sec && sec.scrollIntoView) setTimeout(function () { sec.scrollIntoView({ block: "start" }); }, 0); }
+    else if (ui.scrollShop) { var sx = $("mnItem").querySelector('[data-spx="' + ui.scrollShop + '"]'); ui.scrollShop = null; if (sx && !sx.previousElementSibling) sx = $("ch-shop"); if (sx && sx.scrollIntoView) setTimeout(function () { sx.scrollIntoView({ block: "start" }); }, 0); }
   }
   /* the item's glossary: facts on its topics, the ones that mention the part first, eight at most */
   function glossary(it) {
@@ -708,9 +745,17 @@
   /* ---------- wiring ---------- */
   function open(api, kind, id) {
     if (kind === "view") { ui.view = id; ui.item = null; ui.arrange = false; ui.fm = null; api.go("view"); }
-    else if (kind === "item") { var it = ITEMS.filter(function (q) { return q.id === id; })[0]; if (!it) return; if (ui.item !== id) ui.openStep = null; ui.item = id; ui.view = it.view; api.go("item"); }
-    else if (kind === "ch") { if (!CH[id]) return; ui.openCh = id; ui.openStep = null; if (CH[id].item) { ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); }
+    else if (kind === "item") { var it = ITEMS.filter(function (q) { return q.id === id; })[0]; if (!it) return; if (ui.item !== id) { ui.openStep = null; ui.openShop = null; } ui.door = doorNow(); ui.land = ui.door; ui.item = id; ui.view = it.view; api.go("item"); }
+    else if (kind === "ch") { if (!CH[id]) return; ui.door = doorNow(); ui.land = null; ui.openCh = id; ui.openStep = null; if (CH[id].item) { if (ui.item !== CH[id].item.id) ui.openShop = null; ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); }
+    /* spart:<shop item id> (shop:<id> from shop.js): its part page, with that item open in the Plan & shop section */
+    else if (kind === "spart") {
+      var pid = window.V60_SHOP && window.V60_SHOP.partOf ? window.V60_SHOP.partOf(id) : null, pit = pid && ITEMS.filter(function (q) { return q.id === pid; })[0]; if (!pit) return;
+      if (ui.item !== pid) ui.openStep = null;
+      ui.door = doorNow(); ui.land = null; ui.openShop = id; ui.scrollShop = id; ui.item = pid; ui.view = pit.view; api.go("item");
+    }
   }
+  /* the branch of the page you are on; on a part page, the door you came through to it */
+  function doorNow() { if (!here) return null; if (here.tab === "item") return ui.door; var n = node(keyOf(here)); return n ? n.b : null; }
   function drag(api, box, btn, e) {
     var v = VIEWS.filter(function (q) { return q.id === box.getAttribute("data-fig"); })[0]; if (!v) return;
     var d = D(api), pv = d.views[v.id]; if (!pv) return; var id = btn.getAttribute("data-hs");
@@ -739,6 +784,12 @@
       root.addEventListener("toggle", function (e) {
         var dt = e.target;
         if (dt.matches && dt.matches("details.tr-fold") && dt.parentNode === root) { var bk = id.slice(5) === "thecar" ? "car" : id.slice(5); (foldMem[bk] || (foldMem[bk] = {}))[dt.getAttribute("data-g")] = dt.open; return; }
+        if (dt.matches && dt.matches("details.sp-px")) {
+          var sid = dt.getAttribute("data-spx");
+          if (dt.open) { if (ui.openShop === sid) return; ui.openShop = sid; redrawShop(api); }
+          else if (ui.openShop === sid) ui.openShop = null;
+          return;
+        }
         if (!dt.matches || !dt.matches("details.mn-stepx")) return;
         var k = dt.getAttribute("data-k");
         if (dt.open) { if (ui.openStep === k) return; ui.openStep = k; var c = CH[k.split(":")[0]], d = D(api); if (c) { if (!d.opened[c.id]) d.opened[c.id] = api.todayStr(); if (!compute(api).closed[c.id]) d.last = c.id; api.save(); bust(); } renderItem(api); }
@@ -780,6 +831,7 @@
     data: DATA, chapters: CH, status: function (id) { return API ? chStatus(API, CH[id]) : null; }, open: function (id) { return API ? !!compute(API).open[id] : false; },
     closed: function (id) { return API ? !!compute(API).closed[id] : false; }, resume: function () { return API ? resumeChapter(API) : null; }, newCount: function () { return API ? newList(API).length : 0; },
     needed: function () { return API ? neededTabs(API) : {}; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
+    redrawShop: function () { if (API) redrawShop(API); }, door: function () { return ui.door; },
     /* closed, or set aside on the path: what the certification track counts as hands-on work done */
     settled: function (id) { if (!API) return false; var x = compute(API), s = STAGE_OF_CH[id]; return !!x.closed[id] || !!(s && x.d.parked[s.key]); }
   };
