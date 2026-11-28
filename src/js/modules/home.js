@@ -47,21 +47,25 @@
   function row(jump, title, line, pill, label) {
     return '<button type="button" class="hm-row" data-jump="' + esc(jump) + '"><span class="hm-b"><span class="hm-t">' + esc(title) + "</span>" + (line ? '<span class="hm-s">' + esc(line) + "</span>" : "") + '</span><span class="pill ' + pill + '">' + esc(label) + "</span></button>";
   }
-  var TILES = [
-    ["tab:maint", "Maintenance", function () { return "Schedule, service log, fuel"; }],
-    ["tab:shop", "Plan & shop", function () { return "Everything by section, how-tos, upgrades"; }],
-    ["tab:know", "Know your car", function () { return "Specs, fluids, every part"; }],
-    ["tab:trouble", "Fix & diagnose", function () { return "Warning lights, sounds, codes"; }],
-    ["tab:bulletins", "Bulletins & recalls", function () { return "Volvo's known fixes for this car"; }],
-    ["tab:glove", "Glovebox", function () { return "Papers, receipts, tools"; }],
-    ["tab:fuel", "Fuel & costs", function () { return "Fill-ups and mileage"; }],
-    ["tab:kb", "Library", function () { return "Articles, with sources"; }]
-  ];
+  /* the four branches as cards (Kyle, 2026-11-28): name, one plain line, same names and colours as the bar */
+  var CARDS = [["care", "Care", "tab:care"], ["fix", "Fix", "tab:fix"], ["car", "The car", "tab:thecar"], ["papers", "Papers", "tab:papers"]];
+  function cardsHtml() {
+    var T = window.V60_TREE, root = { care: "care", fix: "fix", car: "thecar", papers: "papers" };
+    return '<nav class="hm-brs" aria-label="Sections of the app">' + CARDS.map(function (c) {
+      var n = T && T.node ? T.node(root[c[0]]) : null;
+      return '<button type="button" class="hm-br" data-br="' + c[0] + '" data-jump="' + c[2] + '"><span class="hm-brn">' + esc(c[1]) + '</span><span class="hm-brd">' + esc(n && n.d ? n.d : "") + '</span><span class="hm-bra" aria-hidden="true">→</span></button>';
+    }).join("") + "</nav>";
+  }
+  var NOW_SHOWN = 4, DUE_SHOWN = 3;
+  function nowRow(a) { return row(a.jump || "tab:maint", a.text, "", a.sev >= 80 ? "bad" : "watch", a.sev >= 80 ? "Look into" : "Watch"); }
   function homeHtml(api) {
-    var now = nowList(api), due = sched(api).filter(function (r) { return r.rank < 4; }).slice(0, 4), h = '<div class="hm">';
+    var now = nowList(api).sort(function (a, b) { return b.sev - a.sev; }), all = sched(api).filter(function (r) { return r.rank < 4; }), due = all.slice(0, DUE_SHOWN), h = '<div class="hm">';
+    h += '<!--hm-link--><div id="hmDraw" class="hm-slot" data-slot="drawing"></div><div id="hmSearch" class="hm-slot" data-slot="search"></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>ON THE CAR NOW</span></div>';
-    if (now.length) h += now.map(function (a) { return row(a.jump || "tab:maint", a.text, "", a.sev >= 80 ? "bad" : "watch", a.sev >= 80 ? "Look into" : "Watch"); }).join("");
-    else h += '<p class="hm-empty">Nothing urgent on record. A health check on Link reads the car\'s codes and warning lights.</p>';
+    if (now.length) {
+      h += now.slice(0, NOW_SHOWN).map(nowRow).join("");
+      if (now.length > NOW_SHOWN) h += '<details class="hm-rest"><summary>' + (now.length - NOW_SHOWN) + " more</summary>" + now.slice(NOW_SHOWN).map(nowRow).join("") + "</details>";
+    } else h += '<p class="hm-empty">Nothing urgent on record. A health check on Link reads the car\'s codes and warning lights.</p>';
     h += "</section>";
     if (window.V60_DRIVES && window.V60_DRIVES.homeHtml) h += window.V60_DRIVES.homeHtml(api);
     if (window.V60_RECO) h += window.V60_RECO.homeHtml(api);
@@ -70,11 +74,11 @@
     h += due.length ? due.map(function (r) { return row("tab:maint", r.it.name, r.interval + ". " + (r.last ? lastLine(api, r.last) + ". " : "") + r.line, r.pill, r.label); }).join("") : '<p class="hm-empty">Everything on Volvo\'s schedule is on track.</p>';
     var oe = api.odoEst ? api.odoEst() : null;
     if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, estimated from recorded drives since your last reading.</p>";
-    h += '<div class="row hm-two"><button type="button" class="quiet" data-jump="tab:maint">Schedule and service log</button><button type="button" class="quiet" data-jump="tab:shop">Plan &amp; shop by section</button></div></section>';
-    h += '<section class="hm-sec"><div class="mn-kick"><span>EVERYTHING</span></div><div class="hm-tiles">' +
-      TILES.map(function (t) { return '<button type="button" class="hm-tile" data-jump="' + t[0] + '"><b>' + esc(t[1]) + "</b><span>" + esc(t[2]()) + "</span></button>"; }).join("") + "</div>" +
-      '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button><button type="button" class="quiet" data-jump="tab:settings">Settings and backup</button></div>' +
-      '<p class="status">Facts come from Volvo\'s 2016 owner\'s manual, maintenance schedule and bulletins. Each page lists its sources.</p></section>';
+    h += '<button type="button" class="mn-link hm-more" data-jump="tab:maint">' + (all.length > DUE_SHOWN ? "See all " + all.length + " in Care" : "Schedule and service log in Care") + "</button></section>";
+    h += '<button type="button" class="hm-sos" data-jump="tab:fix"><span class="mn-sosi" aria-hidden="true"></span><span class="hm-b"><span class="hm-t">Something\'s wrong with the car</span><span class="hm-s">Warning lights, noises, codes. Red lights first: Volvo\'s manual says stop for those.</span></span></button>';
+    h += cardsHtml();
+    h += '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button></div>' +
+      '<p class="status">Facts come from Volvo\'s 2016 owner\'s manual, maintenance schedule and bulletins. Each page lists its sources.</p>';
     return h + "</div>";
   }
 

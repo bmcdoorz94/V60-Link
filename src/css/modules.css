@@ -655,3 +655,36 @@ a.hm-row { text-decoration: none; }
 .mn-thiscar { margin: 4px 0 10px; border-top: 1px solid var(--line); }
 .mn-rateseg { flex-wrap: wrap; }
 .mn-rateseg button { min-height: 40px; }
+
+/* ---------- New Home and the four branch pages (2026-11-28): calm manual, hairlines, one colour per branch ---------- */
+.hm-slot:empty { display: none; }
+.hm-slot { margin: 14px 0 0; }
+.hm-rest { margin: 0; }
+.hm-rest > summary { list-style: none; cursor: pointer; min-height: 40px; display: flex; align-items: center; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); }
+.hm-rest > summary::-webkit-details-marker { display: none; }
+.hm-rest > summary::after { content: " +"; margin-left: 4px; }
+.hm-rest[open] > summary::after { content: " \2013"; }
+.hm-sos { display: flex; align-items: center; gap: 12px; width: 100%; margin: 20px 0 0; padding: 11px 12px; text-align: left; background: transparent; color: var(--ink); font: inherit; border: 1.5px solid var(--bad); border-radius: 0; min-height: 52px; cursor: pointer; }
+.hm-sos .hm-t { color: var(--bad); }
+.hm-sos .mn-sosi { flex: none; }
+.hm-brs { display: flex; flex-direction: column; margin: 22px 0 0; border-top: 1px solid var(--ink); }
+.hm-br { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; align-items: center; width: 100%; text-align: left; padding: 14px 0 14px 14px; min-height: 68px; background: transparent; color: var(--ink); font: inherit; border: 0; border-bottom: 1px solid var(--line); border-left: 4px solid var(--hb); border-radius: 0; cursor: pointer; }
+.hm-br[data-br="care"] { --hb: var(--b-care); }
+.hm-br[data-br="fix"] { --hb: var(--b-fix); }
+.hm-br[data-br="car"] { --hb: var(--b-car); }
+.hm-br[data-br="papers"] { --hb: var(--b-papers); }
+.hm-brn { grid-column: 1; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1.1; color: var(--hb); }
+.hm-brd { grid-column: 1; font-size: 13.5px; color: var(--muted); line-height: 1.35; margin-top: 2px; }
+.hm-bra { grid-column: 2; grid-row: 1 / span 2; font-size: 18px; color: var(--hb); }
+/* branch pages: a lede, then folds named with one line about what is inside */
+.tr-lede { margin: 2px 0 10px; color: var(--muted); font-size: 14.5px; }
+.mn-branch .tr-fold > summary { min-height: 60px; padding: 8px 0; gap: 10px; }
+.tr-sum { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tr-t { font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.15; }
+.tr-d { font-size: 13px; color: var(--muted); line-height: 1.35; font-weight: 400; }
+.hm-more { text-align: left; padding-left: 0; }
+.tr-fold > summary .pill { flex: none; }
+.tr-pm { flex: none; width: 24px; text-align: center; font-size: 18px; color: var(--b, var(--muted)); }
+.tr-pm::after { content: "+"; }
+.tr-fold[open] > summary .tr-pm::after { content: "\2013"; }
+.mn-branch .tr-fold[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 4px; }

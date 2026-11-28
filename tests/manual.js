@@ -12,6 +12,15 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const st = id => p.evaluate(id => V60_MANUAL.status(id), id);
   ok(await p.evaluate(() => V60.state && document.querySelector('#p-car') && !document.querySelector('#p-car').hidden), 'the app opens on Home');
   ok(await p.evaluate(() => !!document.querySelector('#mnHome .hm') && /ON THE CAR NOW/.test(document.querySelector('#mnHome').textContent) && /COMING DUE/.test(document.querySelector('#mnHome').textContent)), 'Home is the status board: on the car now, coming due');
+  ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#mnHome .hm-br')]; return c.map(x => x.getAttribute('data-jump')).join() === 'tab:care,tab:fix,tab:thecar,tab:papers' && !document.querySelector('#mnHome .hm-tile'); }), 'Home ends in the four branch cards (Care, Fix, The car, Papers), no tile grid');
+  ok(await p.evaluate(() => !!document.querySelector('#mnHome #hmDraw') && !!document.querySelector('#mnHome #hmSearch') && document.querySelectorAll('#mnHome .hm-sec:first-of-type .hm-row, #mnHome .hm-sec .hm-row').length < 12 && !!document.querySelector('#mnHome .hm-sos[data-jump="tab:fix"]') && !document.querySelector('#mnHome .mn-sos')), 'Home keeps slots for the drawing and the search box, and a link to the Fix branch');
+  for (const t of ['care', 'fix', 'thecar', 'papers']) {
+    await p.evaluate(t => V60.jump('tab:' + t), t); await p.waitForTimeout(120);
+    ok(await p.evaluate(t => { const r = document.querySelectorAll('#mnBr-' + t + ' > details.tr-fold'); return r.length >= 1 && r.length <= 5 && [...r].every(f => f.querySelector('.tr-d') && !f.querySelector('details details details')); }, t), 'the ' + t + ' branch page has at most five folds, each with a line about it, never three deep');
+  }
+  await p.evaluate(() => V60.jump('tab:fix')); await p.waitForTimeout(100);
+  ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-fix > details.tr-fold'); return f.open && /What is happening/.test(f.textContent) && f.querySelectorAll('[data-jump^="tree:"]').length >= 5; }), 'Fix opens with the What is happening list (the symptom guides)');
+  await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(100);
   const sts = await p.evaluate(() => Object.keys(V60_MANUAL.chapters).map(id => V60_MANUAL.status(id)));
   ok(sts.every(s => s === 'open' || s === 'closed'), 'every chapter is open from the start, none new or locked ' + JSON.stringify([...new Set(sts)]));
   ok(await p.evaluate(() => ['diy', 'kb', 'fuel', 'upgrades', 'bulletins', 'academy', 'lab', 'track'].every(t => V60_GATE.visible(t))), 'every old page is visible from the start');
