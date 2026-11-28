@@ -904,7 +904,7 @@
       computeDrift().finds.forEach(function (f) { actions.push({ sev: f.level === "concern" ? 85 : 55, text: "Trend: " + f.title, jump: "tab:lab" }); });
     }
     recallActions(actions);
-    if (state.lastScan && state.lastScan.mil) actions.push({ sev: 75, text: "The check-engine light was on at the last V60 Link check (" + state.lastScan.date + "). Look up each code in Diagnose.", jump: "tab:diag" });
+    if (state.lastScan && state.lastScan.mil) actions.push({ sev: 75, text: "The check-engine light was on at the last V60 Link check (" + state.lastScan.date + "). Look up each code under Fix, Look up a code.", jump: "tab:diag" });
     var unrated = PARTS.length - rated.length;
     if (unrated > 0) actions.push({ sev: 10, text: unrated + " of " + PARTS.length + " parts are not rated yet. Walk the bay and rate what you can see.", jump: "tab:bay" });
     if (state.odo == null) actions.push({ sev: 30, text: "Enter your odometer so service intervals can be checked.", jump: "tab:records" });
@@ -955,7 +955,7 @@
     oilcheck: { t: "This engine has no dipstick. Oil level is read electronically in the instrument cluster (see the Check your oil level step). Dipsticks are only on the five- and six-cylinder V60s." },
     placard: { t: "The recommended pressures are on the tire label on the driver's side door pillar, the post you see when the front door is open. Use those numbers, not the maximum printed on the tire. Your Premier's standard 215/50R17 tires take 38 psi front and rear, cold, per Volvo's manual." },
     obd: { t: "The OBD-II port is a 16-pin socket under the dashboard on the driver's side. Look up under the dash near the hood release with a flashlight.", v: true },
-    adapter: { t: "Buy a Bluetooth LE adapter, because iPhones cannot use classic-Bluetooth adapters. The OBDLink CX (about $80) works with V60 Link and most apps. The Veepeak OBDCheck BLE+ (about $42) is a cheaper option for scanner apps. The Unlocks tab compares them." },
+    adapter: { t: "Buy a Bluetooth LE adapter, because iPhones cannot use classic-Bluetooth adapters. The OBDLink CX (about $80) works with V60 Link and most apps. The Veepeak OBDCheck BLE+ (about $42) is a cheaper option for scanner apps. Adapters and tools, under Papers, compares them." },
     bfluid: { t: "Volvo's 2016 US schedule lists brake fluid every 3 years or 40,000 miles; the owner's manual says more often under hard conditions such as mountain driving." }
   };
   function factHTML(k) { var f = FACT[k]; return esc(f.t) + (f.v ? ' <span class="tag verify">verify</span>' : ""); }
@@ -984,7 +984,7 @@
         see: "The engine under a plastic cover, with caps and tanks around it. You do not need to touch anything yet.",
         safety: "Make sure the hood is fully latched before driving. A hood that flies up blocks your view." },
       { id: "m-five", type: "field", title: "Find the key landmarks", min: 10, need: "Hood open, engine cold, a flashlight helps", go: "tab:engine",
-        body: ["Stand at the front bumper. Places below are from Volvo's own drawing of the 4-cylinder engine bay (2016 V60 manual, Engine compartment – overview); the engine bay map shows the same layout. Caps and reservoirs are marked with symbols. You are only finding them, not opening them."],
+        body: ["Stand at the front bumper. Places below are from Volvo's own drawing of the 4-cylinder engine bay (2016 V60 manual, Engine compartment – overview); the Engine bay page shows the same layout. Caps and reservoirs are marked with symbols. You are only finding them, not opening them."],
         steps: ["Oil filler cap: on top of the engine cover, toward the passenger side (your left), marked with an oil-can symbol.", { fact: "oilcheck" }, "Coolant expansion tank: passenger side (your left), beside the engine. A translucent tank with MIN and MAX marks.", "Brake fluid reservoir: at the back of the bay by the windshield, just right of the middle (driver's side), under a small cover.", "Washer fluid filler: driver's side (your right), toward the front by the fender. A cap with a windshield-spray symbol.", "Engine air filter box: driver's side, the big box in front of the battery, joined to the engine by a ribbed tube.", "Battery: driver's side, behind the air filter box, under covers. The fuse and relay box sits beside it, toward the fender."],
         see: "Six of the seven landmarks found. It is fine to mark one you could not find." },
       { id: "m-oil", type: "field", title: "Check your oil level", min: 8, need: "Car on level ground", parts: ["oilfilter"], go: "tab:records",
@@ -1053,7 +1053,7 @@
           "Brake fluid: it absorbs water and is replaced on a time basis, not mileage. It is easy to forget because nothing seems wrong until the brakes get hot.",
           "Battery age: heat shortens battery life. In Texas, three to five years is a common lifespan. Most parts stores test batteries free.",
           "Cabin air filter: a clogged one makes the A/C weak and smelly.",
-          "Oil consumption: some engines in this family were known to burn oil. Volvo published an extended warranty for it, covered in the Learn tab. Checking the level between changes is your early warning.",
+          "Oil consumption: some engines in this family were known to burn oil. Volvo published an extended warranty for it, covered in the Library. Checking the level between changes is your early warning.",
           "Records: a documented history protects you if a warranty or recall issue comes up, and it helps resale.",
           "Spare tire: many newer cars carry a repair kit instead of a spare. Find out what yours has before you need it.",
           "Timing belt: this engine has a rubber timing belt with a roughly 10-year limit. A 2016 is at that age now. If it snaps, the engine is usually destroyed, which makes it the most expensive thing on this list to ignore."],
@@ -1076,7 +1076,7 @@
       { id: "m-port", type: "field", title: "Find the OBD port", min: 5, need: "A flashlight",
         steps: [{ fact: "obd" }, "Plug the adapter in. Its light should turn on."], see: "Adapter seated, light on." },
       { id: "m-scan", type: "field", title: "First health check", min: 10, go: "tab:diag",
-        steps: ["Ignition on, engine off.", "Run a health check with V60 Link (bmcdoorz94.github.io/V60-Link, opened in Bluefy) or a scanner app.", "Save the report and import it in Diagnose, or type the codes into the code log.", "Look up every code in Diagnose before doing anything about it."],
+        steps: ["Ignition on, engine off.", "Run a health check with V60 Link (bmcdoorz94.github.io/V60-Link, opened in Bluefy) or a scanner app.", "Save the report and import it under Fix, Look up a code, or type the codes into the code log.", "Look up every code there before doing anything about it."],
         see: "Your codes in the code log, or confirmation that there are none." },
       { id: "m-log", type: "field", title: "Record your first baseline drive", min: 25, go: "tab:lab",
         steps: ["Start from a cold engine, ideally first drive of the day.", "Let your phone record live data (coolant, RPM, speed, fuel trims, voltage) with V60 Link or a scanner app.", "Drive about 15 minutes, including a few minutes of warm idle at the end.", "Load the CSV in the Data lab and save it as a run. This becomes your baseline."],

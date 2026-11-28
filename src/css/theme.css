@@ -129,3 +129,11 @@ main { gap: 26px; }
 .cockpit .odo .odo-in { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
 .cockpit .odo input { width: auto; flex: 1 1 auto; min-width: 0; }
 .cockpit .odo i { flex: none; }
+
+/* final review (2026-11-28) */
+/* Home's header: the version is a quiet line beside the save status, not a boxed chip on a row of its own */
+body:not(.inner) .cockpit #saveStatus { flex: 1 1 auto; }
+body:not(.inner) .cockpit .savest .verchip { order: 10; border: 0; padding: 0; min-height: 32px; font-family: var(--font-body); font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+#hmSearch { margin-top: 0; }
+/* Link and the Data lab keep dark instrument faces in both themes */
+.dial { background: #1B1D1F; color: #F3F0E8; }

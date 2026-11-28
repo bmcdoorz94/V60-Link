@@ -8,7 +8,7 @@
       cap: { r: "Volvo's manual lists a loose fuel cap or refueling with the engine running as triggers. Make sure the cap clicks, then drive normally for a few days. If it stays on, read the code.", sev: "watch", cost: "Free", go: [["Read codes", "tab:live"]] },
       c: { q: "Does the car drive differently: shaking, low power or rough idle?", y: "drive", n: "read" },
       drive: { r: "A steady light with symptoms needs a code read soon. Common on this engine: ignition coils, spark plugs, a vacuum or PCV leak (lean codes like P0171), or boost leaks.", sev: "act", cost: "$100–$600 depending on cause", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] },
-      read: { r: "Not urgent, but read the code within days so a small problem stays small. Look it up in Diagnose before buying anything.", sev: "watch", cost: "Free with your adapter", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] } } },
+      read: { r: "Not urgent, but read the code within days so a small problem stays small. Look it up under Look up a code before buying anything.", sev: "watch", cost: "Free with your adapter", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] } } },
     tpms: { t: "Tire pressure light", start: "a", n: {
       a: { q: "When you start the car, does the light flash for about a minute and then stay on?", y: "fault", n: "b" },
       fault: { q: "Is the ABS or stability light also on?", y: "abs", n: "sys" },

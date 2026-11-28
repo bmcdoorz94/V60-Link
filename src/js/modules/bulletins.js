@@ -173,7 +173,7 @@
     },
     actions: function (api, list) {
       var d = api.mod("tsb") || { build: "", mark: {} };
-      if (!d.build) list.push({ sev: 22, text: "Add your build month from the door-pillar label so the Bulletins tab can tell which Volvo bulletins cover your car.", jump: "tab:bulletins" });
+      if (!d.build) list.push({ sev: 22, text: "Add your build month from the door-pillar label so Bulletins & recalls can tell which Volvo bulletins cover your car.", jump: "tab:bulletins" });
       var have = TSB.filter(function (b) { return d.mark[b.id] === "have"; });
       if (have.length) list.push({ sev: 48, text: have.length + " bulletin symptom" + (have.length === 1 ? "" : "s") + " marked on your car (" + have.map(function (b) { return b.id; }).join(", ") + "). Copy the shop note before your next visit.", jump: "tab:bulletins" });
     },

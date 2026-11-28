@@ -46,7 +46,7 @@
     }
     if (kb.view === "results") {
       var r = search(kb.q), code = /\b([pcbu][0-3][0-9a-f]{3})\b/i.exec(kb.q), html = "";
-      if (code) { var d = api.decodeCode(code[1]); if (d.valid) html += '<article class="ans best"><p class="ans-k">Trouble code</p><h3>' + esc(d.code) + "</h3><p class=\"ans-a\">" + esc(d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".") + "</p>" + (d.known ? '<p class="status">Common causes: ' + esc(d.known.c) + "</p>" : "") + '<button type="button" class="quiet" data-jump="tab:diag">Open Diagnose</button></article>'; }
+      if (code) { var d = api.decodeCode(code[1]); if (d.valid) html += '<article class="ans best"><p class="ans-k">Trouble code</p><h3>' + esc(d.code) + "</h3><p class=\"ans-a\">" + esc(d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".") + "</p>" + (d.known ? '<p class="status">Common causes: ' + esc(d.known.c) + "</p>" : "") + '<button type="button" class="quiet" data-jump="tab:diag">Open the code lookup</button></article>'; }
       if (K) r.facts.slice(0, 3).forEach(function (x) { K.discover("f", x.f.id); });
       if (r.facts.length) html += factCard(api, r.facts[0].f, !code);
       if (r.facts.length > 1) html += '<h3 class="kbh">Related answers</h3><div class="anslist">' + r.facts.slice(1, 5).map(function (x) { return factCard(api, x.f, false); }).join("") + "</div>";

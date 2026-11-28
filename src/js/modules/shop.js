@@ -263,7 +263,7 @@
     var hasPc = !!(window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host());
     h += '<section class="hm-sec"><div class="mn-kick"><span>ASK CLAUDE</span></div><p class="status">' + (hasPc ? "Claude on your PC looks over the whole plan: what to do together, what to do first, what the prices leave out." : "Claude live isn't set up on this device; copy the shop-quote text and ask in Claude instead.") + "</p>" +
       (hasPc ? '<div class="row"><button type="button" data-sp-askplan="1">Ask Claude to check this plan</button></div>' : "") + '<p class="status" id="plAskMsg" role="status"></p></section>';
-    h += '<p class="status">Prices are low and high estimates from the sources on each item, not quotes. Log it done puts the job on your service log, so Maintain stops showing it as due.</p>';
+    h += '<p class="status">Prices are low and high estimates from the sources on each item, not quotes. Log it done puts the job on your service log, so Care stops showing it as due.</p>';
     el.innerHTML = h;
   }
 
