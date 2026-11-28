@@ -286,6 +286,7 @@
     my: { n: "This car", b: "car", p: "thecar", g: "This car", o: 30, d: "Facts decoded from your VIN, the spec sheet, your photos." },
     kb: { n: "Library", b: "car", p: "thecar", g: "Library and how it works", o: 40, d: "Articles, with sources." },
     learn: { n: "How it works", b: "car", p: "thecar", g: "Library and how it works", o: 41, d: "How the turbo engine moves air and oil." },
+    vmanual: { n: "Volvo's owner's manual", b: "car", p: "thecar", g: "Library and how it works", o: 42, d: "Every section of Volvo's manual with its page, and how to open the PDF on a phone." },
     glove: { n: "Glovebox", b: "papers", p: "papers", g: "Glovebox and documents", o: 10, d: "Receipts, papers, coverage and tools." },
     docs: { n: "Documents", b: "papers", p: "papers", g: "Glovebox and documents", o: 11, d: "Any paper about the car, read on this phone and sorted." },
     unlocks: { n: "Adapters and tools", b: "papers", p: "papers", g: "Adapters and tools", o: 20, d: "What this app cannot do by itself, and a way to get it done." },
