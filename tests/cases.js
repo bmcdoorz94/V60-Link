@@ -41,8 +41,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
   ok(/Bad/.test(t) && !/Dec 31|1970/.test(t), 'a malformed case still shows its title, with its bad fields dropped and no made-up date');
   await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(150);
   ok(/Problem case: Clunk over bumps, front left/.test(await p.textContent('#mnHome')), 'a case marked caution is listed on Home');
-  await p.evaluate(() => V60.jump('tab:trouble')); await p.waitForTimeout(150);
-  ok(await p.evaluate(() => !!document.querySelector('#p-trouble [data-jump="tab:cases"]')), 'Fix links to Problem cases');
+  await p.evaluate(() => V60.jump('tab:fix')); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => !!document.querySelector('#mnBr-fix [data-jump="tab:cases"]')), 'Fix links to Problem cases');
 
   /* the report form */
   await p.evaluate(() => V60.jump('tab:cases')); await p.waitForTimeout(150);

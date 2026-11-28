@@ -239,9 +239,48 @@
 
   /* ---------- UI state ---------- */
   var ui = { view: null, item: null, openCh: null, openStep: null, selView: null, arrange: false, from: null };
-  var SOS = [["Red warning light (oil, brakes, temperature)", "kb:a-lights"], ["Check-engine light, steady or flashing", "tree:cel"], ["Temperature high, steam or a sweet smell", "tree:hot"], ["Oil warning or message", "tree:oil"], ["Brakes feel or sound wrong", "tree:brakes"], ["Won't start", "tree:nostart"], ["Tire light, or a flat tire", "tree:tpms"], ["Flat tire: sealing kit and spare", "kb:a-tirekit"], ["Shaking or vibration", "tree:vibe"], ["Start/stop acting strange", "tree:ss"], ["A noise, clunk, pull or leak: ask Claude", "tab:cases"], ["Something else", "tab:trouble"]];
-  function sosRows(skipElse) { return SOS.filter(function (x) { return !(skipElse && x[1] === "tab:trouble"); }).map(function (x) { return '<button type="button" class="mn-ix tr-row" data-jump="' + x[1] + '"><span class="b"><span class="t">' + esc(x[0]) + "</span></span></button>"; }).join(""); }
-  function sosHtml() { return '<details class="mn-sos"><summary><span class="mn-sosi" aria-hidden="true"></span>Something\'s wrong with the car</summary><p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p><ul>' + SOS.map(function (x) { return '<li><button type="button" class="mn-row" data-jump="' + x[1] + '">' + esc(x[0]) + "</button></li>"; }).join("") + "</ul></details>"; }
+  /* Fix > What is happening? (Kyle, 2026-11-28): one list, the same eight things in the same order. Each row goes to the
+     right tool: a troubleshooter (trees.js), Problem cases, the code lookup and log, Bulletins & recalls, Link, Ask about
+     my car. Red warning lights come first: Volvo's manual says stop for those. A row with one way goes straight there;
+     a row with several opens them in place. The old symptom page (trouble) is the last row, so nothing is listed twice. */
+  var FIX_NOW = [
+    { t: "A warning light", d: "Red lights first, then the check-engine, tire and start/stop messages.", r: [
+      ["Red warning light (oil, brakes, temperature)", "kb:a-lights", "Volvo's manual says stop for these."],
+      ["Check-engine light, steady or flashing", "tree:cel", "Whether to keep driving, and what to read."],
+      ["Tire pressure light", "tree:tpms", "Always on, flashing, or after a fill-up."],
+      ["Oil warning or message", "tree:oil", "Low oil message, or adding oil between changes."],
+      ["Start/stop message", "tree:ss", "Why the engine is not stopping at lights."]] },
+    { t: "A noise", d: "Brakes, a belt, a clunk or a rattle.", r: [
+      ["Brakes feel or sound wrong", "tree:brakes", "Soft pedal, grinding, squeal or pulsing."],
+      ["Belt squeal or chirp", "tree:belt", "Pitch, when it happens, what it points to."],
+      ["Clunk, rattle or another noise", "tab:cases", "Describe it or send a photo; Claude keeps a case file."]] },
+    { t: "A smell or steam", d: "Sweet, hot or burning.", r: [
+      ["Temperature high, steam or a sweet smell", "tree:hot", "Stop safely if the temperature warning is red."],
+      ["A burning smell or anything else", "tab:cases", "Describe it or send a photo."]] },
+    { t: "A leak", d: "Spots under the car.", r: [
+      ["Oil spots or low oil", "tree:oil", "Leak, or the engine using oil."],
+      ["Coolant low or steam", "tree:hot", "Do not open the cap hot."],
+      ["Another fluid", "tab:cases", "Describe it or send a photo."]] },
+    { t: "Won't start", d: "Dead, slow, clicking or cranking without firing.", go: "tree:nostart" },
+    { t: "A code", d: "A trouble code from a scanner, or read the car with Link.", r: [
+      ["Look up a code", "tab:diag", "What it means, and your code log."],
+      ["Read the car with Link", "tab:live", "The health check reads codes and monitors."]] },
+    { t: "A recall or bulletin", d: "Volvo's repair bulletins and recalls for this car.", go: "tab:bulletins" },
+    { t: "Something else", d: "Shaking, a flat tire, or describe it.", r: [
+      ["Shaking or vibration", "tree:vibe", "Speed, braking or idle."],
+      ["Flat tire: sealing kit and spare", "kb:a-tirekit", "Volvo's steps with the kit."],
+      ["Describe it or send a photo", "tab:cases", "Noises, pulling, leaks, tire wear."],
+      ["Ask about my car", "tab:diag", "Inside Claude only.", "ask"],
+      ["All the guides, by symptom", "tab:trouble", "Every yes-or-no guide in one list."]] }
+  ];
+  function fixNowHtml() {
+    var ab = $("askBox"), askOn = !!(ab && !ab.hidden);
+    return '<p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p>' + FIX_NOW.map(function (c, i) {
+      if (c.go) return '<button type="button" class="mn-ix tr-row" data-jump="' + esc(c.go) + '"><span class="b"><span class="t">' + esc(c.t) + '</span><span class="d">' + esc(c.d) + '</span></span><span class="st" aria-hidden="true">→</span></button>';
+      return '<details class="tr-area tr-now" data-now="' + i + '"' + (i === 0 ? " open" : "") + '><summary class="mn-ix tr-row"><span class="b"><span class="t">' + esc(c.t) + '</span><span class="d">' + esc(c.d) + '</span></span><span class="st">' + c.r.length + '</span></summary><div class="tr-rows">' +
+        c.r.filter(function (x) { return x[3] !== "ask" || askOn; }).map(function (x) { return '<button type="button" class="mn-ix tr-row sub" data-jump="' + esc(x[1]) + '"><span class="b"><span class="t">' + esc(x[0]) + '</span><span class="d">' + esc(x[2]) + "</span></span></button>"; }).join("") + "</div></details>";
+    }).join("");
+  }
 
   /* ---------- home: the car, the one next step, and how far along the path you are ---------- */
   function nextCard(api) {
@@ -322,7 +361,6 @@
       h += '<section class="mn-list tr-index" data-branch="' + br + '"><div class="mn-kick"><button type="button" class="mn-link tr-up" data-jump="tab:' + root + '">' + esc(BRANCH[br].n.toUpperCase()) + "</button></div>" +
         rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</section>";
     });
-    h += sosHtml();
     $("mnIndex").innerHTML = h;
   }
   /* the first chapter of a view the path reaches */
@@ -416,24 +454,24 @@
   /* which folds are open, per branch, kept for the session so a redraw does not close what you opened; "fold:<id>" opens one */
   var foldMem = {}, foldWant = null;
   function dueCount(api) { try { return window.V60_HOME ? window.V60_HOME.schedule(api).filter(function (r) { return r.rank < 3; }).length : 0; } catch (e) { return 0; } }
+  var FIX_LISTED = { "Describe it or send a photo": 1, "Recalls and bulletins": 1 };
   function renderBranch(api, br) {
     var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
     var h = '<div class="mn-top"><h2 class="mn-h1">' + esc(B.t) + '</h2><p class="tr-lede">' + esc(BR_LEDE[br]) + "</p></div>";
     if (br === "car") h += '<div id="hmBrDraw" class="hm-slot" data-slot="drawing"></div>';
     var first = true, mem = foldMem[br] || (foldMem[br] = {}), want = foldWant; foldWant = null;
     h += folds(br).map(function (f) {
-      var rows = f.rows.filter(shown), isNow = br === "fix" && f.g === "What is happening?"; if (!rows.length && !isNow) return "";
+      var rows = f.rows.filter(shown), isNow = br === "fix" && f.g === "What is happening?"; if (isNow) rows = []; if (br === "fix" && FIX_LISTED[f.g]) return ""; if (!rows.length && !isNow) return "";
       var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "", ex = extraFor(api, br, f.g), after = ex.after || {}, st = ex.st || {}, fid = FOLD_ID[f.g] || "";
       /* a fold that would hold one page, with nothing to show in place, is a plain link to that page under its own name */
       if (rows.length === 1 && !isNow && !lead.view && !ex.top && !after[rows[0]]) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + (fid ? ' data-fold="' + fid + '"' : "") + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
       if (br === "care" && f.g === "Due now and soon") { var dn = dueCount(api); if (dn) pill = '<span class="pill watch">' + dn + " due</span>"; }
       var open = want ? fid === want : mem[f.g] != null ? mem[f.g] : first || (br === "car" && f.g === "Areas and parts"); first = false;
       if (want) mem[f.g] = open;
-      var body = isNow ? '<p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p>' + sosRows(true) : "";
+      var body = isNow ? fixNowHtml() : "";
       if (ex.top) body += '<div class="tr-inline">' + ex.top + "</div>";
       body += rows.map(function (k) {
         var n = TREE[k], sub = n.p !== root;
-        if (isNow && k === "trouble") return rowHtml(k, sub).replace(">What is happening?<", ">All the guides, by symptom<");
         if (!n.view) return rowHtml(k, sub, null, st[k], (ex.lb || {})[k]) + (after[k] || "");
         var v = VIEWS.filter(function (q) { return q.id === n.view; })[0];
         return '<details class="tr-area" data-area="' + esc(v.id) + '"><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
