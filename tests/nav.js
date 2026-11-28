@@ -159,7 +159,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   for (const t of tabs) {
     if (RETIRED.includes(t)) continue;
     await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
-    const outs = await p.evaluate(() => { const v = [...document.querySelectorAll('main > .panel')].filter(x => !x.hidden)[0]; return [...v.querySelectorAll('[data-jump^="tab:"],[data-tab]')].map(e => e.getAttribute('data-jump') ? e.getAttribute('data-jump').slice(4) : e.getAttribute('data-tab')); });
+    const outs = await p.evaluate(() => { const v = [...document.querySelectorAll('main > .panel')].filter(x => !x.hidden)[0]; return [...v.querySelectorAll('[data-jump^="tab:"],[data-jump^="ans:"],[data-tab]')].map(e => { const j = e.getAttribute('data-jump'); return j ? (j.indexOf('ans:') === 0 ? 'answers' : j.slice(4)) : e.getAttribute('data-tab'); }); });
     outs.forEach(o => { if (o !== t) (into[o] = into[o] || new Set()).add(t); });
   }
   const navTabs = await p.evaluate(() => [...document.querySelectorAll('#rail [data-tab]')].map(e => e.getAttribute('data-tab')));
