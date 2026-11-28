@@ -237,6 +237,26 @@
     return '<div class="mn-fig' + (photo ? " photo" : "") + '" data-fig="' + esc(v.id) + '" style="aspect-ratio:' + W + "/" + H + '">' + inner + hs + "</div>";
   }
 
+  /* The car drawing as the map (Kyle, 2026-11-28, Q4): the side view with its five areas tappable. On Home a tap opens The car
+     at that area; on The car it opens the area's parts in place. AREA_AT places each area's point on the 358-wide drawing.
+     The drawing carries no text, so nothing in it can fall under 11 px. */
+  var AREA_AT = { bay: [70, 74], wheel: [84, 156], cabin: [181, 76], under: [180, 174], body: [334, 116] };
+  function areaDraw(api, sel, kick) {
+    var vi = VIEWS.map(function (v) { return { id: v.id, num: String(v.num), label: v.n, v: v }; });
+    return '<div class="mn-figwrap mn-drawwrap">' + (kick ? '<div class="mn-kick"><span>' + esc(kick) + "</span></div>" : "") +
+      figure(api, { id: "home", n: "The car", fig: "side" }, vi, sel, function (it) { return AREA_AT[it.id]; }) +
+      '<div class="mn-areas" role="group" aria-label="Areas of the car">' + VIEWS.map(function (v) { return '<button type="button" class="mn-chip" data-areago="' + esc(v.id) + '" aria-pressed="' + (sel === v.id) + '"><span class="n">' + v.num + "</span> " + esc(v.n) + "</button>"; }).join("") + "</div></div>";
+  }
+  /* the small "you are here" car in the top line of an area or part page, the current area marked */
+  function hereDraw(viewId, up) {
+    var v = VIEWS.filter(function (q) { return q.id === viewId; })[0], at = AREA_AT[viewId]; if (!v || !at) return "";
+    return '<button type="button" class="cr-here" data-up="' + esc(up) + '" aria-label="You are here: ' + esc(v.n) + '"><svg viewBox="0 0 358 196" aria-hidden="true" focusable="false">' + SIDE + '<circle cx="' + at[0] + '" cy="' + at[1] + '" r="30" class="fg-here"/></svg></button>';
+  }
+  var areaOpenId = null, areaScroll = null;
+  function markArea(root, id) {
+    Array.prototype.forEach.call(root.querySelectorAll(".mn-hs[data-hs], .mn-areas [data-areago]"), function (b) { var on = (b.getAttribute("data-hs") || b.getAttribute("data-areago")) === id; b.classList.toggle("sel", on && b.classList.contains("mn-hs")); b.setAttribute("aria-pressed", on); });
+  }
+
   /* ---------- UI state ---------- */
   /* openShop: the Plan & shop item open on the part page; scrollShop: scroll to it once drawn; door: the branch you came
      through to the part page (care, fix, car, home); land: that door, waiting for the page to be drawn */
@@ -313,6 +333,14 @@
   function renderHome(api) {
     sweep(api);
     $("mnHome").innerHTML = (window.V60_HOME ? window.V60_HOME.html(api) : "").replace("<!--hm-link-->", linkNow());
+    var ds = $("hmDraw"); if (ds) ds.innerHTML = areaDraw(api, null, "THE CAR · TAP AN AREA");
+  }
+  /* a tap on the drawing or an area chip: Home opens The car at that area; on The car the area opens or closes in place */
+  function pickArea(api, id) {
+    var onCar = !!(here && here.tab === "thecar");
+    areaOpenId = onCar && areaOpenId === id ? null : id; areaScroll = areaOpenId;
+    (foldMem.car || (foldMem.car = {}))["Areas and parts"] = true;
+    if (onCar) renderBranch(api, "car"); else api.go("thecar");
   }
   /* Know your car: the side view and its five views, all open */
   function renderKnow(api) {
@@ -462,10 +490,10 @@
   function renderBranch(api, br) {
     var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
     var h = '<div class="mn-top"><h2 class="mn-h1">' + esc(B.t) + '</h2><p class="tr-lede">' + esc(BR_LEDE[br]) + "</p></div>";
-    if (br === "car") h += '<div id="hmBrDraw" class="hm-slot" data-slot="drawing"></div>';
+    if (br === "car") h += '<div id="hmBrDraw" class="hm-slot" data-slot="drawing">' + areaDraw(api, areaOpenId) + '<button type="button" class="mn-link" data-jump="tab:know">Know your car: every view as a list</button></div>';
     var first = true, mem = foldMem[br] || (foldMem[br] = {}), want = foldWant; foldWant = null;
     h += folds(br).map(function (f) {
-      var rows = f.rows.filter(shown), isNow = br === "fix" && f.g === "What is happening?"; if (isNow) rows = []; if (br === "fix" && FIX_LISTED[f.g]) return ""; if (!rows.length && !isNow) return "";
+      var rows = f.rows.filter(shown).filter(function (k) { return !(br === "car" && k === "know"); }), isNow = br === "fix" && f.g === "What is happening?"; if (isNow) rows = []; if (br === "fix" && FIX_LISTED[f.g]) return ""; if (!rows.length && !isNow) return "";
       var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "", ex = extraFor(api, br, f.g), after = ex.after || {}, st = ex.st || {}, fid = FOLD_ID[f.g] || "";
       /* a fold that would hold one page, with nothing to show in place, is a plain link to that page under its own name */
       if (rows.length === 1 && !isNow && !lead.view && !ex.top && !after[rows[0]]) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + (fid ? ' data-fold="' + fid + '"' : "") + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
@@ -478,13 +506,14 @@
         var n = TREE[k], sub = n.p !== root;
         if (!n.view) return rowHtml(k, sub, null, st[k], (ex.lb || {})[k]) + (after[k] || "");
         var v = VIEWS.filter(function (q) { return q.id === n.view; })[0];
-        return '<details class="tr-area" data-area="' + esc(v.id) + '"><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
+        return '<details class="tr-area" data-area="' + esc(v.id) + '"' + (areaOpenId === v.id ? " open" : "") + '><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
           v.items.map(function (it) { return '<button type="button" class="mn-ix tr-row sub" data-item="' + esc(it.id) + '"><span class="n">' + esc(it.num) + '</span><span class="b"><span class="t">' + esc(it.n) + "</span></span></button>"; }).join("") +
           '<button type="button" class="mn-ix tr-row sub" data-view="' + esc(v.id) + '"><span class="b"><span class="t">' + esc(v.n) + ": the drawing</span></span></button></div></details>";
       }).join("");
       return '<details class="mn-fold tr-fold"' + (fid ? ' data-fold="' + fid + '"' : "") + ' data-g="' + esc(f.g) + '"' + (open ? " open" : "") + '><summary><span class="tr-sum"><span class="tr-t">' + esc(f.g) + '</span><span class="tr-d">' + esc(desc) + "</span></span>" + pill + '<span class="tr-pm" aria-hidden="true"></span></summary><div class="tr-rows">' + body + "</div></details>";
     }).join("");
     el.innerHTML = h;
+    if (areaScroll) { var ae = el.querySelector('details.tr-area[data-area="' + areaScroll + '"]'); areaScroll = null; if (ae && ae.scrollIntoView) try { ae.scrollIntoView({ block: "start" }); } catch (e) {} }
     if (want) { var fe = el.querySelector('[data-fold="' + want + '"]'); if (fe && fe.scrollIntoView) try { fe.scrollIntoView({ block: "start" }); } catch (e) {} }
   }
   /* fold:<id> opens that fold on its branch page (due, shop, reco, fuel on Care) */
@@ -721,7 +750,13 @@
     var pk = parentKey(key);
     el.hidden = false;
     el.innerHTML = (ui.from ? '<button type="button" class="cr-back" data-back="1" aria-label="Back to ' + esc(ui.from.label) + '" title="Back to ' + esc(ui.from.label) + '"><span aria-hidden="true">←</span></button>' : "") +
-      (pk ? '<button type="button" class="cr-up" data-up="' + esc(pk) + '" aria-label="Up to ' + esc(nodeName(pk)) + '"><span aria-hidden="true">↑ </span>' + esc(upLabel(key)) + "</button>" : "");
+      (pk ? '<button type="button" class="cr-up" data-up="' + esc(pk) + '" aria-label="Up to ' + esc(nodeName(pk)) + '"><span aria-hidden="true">↑ </span>' + esc(upLabel(key)) + "</button>" : "") + hereHtml(tab);
+  }
+  /* the "you are here" car: on an area page and on a part page (not the preface) */
+  function hereHtml(tab) {
+    if (tab === "view") return hereDraw(ui.view, "thecar");
+    if (tab === "item") { var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it ? hereDraw(it.view, "view:" + it.view) : ""; }
+    return "";
   }
   function goLoc(api, loc) {
     if (!loc) { api.go("car"); return; }
@@ -786,6 +821,12 @@
       root.addEventListener("toggle", function (e) {
         var dt = e.target;
         if (dt.matches && dt.matches("details.tr-fold") && dt.parentNode === root) { var bk = id.slice(5) === "thecar" ? "car" : id.slice(5); (foldMem[bk] || (foldMem[bk] = {}))[dt.getAttribute("data-g")] = dt.open; return; }
+        if (dt.matches && dt.matches("details.tr-area[data-area]")) {
+          var aid = dt.getAttribute("data-area");
+          if (dt.open) { areaOpenId = aid; Array.prototype.forEach.call(root.querySelectorAll("details.tr-area[data-area]"), function (o) { if (o !== dt && o.open) o.open = false; }); markArea(root, aid); }
+          else if (areaOpenId === aid) { areaOpenId = null; markArea(root, null); }
+          return;
+        }
         if (dt.matches && dt.matches("details.sp-px")) {
           var sid = dt.getAttribute("data-spx");
           if (dt.open) { if (ui.openShop === sid) return; ui.openShop = sid; redrawShop(api); }
@@ -800,10 +841,11 @@
       root.addEventListener("click", function (e) {
         var t = e.target, b;
         if (id === "mnItem" && t.closest && t.closest(".mn-train")) { setTimeout(function () { refreshTicks(api); }, 0); return; }
+        if ((b = t.closest("[data-areago]"))) { pickArea(api, b.getAttribute("data-areago")); return; }
         if ((b = t.closest("[data-hs]"))) {
           if (ui.arrange) return;
           var fig = b.closest(".mn-fig").getAttribute("data-fig"), hs = b.getAttribute("data-hs");
-          if (fig === "home") { var hv = VIEWS.filter(function (q) { return q.id === hs; })[0]; if (hv) open(api, "view", hs); } else { ui.item = hs; var vv = VIEWS.filter(function (q) { return q.id === fig; })[0]; if (vv) D(api).sel[vv.id] = hs; renderView(api); }
+          if (fig === "home") { var hv = VIEWS.filter(function (q) { return q.id === hs; })[0]; if (hv) pickArea(api, hs); } else { ui.item = hs; var vv = VIEWS.filter(function (q) { return q.id === fig; })[0]; if (vv) D(api).sel[vv.id] = hs; renderView(api); }
           return;
         }
         if ((b = t.closest("[data-view]"))) { if (b.getAttribute("aria-disabled") === "true") { ui.selView = b.getAttribute("data-view"); if (id === "mnHome") { renderHome(api); var s = root.querySelector(".mn-sheet"); if (s) s.scrollIntoView({ block: "nearest" }); } return; } open(api, "view", b.getAttribute("data-view")); return; }

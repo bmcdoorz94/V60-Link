@@ -282,3 +282,17 @@
 .tk-task.locked .mn-mono { font-size: 11px; flex: none; }
 .mn-locked { border: 1px dashed var(--none); padding: 10px 12px; font-size: 13px; color: var(--muted); }
 .mn-stamp { display: inline-block; transform: rotate(-6deg); border: 2px solid var(--done); color: var(--done); font-family: var(--font-display); font-weight: 700; font-size: 11px; letter-spacing: .12em; padding: 2px 6px; }
+
+/* The car drawing as the map (2026-11-28): the side view leads Home and The car; a small copy in the top line of an
+   area or part page marks where you are. */
+.mn-drawwrap { border: 0; padding: 4px 0 0; }
+.mn-areas { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.mn-areas .mn-chip[aria-pressed="true"] { border-color: var(--b, var(--ink)); color: var(--b, var(--ink)); }
+.mn-areas .mn-chip .n { font-family: var(--font-data); }
+.tr-area { scroll-margin-top: 56px; }
+.crumb .cr-here { flex: none; width: 60px; height: 34px; min-height: 0; padding: 0; margin-left: auto; background: transparent; border: 0; border-radius: 0; display: inline-flex; align-items: center; }
+.cr-here svg { display: block; width: 100%; height: auto; }
+.cr-here .fg-body, .cr-here .fg-arch { stroke-width: 10; }
+.cr-here .fg-thin, .cr-here .fg-dash, .cr-here .fg-glass, .cr-here .fg-part { stroke-width: 7; }
+.cr-here .fg-ground { stroke-width: 6; }
+.fg-here { fill: var(--b, var(--ink)); stroke: var(--bg); stroke-width: 8; }

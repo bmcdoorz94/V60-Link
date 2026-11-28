@@ -78,7 +78,7 @@
   }
   function homeHtml(api) {
     var now = nowList(api).sort(function (a, b) { return b.sev - a.sev; }), all = dueList(api), h = '<div class="hm">';
-    h += '<!--hm-link--><div id="hmDraw" class="hm-slot" data-slot="drawing"></div><div id="hmSearch" class="hm-slot" data-slot="search"></div>';
+    h += '<!--hm-link--><div id="hmSearch" class="hm-slot" data-slot="search"></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>ON THE CAR NOW</span></div>';
     if (now.length) {
       h += now.slice(0, NOW_SHOWN).map(nowRow).join("");
@@ -89,6 +89,7 @@
     if (window.V60_RECO) h += window.V60_RECO.homeHtml(api);
     h += '<section class="hm-sec" id="hmDue"><div class="mn-kick"><span>COMING DUE</span><span>VOLVO 2016 SCHEDULE</span></div>' + dueHtml(api, DUE_SHOWN);
     h += '<button type="button" class="mn-link hm-more" data-jump="fold:due">' + (all.length > DUE_SHOWN ? "See all " + all.length + " in Care" : "Schedule and service log in Care") + "</button></section>";
+    h += '<div id="hmDraw" class="hm-slot" data-slot="drawing"></div>';
     h += '<button type="button" class="hm-sos" data-jump="tab:fix"><span class="mn-sosi" aria-hidden="true"></span><span class="hm-b"><span class="hm-t">Something\'s wrong with the car</span><span class="hm-s">Warning lights, noises, codes. Red lights first: Volvo\'s manual says stop for those.</span></span></button>';
     h += cardsHtml();
     h += '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button></div>' +
