@@ -161,7 +161,7 @@
 
   /* ---------- gate: which old pages exist yet ---------- */
   /* Glovebox and Link are workbenches, not lessons, so they are always open; the path decides the lessons */
-  var ROOTS = { car: 1, know: 1, view: 1, item: 1, index: 1, story: 1, today: 1, academy: 1, glove: 1, live: 1, path: 1, maint: 1, trouble: 1, settings: 1 };
+  var ROOTS = { car: 1, know: 1, view: 1, item: 1, index: 1, story: 1, today: 1, academy: 1, glove: 1, live: 1, path: 1, maint: 1, trouble: 1, settings: 1, care: 1, fix: 1, thecar: 1, papers: 1 };
   var GO_TAB = { mission: "academy", kb: "kb", diy: "diy", tree: "trouble", tsb: "bulletins", bay: "engine", part: "bay", tab: null };
   function neededTabs(api) {
     var x = compute(api), set = {};
@@ -261,30 +261,36 @@
     else if (pend.length) h += '<button type="button" class="mn-row" data-jump="story:' + esc(pend[0]) + '"><span class="mn-pill new">Scene</span><span>' + pend.length + (pend.length === 1 ? " scene is" : " scenes are") + " waiting. Watch</span></button>";
     return h + "</article>";
   }
+  /* Link lives under Fix; while the adapter is connected (not the simulated car) Home has a shortcut to it (Kyle, Q2) */
+  function linkNow() {
+    var L = window.__link, k = null; try { k = L && L.sim ? L.sim() : null; } catch (e) {}
+    if (!k || k.connecting || k.name === "Simulated V60") return "";
+    return '<button type="button" class="hm-row mn-linknow" data-jump="tab:live"><span class="hm-b"><span class="hm-t">Link</span><span class="hm-s">The adapter is connected.</span></span><span class="pill ok">Open</span></button>';
+  }
   /* Home (2026-11-26, Kyle chose the status board): what is wrong and what is due, then every section. home.js draws it. */
   function renderHome(api) {
     sweep(api);
-    $("mnHome").innerHTML = (window.V60_HOME ? window.V60_HOME.html(api) : "") + sosHtml();
+    $("mnHome").innerHTML = linkNow() + (window.V60_HOME ? window.V60_HOME.html(api) : "") + sosHtml();
   }
   /* Know your car: the side view and its five views, all open */
   function renderKnow(api) {
     sweep(api);
     var vi = VIEWS.map(function (v) { return { id: v.id, num: String(v.num), label: v.n, v: v }; });
     var at = function (it) { return { bay: [70, 74], wheel: [84, 156], cabin: [181, 76], under: [180, 174], body: [334, 116] }[it.id]; };
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>KNOW YOUR CAR</span></div><h2 class="mn-h1">Know your car</h2>' +
+    var h = '<div class="mn-top"><h2 class="mn-h1">Know your car</h2>' +
       "<p>Tap a number to look into that part of the car. Each part has its own pages: what it is, how to check it, service, diagnosis and upgrades.</p></div>" +
       '<button type="button" class="hm-row mn-thiscar" data-jump="tab:my"><span class="hm-b"><span class="hm-t">This car</span><span class="hm-s">Facts decoded from your VIN, the spec sheet, your photos</span></span></button>';
     h += '<div class="mn-figwrap"><div class="mn-kick"><span>FIG. 0 · SIDE VIEW · SCHEMATIC</span></div>' + figure(api, { id: "home", n: "The car", fig: "side" }, vi, null, at) + "</div>";
     h += '<section class="mn-list"><div class="mn-kick"><span>THE FIVE VIEWS</span></div><button type="button" class="mn-ix open" data-ch="0"><span class="n">0</span><span>' + esc(PREFACE.n) + '</span><span class="st"></span></button>' +
       VIEWS.map(function (v) { return '<button type="button" class="mn-ix open" data-view="' + v.id + '"><span class="n">' + v.num + "</span><span>" + esc(v.n) + '</span><span class="st">' + v.items.length + " parts</span></button>"; }).join("") + "</section>";
-    h += alsoHtml(["my", "shop", "kb", "learn"]);
+    h += moreHtml("know");
     $("mnKnow").innerHTML = h;
   }
   /* ---------- the whole path: done units folded, the current unit open, later units by name only ---------- */
   function renderPath(api) {
     sweep(api);
     var x = compute(api), cur = x.cur;
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>THE PATH</span></div><h2 class="mn-h1">One step at a time</h2>' +
+    var h = '<div class="mn-top"><div class="mn-kick"><span>THE PATH</span></div><h2 class="mn-h1">One step at a time</h2>' +
       "<p>Safety first, then what the car is telling you and its history, then looking and checking one system at a time, each ending with its G1 study and quiz. Then servicing, diagnosing, upgrades, and the test. Each step opens when the one before it is done.</p>" +
       '<div class="mn-pbar"><i style="width:' + Math.round(x.nDone / STAGES.length * 100) + '%"></i></div><p class="status mn-mono">' + x.nDone + " OF " + STAGES.length + " STEPS DONE</p></div>";
     UNITS.forEach(function (u) {
@@ -305,39 +311,118 @@
     var x = compute(api), s = x.cur; if (!s) { api.go("path"); return; }
     if (s.kind === "ch") open(api, "ch", s.ch); else api.jump(stageGo(s));
   }
-  /* ---------- the index: every other page, grouped by what you want to do ---------- */
+  /* ---------- the index: every page, drawn from the tree, branch by branch ---------- */
   function renderIndex(api) {
     sweep(api);
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>INDEX</span></div><h2 class="mn-h1">Index</h2><p>All the pages, grouped by what you want to do.</p></div>';
-    h += '<section class="mn-list"><div class="mn-kick"><span>THE CAR</span></div>' +
-      VIEWS.map(function (v) { return '<button type="button" class="mn-ix" data-view="' + v.id + '"><span class="n">' + v.num + "</span><span>" + esc(v.n) + '</span><span class="st">' + v.items.length + " parts</span></button>"; }).join("") + "</section>";
-    h += backMatter(api) + sosHtml();
+    var h = '<div class="mn-top"><h2 class="mn-h1">Index</h2><p>All the pages, by branch.</p></div>';
+    ["care", "fix", "car", "papers"].forEach(function (br) {
+      var root = BRANCH[br].tab, rows = [];
+      folds(br).forEach(function (f) { f.rows.forEach(function (k) { if (k !== "item:0" && shown(k)) rows.push(k); }); });
+      h += '<section class="mn-list tr-index" data-branch="' + br + '"><div class="mn-kick"><button type="button" class="mn-link tr-up" data-jump="tab:' + root + '">' + esc(BRANCH[br].n.toUpperCase()) + "</button></div>" +
+        rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</section>";
+    });
+    h += sosHtml();
     $("mnIndex").innerHTML = h;
   }
   /* the first chapter of a view the path reaches */
   function firstCh(v) { var best = null; v.items.forEach(function (it) { it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!best || s.n < STAGE_OF_CH[best.id].n)) best = c; }); }); return best; }
-  var BACK = [["kb", "Library"], ["cards", "Flashcards"], ["track", "G1 study and quizzes (optional)"], ["academy", "Lessons"], ["health", "Home"], ["records", "Maintenance"], ["fuel", "Fuel & costs"], ["lab", "Data lab"], ["sim", "Simulator"], ["diy", "All DIY jobs"], ["trouble", "Troubleshoot"], ["cases", "Problem cases"], ["bulletins", "Bulletins"], ["upgrades", "Upgrades"], ["reco", "Recommended"], ["my", "My V60 & photos"], ["bay", "Whole-car parts list"], ["engine", "Engine bay map"], ["achieve", "Achievements"], ["today", "Today's notes"], ["index", "Index"], ["path", "The path"], ["story", "Cases"]];
-  /* every other page, grouped by what you want to do; only pages the story has opened are listed */
-  var INDEX = [["Your car", ["know", "my", "bulletins"]], ["Maintain", ["maint", "shop", "plan", "vsched", "reco", "fuel", "diy", "upgrades", "glove", "docs"]], ["Fix & diagnose", ["trouble", "cases", "live"]], ["Learn", ["kb", "learn"]], ["Tools (optional)", ["lab", "track"]], ["Settings", ["settings"]]];
-  /* "see also" on each view and on the other three roots */
-  var ALSO = { bay: ["shop", "diy", "maint"], wheel: ["shop", "diy", "bulletins"], cabin: ["live", "trouble", "my"], under: ["trouble", "shop"], body: ["shop", "upgrades", "bulletins"],
-    glove: ["maint", "fuel", "docs", "bulletins"], live: ["trouble", "cases", "lab"], trouble: ["cases", "bulletins", "shop", "live"], story: ["track", "academy", "kb", "cards", "achieve"] };
+  /* ---------- the tree (Kyle, 2026-11-28): every page has one name, one branch and one parent ----------
+     Home, then four branches (Care, Fix, The car, Papers), then their pages: three levels. b: branch (home, care, fix,
+     car, papers); p: the parent page; g: the fold on the branch page the page sits in; o: order; d: one plain line for
+     the branch page and the Index. The five areas of the car are "view:<id>" (parent: The car) and a part page's parent
+     is always its area ("view:<area>"). A row with jump opens a section inside another page instead of a page of its
+     own. Pages not listed are retired: kept in the code with their data, reached only by window.V60_ALIAS (tidy.js). */
+  var BRANCH = { home: { tab: "car", n: "Home" }, care: { tab: "care", n: "Care", t: "Look after it" }, fix: { tab: "fix", n: "Fix", t: "Something's wrong" }, car: { tab: "thecar", n: "The car", t: "The car" }, papers: { tab: "papers", n: "Papers", t: "Papers" } };
+  var TREE = {
+    car: { n: "Home", b: "home", p: null, o: 0 },
+    care: { n: "Care", b: "care", p: "car", o: 1, d: "Look after it: what is due, the service log, plan and shop." },
+    fix: { n: "Fix", b: "fix", p: "car", o: 2, d: "Something's wrong: a noise, a light, a code, a recall." },
+    thecar: { n: "The car", b: "car", p: "car", o: 3, d: "Every area and part, and what each one does." },
+    papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
+    index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
+    maint: { n: "Maintenance", b: "care", p: "care", g: "Due and the service log", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
+    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "maint", g: "Due and the service log", o: 11, d: "The printed rows for this engine, with page numbers." },
+    shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
+    plan: { n: "Your plan", b: "care", p: "shop", g: "Plan & shop", o: 21, d: "The jobs you picked, DIY or shop, and the text for a shop quote." },
+    diy: { n: "How-to jobs", b: "care", p: "care", g: "Plan & shop", o: 22, d: "Step-by-step jobs, each with its source." },
+    upgrades: { n: "Upgrades", b: "care", p: "shop", g: "Plan & shop", o: 23, d: "Ranked for this car. Prices only where a source listed one." },
+    reco: { n: "Claude's suggestions", b: "care", p: "care", g: "Claude's suggestions", o: 30, d: "Claude's own list, each marked likely or unconfirmed. Not Volvo's schedule." },
+    fuel: { n: "Fuel & costs", b: "care", p: "care", g: "Fuel, costs and drives", o: 40, d: "Fill-ups, real mileage and what the car costs to own." },
+    trouble: { n: "What is happening?", b: "fix", p: "fix", g: "What is happening?", o: 10, d: "Pick what the car is doing. Yes-or-no guides narrow it down." },
+    codes: { n: "Look up a code", b: "fix", p: "fix", g: "What is happening?", o: 11, jump: "tab:diag", d: "What a trouble code means, and your code log." },
+    cases: { n: "Problem cases", b: "fix", p: "fix", g: "Describe it or send a photo", o: 20, d: "Noises, vibration, pulling, brakes, leaks: describe it or send a photo." },
+    bulletins: { n: "Bulletins & recalls", b: "fix", p: "fix", g: "Recalls and bulletins", o: 30, d: "Volvo's repair bulletins and recalls for this car." },
+    live: { n: "Link", b: "fix", p: "fix", g: "Read the car", o: 40, d: "Read the car through the Bluetooth OBD adapter." },
+    lab: { n: "Data lab", b: "fix", p: "live", g: "Read the car", o: 41, d: "Load a log from a scanner app and chart every channel." },
+    know: { n: "Know your car", b: "car", p: "thecar", g: "Areas and parts", o: 10, d: "The side view with its five areas." },
+    "item:0": { n: PREFACE.n, b: "car", p: "thecar", g: "Areas and parts", o: 11, d: "" },
+    my: { n: "This car", b: "car", p: "thecar", g: "This car", o: 30, d: "Facts decoded from your VIN, the spec sheet, your photos." },
+    kb: { n: "Library", b: "car", p: "thecar", g: "Library", o: 40, d: "Articles, with sources." },
+    learn: { n: "How it works", b: "car", p: "thecar", g: "Library", o: 41, d: "How the turbo engine moves air and oil." },
+    glove: { n: "Glovebox", b: "papers", p: "papers", g: "Glovebox", o: 10, d: "Receipts, papers, coverage and tools." },
+    docs: { n: "Documents", b: "papers", p: "papers", g: "Glovebox", o: 11, d: "Any paper about the car, read on this phone and sorted." },
+    unlocks: { n: "Adapters and tools", b: "papers", p: "papers", g: "Adapters and tools", o: 20, d: "What this app cannot do by itself, and a way to get it done." },
+    settings: { n: "Settings", b: "papers", p: "papers", g: "Settings and backup", o: 30, d: "Sync, backup and how much detail the app shows." },
+    track: { n: "G1 study (optional)", b: "papers", p: "papers", g: "G1 study (optional)", o: 40, d: "ASE's G1 tasks and practice quizzes, if you want them." }
+  };
+  VIEWS.forEach(function (v) { TREE["view:" + v.id] = { n: v.n, b: "car", p: "thecar", g: "Areas and parts", o: 12 + (+v.num), d: "", parts: v.items.length, view: v.id }; });
+  /* the key for a place: a tab, an area ("view:<id>") or a part ("item:<id>", whose parent is its area) */
+  function keyOf(loc) { return !loc ? null : loc.tab === "view" ? "view:" + loc.id : loc.tab === "item" ? "item:" + loc.id : loc.tab; }
+  function node(key) {
+    if (TREE[key]) return TREE[key];
+    var m = /^item:(.+)$/.exec(key || ""), it = m && ITEMS.filter(function (q) { return q.id === m[1]; })[0];
+    return it ? { n: it.n, b: "car", p: "view:" + it.view, o: 0 } : null;
+  }
+  function locOf(key) { var m = /^(view|item):(.+)$/.exec(key); return m ? { tab: m[1], id: m[2] } : { tab: key }; }
+  function nodeName(key) { var n = node(key); return n ? n.n : key; }
+  /* the pages under a parent, in order */
+  function kids(key) { return Object.keys(TREE).filter(function (k) { return TREE[k].p === key; }).sort(function (a, b) { return TREE[a].o - TREE[b].o; }); }
+  /* every row on a branch page, grouped by fold: the branch's own children, each followed by its children */
+  function folds(br) {
+    var root = BRANCH[br].tab, out = [], by = {};
+    kids(root).forEach(function (k) {
+      var g = TREE[k].g || TREE[k].n; if (!by[g]) { by[g] = { g: g, rows: [] }; out.push(by[g]); }
+      by[g].rows.push(k); kids(k).forEach(function (c) { by[g].rows.push(c); });
+    });
+    return out;
+  }
   function seen(tab) { return !!($("p-" + tab) && (!window.V60_GATE || window.V60_GATE.visible(tab))); }
-  function pageName(tab) { var b = BACK.filter(function (x) { return x[0] === tab; })[0]; return NAMES[tab] || (b && b[1]) || tab; }
-  function alsoHtml(tabs, kick) {
-    var vis = (tabs || []).filter(seen);
-    return vis.length ? '<nav class="mn-also" aria-label="' + esc(kick || "See also") + '"><div class="mn-kick"><span>' + esc((kick || "See also").toUpperCase()) + '</span></div><div class="mn-chips">' + vis.map(function (t) { return '<button type="button" class="mn-chip" data-jump="tab:' + t + '">' + esc(pageName(t)) + "</button>"; }).join("") + "</div></nav>" : "";
+  function pageName(tab) { return nodeName(tab); }
+  function rowAttr(k) { var n = TREE[k]; return n && n.jump ? 'data-jump="' + esc(n.jump) + '"' : n && n.view ? 'data-view="' + esc(n.view) + '"' : /^item:/.test(k) ? 'data-ch="' + esc(k.slice(5)) + '"' : 'data-jump="tab:' + esc(k) + '"'; }
+  function shown(k) { var n = TREE[k]; return !!n && !!(n.jump || n.view || /^item:/.test(k) || seen(k)); }
+  function rowHtml(k, sub, num) { var n = TREE[k]; return '<button type="button" class="mn-ix tr-row' + (sub ? " sub" : "") + '" ' + rowAttr(k) + ">" + (num != null ? '<span class="n">' + esc(num) + "</span>" : "") + '<span class="b"><span class="t">' + esc(n.n) + "</span>" + (n.d ? '<span class="d">' + esc(n.d) + "</span>" : "") + '</span><span class="st">' + (n.view ? n.parts + " parts" : "") + "</span></button>"; }
+  /* a branch page (a plain list for now; the branch pages get their own design next): its folds, each listing its pages.
+     On The car each area is a fold of its own that opens its parts in place. */
+  function renderBranch(api, br) {
+    var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
+    var h = '<div class="mn-top"><h2 class="mn-h1">' + esc(B.t) + "</h2></div>";
+    h += folds(br).map(function (f) {
+      var rows = f.rows.filter(shown); if (!rows.length) return "";
+      return '<details class="mn-fold tr-fold"' + (br === "car" && f.g === "Areas and parts" ? " open" : "") + '><summary><span class="mn-kick"><span>' + esc(f.g.toUpperCase()) + '</span></span></summary><div class="tr-rows">' +
+        rows.map(function (k) {
+          var n = TREE[k], sub = n.p !== root;
+          if (!n.view) return rowHtml(k, sub);
+          var v = VIEWS.filter(function (q) { return q.id === n.view; })[0];
+          return '<details class="tr-area" data-area="' + esc(v.id) + '"><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
+            v.items.map(function (it) { return '<button type="button" class="mn-ix tr-row sub" data-item="' + esc(it.id) + '"><span class="n">' + esc(it.num) + '</span><span class="b"><span class="t">' + esc(it.n) + "</span></span></button>"; }).join("") +
+            '<button type="button" class="mn-ix tr-row sub" data-view="' + esc(v.id) + '"><span class="b"><span class="t">' + esc(v.n) + ": the drawing</span></span></button></div></details>";
+        }).join("") + "</div></details>";
+    }).join("");
+    el.innerHTML = h;
   }
-  function backMatter(api) {
-    return INDEX.map(function (g) { return alsoHtml(g[1], g[0]); }).join("");
+  /* "More in <branch>": the pages beside this one and under it, at the foot of every full page in the tree */
+  var OWN = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, know: 1, view: 1, item: 1, index: 1, path: 1 };
+  function moreHtml(tab) {
+    var n = TREE[tab]; if (!n || !n.p) return "";
+    var list = kids(tab).concat(kids(n.p).filter(function (k) { return k !== tab; })).filter(function (k) { return !TREE[k].view && !/^item:/.test(k) && shown(k); });
+    var br = BRANCH[n.b];
+    return list.length ? '<nav class="mn-also" aria-label="More in ' + esc(br.n) + '"><div class="mn-kick"><span>' + esc(("More in " + br.n).toUpperCase()) + '</span></div><div class="mn-chips">' + list.map(function (k) { return '<button type="button" class="mn-chip" ' + rowAttr(k) + ">" + esc(TREE[k].n) + "</button>"; }).join("") + "</div></nav>" : "";
   }
-  /* the other roots get their "see also" strip under the page's title and intro, where it is seen without scrolling */
   function rootAlso(tab) {
-    var p = $("p-" + tab); if (!p || !ALSO[tab]) return;
-    var el = $("also-" + tab); if (!el) { el = document.createElement("div"); el.id = "also-" + tab; el.className = "mn mn-alsotop"; }
-    var h = p.querySelector("h2"), after = h && h.nextElementSibling && h.nextElementSibling.classList.contains("lede") ? h.nextElementSibling : h;
-    if (after) { if (after.nextSibling !== el) after.parentNode.insertBefore(el, after.nextSibling); } else if (p.firstChild !== el) p.insertBefore(el, p.firstChild);
-    el.innerHTML = alsoHtml(ALSO[tab]);
+    var p = $("p-" + tab); if (!p || OWN[tab] || !TREE[tab]) return;
+    var el = $("also-" + tab); if (!el) { el = document.createElement("div"); el.id = "also-" + tab; el.className = "mn mn-alsofoot"; }
+    if (p.lastElementChild !== el) p.appendChild(el);
+    el.innerHTML = moreHtml(tab);
   }
 
   /* ---------- a view ---------- */
@@ -348,7 +433,7 @@
     var sel = ui.item && items.some(function (q) { return q.id === ui.item && q.it.view === v.id; }) ? ui.item : (d.sel[v.id] && items.some(function (q) { return q.id === d.sel[v.id]; }) ? d.sel[v.id] : items[0].id);
     d.sel[v.id] = sel;
     var pv = d.views[v.id], photo = pv && pv.photo ? (api.state.photos || []).filter(function (p) { return p.id === pv.photo; })[0] : null;
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:know">← Know your car</button><span>VIEW ' + v.num + "</span></div>" +
+    var h = '<div class="mn-top"><div class="mn-kick"><span>AREA ' + v.num + "</span></div>" +
       '<div class="mn-title"><h2>' + esc(v.n) + '</h2><div class="mn-seg" role="group" aria-label="Figure"><button type="button" data-fm="draw" aria-pressed="' + !photo + '">Drawing</button><button type="button" data-fm="photo" aria-pressed="' + !!photo + '">Your photo</button></div></div></div>';
     h += '<div class="mn-figwrap"><div class="mn-kick"><span>FIG. ' + v.num + "-1 · " + esc(photo ? "YOUR PHOTO, " + photo.date : (FIG[v.fig] || FIG.side).cap.toUpperCase() + " · SCHEMATIC") + "</span>" + (photo ? '<button type="button" class="mn-link" data-arrange="1" aria-pressed="' + ui.arrange + '">' + (ui.arrange ? "Done moving" : "Move points") + "</button>" : "") + "</div>" + figure(api, v, items, sel, function (it) { return it.it.at; }) +
       (ui.arrange ? '<p class="status">Drag a number to where that part really is on your photo. Positions are saved as you go.</p>' : "") + "</div>";
@@ -356,13 +441,13 @@
     var si = items.filter(function (q) { return q.id === sel; })[0];
     if (si) {
       var it = si.it;
-      h += '<article class="mn-sheet"><div class="mn-kick"><span>ITEM ' + esc(it.num) + "</span></div><h3>" + esc(it.n) + "</h3><p>" + esc(it.d) + "</p>" +
+      h += '<article class="mn-sheet"><div class="mn-kick"><span>PART ' + esc(it.num) + "</span></div><h3>" + esc(it.n) + "</h3><p>" + esc(it.d) + "</p>" +
         '<button type="button" class="mn-cta" data-item="' + it.id + '">Open ' + esc(it.num) + " " + esc(it.n) + ' <span aria-hidden="true">→</span></button></article>';
     }
-    h += '<section class="mn-list"><div class="mn-kick"><span>ITEMS IN THIS VIEW</span></div>' + items.map(function (q) {
+    h += '<section class="mn-list"><div class="mn-kick"><span>PARTS IN THIS AREA</span></div>' + items.map(function (q) {
       var it = q.it;
       return '<button type="button" class="mn-ix" data-item="' + it.id + '"><span class="n">' + esc(it.num) + "</span><span>" + esc(it.n) + '</span><span class="st">' + it.chapters.length + " chapters</span></button>";
-    }).join("") + "</section>" + alsoHtml(ALSO[v.id]);
+    }).join("") + "</section>";
     $("mnView").innerHTML = h;
   }
   var VIEW_PHOTO = { bay: ["bay"], wheel: ["tread", "sidewall", "brake"], cabin: ["dash", "other", "interior"], body: ["other", "label"], under: ["leak"] };
@@ -436,7 +521,7 @@
     /* arriving at a chapter opens it (the glow stops) and makes it the one to pick up */
     if (ui.openCh && CH[ui.openCh] && x.open[ui.openCh]) { var oc = CH[ui.openCh]; if (!d.opened[oc.id]) d.opened[oc.id] = api.todayStr(); if (!x.closed[oc.id]) d.last = oc.id; if (!ui.openStep) for (var i = 0; i < oc.steps.length; i++) if (!info(api, oc, i).done) { ui.openStep = stepKey(oc, i); break; } api.save(); bust(); x = compute(api); }
     var areas = it && window.V60_TRACK ? window.V60_TRACK.areaOf(it.id) : [];
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" ' + (v ? 'data-view="' + v.id + '">← ' + esc(v.n) : 'data-jump="tab:know">← Know your car') + "</button><span>" + (it ? "PART " + esc(it.num) + " · VIEW " + v.num : "THE CAR") + "</span></div>" +
+    var h = '<div class="mn-top"><div class="mn-kick"><span>' + (it ? "PART " + esc(it.num) + " · " + esc(v.n.toUpperCase()) : "THE CAR") + "</span></div>" +
       '<h2 class="mn-h1">' + esc(it ? it.n : PREFACE.n) + "</h2></div>";
     if (it) {
       h += "<p>" + esc(it.d) + "</p>";
@@ -484,32 +569,61 @@
     return out;
   }
 
-  /* ---------- crumb: "← Back to …" on every page that is not one of the four roots or the manual itself ----------
-     trail holds where you came from, newest last. A root clears it; the manual's own pages keep their own back links. */
-  var NAMES = { car: "Home", my: "This car", know: "Know your car", maint: "Maintenance", vsched: "Volvo's 2016 schedule", shop: "Plan & shop", plan: "Your plan", trouble: "Fix & diagnose", settings: "Settings", story: "Cases", path: "The path", glove: "Glovebox", live: "Link", docs: "Documents", diag: "Diagnose", learn: "How it works", unlocks: "Adapters and tools", today: "Today" };
-  var TAB_ROOT = { car: 1, maint: 1, trouble: 1, glove: 1, live: 1 }, trail = [], here = null, goingBack = false;
+  /* ---------- the top line (Kyle, 2026-11-28, Q3): a small Back arrow that retraces your steps, and a parent line
+     drawn from the tree that names where the page lives ("↑ The car · Engine bay"). trail holds where you came from,
+     newest last; a branch page or Home clears it. Each bar button reopens where you last were in its branch, with that
+     branch's own trail (last[branch]); tapping the branch you are in goes to its branch page. ---------- */
+  var ROOT_TABS = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1 }, trail = [], here = null, goingBack = false, nextTrail = null, last = {};
   function where(tab) {
     if (tab === "view") { var v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; return v && { tab: "view", id: v.id, label: v.n }; }
-    if (tab === "item") { if (ui.item === "0") return { tab: "item", id: "0", label: "0 " + PREFACE.n }; var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it && { tab: "item", id: it.id, label: it.num + " " + it.n }; }
-    var b = BACK.filter(function (x) { return x[0] === tab; })[0];
-    return { tab: tab, label: NAMES[tab] || (b && b[1]) || tab };
+    if (tab === "item") { if (ui.item === "0") return { tab: "item", id: "0", label: PREFACE.n }; var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it && { tab: "item", id: it.id, label: it.n }; }
+    return { tab: tab, label: nodeName(tab) };
   }
+  /* the parent's key, and the line that names it: "Home", a branch, or "branch · parent" */
+  function parentKey(key) { var n = node(key); return n ? n.p : key === "car" ? null : "car"; }
+  function upLabel(key) {
+    var pk = parentKey(key); if (!pk) return "";
+    var pn = node(pk); if (!pn || pk === "car") return "Home";
+    var br = BRANCH[pn.b];
+    return pk === br.tab ? br.n : br.n + " · " + pn.n;
+  }
+  function sameLoc(a, b) { return !!(a && b && keyOf(a) === keyOf(b)); }
   function crumb(api, tab) {
-    var el = $("crumb"), now = where(tab), prev = here;
+    var el = $("crumb"), now = where(tab) || { tab: tab, label: tab }, prev = here, key = keyOf(now), n = node(key);
     here = now;
-    if (TAB_ROOT[tab]) trail = [];
-    else if (!goingBack && prev && prev.tab !== tab) trail.push(prev);
+    if (nextTrail) { trail = nextTrail; nextTrail = null; }
+    else if (ROOT_TABS[tab]) trail = [];
+    else if (!goingBack && prev && !sameLoc(prev, now)) trail.push(prev);
     goingBack = false;
     if (trail.length > 20) trail = trail.slice(-20);
     ui.from = trail.length ? trail[trail.length - 1] : null;
+    if (n && n.b !== "home") last[n.b] = { loc: now, trail: trail.slice() };
     if (!el) return;
-    if (tab === "view" || tab === "item" || tab === "know" || tab === "index" || TAB_ROOT[tab] || !ui.from) { el.hidden = true; el.innerHTML = ""; return; }
-    el.hidden = false; el.innerHTML = '<button type="button" class="mn-link" data-back="1">← Back to ' + esc(ui.from.label) + "</button>";
+    if (tab === "car") { el.hidden = true; el.innerHTML = ""; return; }
+    var pk = parentKey(key);
+    el.hidden = false;
+    el.innerHTML = (ui.from ? '<button type="button" class="cr-back" data-back="1" aria-label="Back to ' + esc(ui.from.label) + '" title="Back to ' + esc(ui.from.label) + '"><span aria-hidden="true">←</span></button>' : "") +
+      (pk ? '<button type="button" class="cr-up" data-up="' + esc(pk) + '" aria-label="Up to ' + esc(nodeName(pk)) + '"><span aria-hidden="true">↑ </span>' + esc(upLabel(key)) + "</button>" : "");
+  }
+  function goLoc(api, loc) {
+    if (!loc) { api.go("car"); return; }
+    if (loc.tab === "item") { ui.item = loc.id; var it = ITEMS.filter(function (q) { return q.id === loc.id; })[0]; if (it) ui.view = it.view; api.go("item"); }
+    else if (loc.tab === "view") { ui.view = loc.id; ui.item = null; api.go("view"); }
+    else api.go(loc.tab);
   }
   function goBack(api) {
     var f = trail.pop(); goingBack = true;
-    if (!f) { api.go("car"); return; }
-    if (f.tab === "item") { ui.item = f.id; api.go("item"); } else if (f.tab === "view") { ui.view = f.id; api.go("view"); } else api.go(f.tab);
+    if (!f) { goingBack = false; api.go("car"); return; }
+    goLoc(api, f);
+  }
+  function goUp(api, key) { goLoc(api, locOf(key)); }
+  /* the bar: Home always goes Home; a branch reopens where you last were in it, or its branch page */
+  function barGo(api, sec) {
+    var br = null; Object.keys(BRANCH).forEach(function (b) { if (BRANCH[b].tab === sec) br = b; });
+    if (!br) { api.go(sec); return; }
+    var cur = here && node(keyOf(here)), L = last[br];
+    if (br === "home" || (cur && cur.b === br) || !L) { api.go(BRANCH[br].tab); return; }
+    nextTrail = L.trail.slice(); goLoc(api, L.loc);
   }
 
   /* ---------- wiring ---------- */
@@ -541,8 +655,8 @@
     d.views[v.id] = { photo: photoId, pins: pins }; ui.arrange = true; ui.fm = null; api.save();
   }
   function wire(api) {
-    ["mnHome", "mnView", "mnItem", "mnIndex", "mnPath"].forEach(function (id) {
-      var root = $(id);
+    ["mnHome", "mnKnow", "mnView", "mnItem", "mnIndex", "mnPath", "mnBr-care", "mnBr-fix", "mnBr-thecar", "mnBr-papers"].forEach(function (id) {
+      var root = $(id); if (!root) return;
       root.addEventListener("toggle", function (e) {
         var dt = e.target; if (!dt.matches || !dt.matches("details.mn-stepx")) return;
         var k = dt.getAttribute("data-k");
@@ -578,7 +692,7 @@
       });
       root.addEventListener("pointerdown", function (e) { if (!ui.arrange) return; var b = e.target.closest && e.target.closest("[data-hs]"); if (b) drag(api, b.closest(".mn-fig"), b, e); });
     });
-    var cr = $("crumb"); if (cr) cr.addEventListener("click", function (e) { if (e.target.closest("[data-back]")) goBack(api); });
+    var cr = $("crumb"); if (cr) cr.addEventListener("click", function (e) { var u; if (e.target.closest("[data-back]")) goBack(api); else if ((u = e.target.closest("[data-up]"))) goUp(api, u.getAttribute("data-up")); });
   }
 
   window.V60_MANUAL = {
@@ -587,6 +701,16 @@
     needed: function () { return API ? neededTabs(API) : {}; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
     /* closed, or set aside on the path: what the certification track counts as hands-on work done */
     settled: function (id) { if (!API) return false; var x = compute(API), s = STAGE_OF_CH[id]; return !!x.closed[id] || !!(s && x.d.parked[s.key]); }
+  };
+  /* the tree, for core's bar (which branch a page is in, what a bar button opens) and the tests */
+  window.V60_TREE = {
+    tree: TREE, branches: BRANCH, node: node, kids: kids, folds: folds,
+    key: function (tab) { return keyOf(where(tab) || { tab: tab }); },
+    /* the bar button (section id) a page lights: car (Home), care, fix, thecar or papers; null for a retired page */
+    section: function (tab) { var n = node(keyOf(where(tab) || { tab: tab })); return n ? BRANCH[n.b].tab : null; },
+    parent: function (tab) { return parentKey(keyOf(where(tab) || { tab: tab })); },
+    upLabel: function (tab) { return upLabel(keyOf(where(tab) || { tab: tab })); },
+    bar: function (sec) { if (API) barGo(API, sec); }
   };
   /* the path, for the track, the story and the tests */
   window.V60_PATH = {
@@ -616,14 +740,19 @@
       { id: "view", section: "car", label: "View", order: 2, hidden: true, html: '<div id="mnView" class="mn"></div>' },
       { id: "item", section: "car", label: "Part", order: 3, hidden: true, html: '<div id="mnItem" class="mn"></div>' },
       { id: "index", section: "car", label: "Index", order: 4, hidden: true, html: '<div id="mnIndex" class="mn"></div>' },
-      { id: "path", section: "car", label: "The path", order: 5, hidden: true, html: '<div id="mnPath" class="mn"></div>' }
+      { id: "path", section: "car", label: "The path", order: 5, hidden: true, html: '<div id="mnPath" class="mn"></div>' },
+      /* the four branch pages (bar roots since 2026-11-28) */
+      { id: "care", section: "care", label: "Care", order: 1, html: '<div id="mnBr-care" class="mn mn-branch"></div>' },
+      { id: "fix", section: "fix", label: "Fix", order: 1, html: '<div id="mnBr-fix" class="mn mn-branch"></div>' },
+      { id: "thecar", section: "thecar", label: "The car", order: 1, html: '<div id="mnBr-thecar" class="mn mn-branch"></div>' },
+      { id: "papers", section: "papers", label: "Papers", order: 1, html: '<div id="mnBr-papers" class="mn mn-branch"></div>' }
     ],
     init: function (api) {
       API = api; installGate(); wire(api);
       /* a rating tapped on a part page: core saves it; redraw the part so the choice shows */
       document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#mnItem button[data-rate]"); if (b) setTimeout(function () { renderItem(api); }, 0); });
     },
-    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "path") renderPath(api); },
+    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "path") renderPath(api); else if (tab === "care" || tab === "fix" || tab === "papers") renderBranch(api, tab); else if (tab === "thecar") renderBranch(api, "car"); },
     refresh: function (api) { bust(); },
     shown: function (api, tab) { crumb(api, tab); rootAlso(tab); if (tab !== "item" && api.trainReset) api.trainReset(); },
     clean: function (v) { return v && typeof v === "object" ? v : {}; },

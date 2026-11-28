@@ -43,7 +43,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.evaluate(() => V60_MANUAL.go('view', 'bay')); await p.waitForTimeout(100);
   ok(await noMarks('#mnView') && await p.evaluate(() => /\d+ chapters/.test(document.querySelector('#mnView .mn-ix .st').textContent)), 'an area page lists its parts with plain counts and no markers');
   await p.evaluate(() => V60.jump('tab:index')); await p.waitForTimeout(100);
-  ok(await noMarks('#mnIndex') && await p.evaluate(() => /^Index$/.test(document.querySelector('#mnIndex h2').textContent) && !document.querySelector('#mnIndex [data-ch="0"]') && /\d+ parts/.test(document.querySelector('#mnIndex .mn-ix .st').textContent)), 'the Index is retitled, has no chapter 0 row and no fractions');
+  ok(await noMarks('#mnIndex') && await p.evaluate(() => /^Index$/.test(document.querySelector('#mnIndex h2').textContent) && !document.querySelector('#mnIndex [data-ch="0"]') && [...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /^\d+ parts$/.test(x.textContent)) && ![...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /\d+ \/ \d+/.test(x.textContent))), 'the Index is retitled, has no chapter 0 row and no fractions');
   /* ticks only on how-to jobs and checks at the car */
   await p.evaluate(() => { for (const id of Object.keys(V60_MANUAL.chapters)) { const c = V60_MANUAL.chapters[id]; if (c.steps.some(s => s.diy) && c.steps.some(s => s.kb)) { window.__tickCh = id; break; } } V60_MANUAL.go('ch', window.__tickCh); });
   await p.waitForTimeout(120);

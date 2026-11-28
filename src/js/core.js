@@ -2143,18 +2143,25 @@
     trouble: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
     story: '<path d="M5 4h11l3 3v13H5z"/><path d="M8 11h8M8 15h8"/>',
     glove: '<path d="M3 8h18v11H3z"/><path d="M3 8l2-3h14l2 3"/><path d="M10 12h4"/>',
-    live: '<path d="M4 12h4l2-5 4 10 2-5h4"/>'
+    live: '<path d="M4 12h4l2-5 4 10 2-5h4"/>',
+    care: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    fix: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+    thecar: '<path d="M3 16v-3l2-5h10l4 5h2v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/><path d="M6 13h13"/>',
+    papers: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7"/>'
   };
   /* The bar: three roots (Cases moved into the Index with the path, 2026-10-15). Every other page is reached from the
      path, a chapter's Go button, or the Index,
      and lives under "car" as hidden-unless-active so the bar still shows where you are. tab entries: [id, label, order, hidden-unless-active] */
-  /* 2026-11-26 (Kyle chose the status board): five roots, Home · Maintain · Fix · Glovebox · Link. */
+  /* 2026-11-26 (Kyle chose the status board): five roots, Home · Maintain · Fix · Glovebox · Link.
+     2026-11-28 (Kyle, Q2): Home · Care · Fix · The car · Papers, one button per branch of the tree (manual.js, window.V60_TREE).
+     Which button a page lights, and what a button opens (where you last were in that branch), come from the tree;
+     the tab lists below are only the fallback for pages outside it. */
   var SECTIONS = [
-    { id: "car", n: "Home", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "My V60", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true], ["unlocks", "Adapters and tools", 96, true]] },
-    { id: "maint", n: "Maintain", tabs: [["health", "Health", 40, true], ["records", "Service log", 50, true]] },
-    { id: "trouble", n: "Fix", tabs: [["diag", "Diagnose", 60, true], ["lab", "Data lab", 70, true], ["sim", "Simulator", 80, true]] },
-    { id: "glove", n: "Glovebox", tabs: [] },
-    { id: "live", n: "Link", tabs: [] }
+    { id: "car", n: "Home", tabs: [["health", "Health", 40, true]] },
+    { id: "care", n: "Care", tabs: [["records", "Service log", 50, true]] },
+    { id: "fix", n: "Fix", tabs: [["diag", "Diagnose", 60, true], ["lab", "Data lab", 70, true], ["sim", "Simulator", 80, true]] },
+    { id: "thecar", n: "The car", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "My V60", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true]] },
+    { id: "papers", n: "Papers", tabs: [["unlocks", "Adapters and tools", 96, true]] }
   ];
   var ROOT_LOCK = { glove: "Opens with 3.5 Glovebox, or the case The Paper Trail.", live: "Opens with 3.3 The diagnostic port, or the case The Signal." };
   function modByTab(t) { for (var i = 0; i < MODS.length; i++) if ((MODS[i].tabs || []).some(function (x) { return x.id === t; })) return MODS[i]; return null; }
@@ -2171,7 +2178,10 @@
     MODS.forEach(function (m) { if (m.init) try { m.init(API); } catch (e) { console.error(m.id, e); } });
   }
   var lastTab = {};
-  function sectionOf(name) { for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].tabs.some(function (t) { return t[0] === name; })) return SECTIONS[i]; return SECTIONS[0]; }
+  function sectionOf(name) {
+    var T = window.V60_TREE, s = T && T.section ? T.section(name) : null;
+    if (s) for (var j = 0; j < SECTIONS.length; j++) if (SECTIONS[j].id === s) return SECTIONS[j];
+    for (var i = 0; i < SECTIONS.length; i++) if (SECTIONS[i].tabs.some(function (t) { return t[0] === name; })) return SECTIONS[i]; return SECTIONS[0]; }
   /* window.V60_GATE (story module) decides which tabs exist yet; a tab can still be reached by a direct jump */
   function gateOk(id) { var G = window.V60_GATE; return id === "today" || id === "car" || !G || G.visible(id); }
   function gateNew(id) { var G = window.V60_GATE; return !!(G && G.isNew && G.isNew(id)); }
@@ -2186,6 +2196,7 @@
     }).join("");
     $("rail").setAttribute("data-n", SECTIONS.length);
     $("subnav").innerHTML = ""; $("subnav").hidden = true;
+    document.body.setAttribute("data-branch", sec.id); /* the branch colour: bar button, stripe, parent line */
     document.body.classList.toggle("gate-nohealth", !gateOk("health"));
   }
   function showTab(name) {
@@ -2409,7 +2420,7 @@
     document.addEventListener("click", function (ev) {
       var t = ev.target; if (!t || !t.closest) return;
       var tabB = t.closest("button[data-tab]");
-      if (tabB) { showTab(tabB.getAttribute("data-tab")); return; }
+      if (tabB) { if (tabB.closest("#rail") && window.V60_TREE && window.V60_TREE.bar) window.V60_TREE.bar(tabB.getAttribute("data-tab")); else showTab(tabB.getAttribute("data-tab")); return; }
       var lockB = t.closest("button[data-locked]");
       if (lockB) { $("saveStatus").textContent = lockB.getAttribute("data-locked"); return; }
       var jmp = t.closest("[data-jump]");

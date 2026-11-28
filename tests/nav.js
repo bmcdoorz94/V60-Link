@@ -1,9 +1,12 @@
-/* Navigation: every page has a way in and a way back.
-   - retired pages (page cleanup, 2026-11-27) land on their new home: Service log -> Maintenance, Diagnose -> Fix,
-     Health -> Home, Engine bay map -> the hood view in Know your car; their working parts moved with them
-   - every page is linked from somewhere other than itself (nothing is locked since the reference redesign, 2026-11-26)
-   - the home links every section; the index and the see-also strips on Glovebox, Link and Fix only list pages that exist
-   - Back retraces a path two pages deep, and a root clears it */
+/* Navigation: one tree (Kyle, 2026-11-28). Every page has exactly one parent and a way in, and says where it lives.
+   - the tree (window.V60_TREE): one root (Home), four branches under it, every page in it with one parent that is also in
+     it, no loops, no two pages with the same name, every part page's parent is its area of the car
+   - every page that is not retired is in the tree, and is linked from another page or the bar
+   - the bar is Home · Care · Fix · The car · Papers; each button lights for its branch's pages and reopens where you
+     last were in that branch; tapping the branch you are in goes to its branch page
+   - the top line: a Back arrow that retraces your steps, and a parent line that names the right parent and leads there
+   - retired pages (page cleanup, 2026-11-27) still land on their new home, and every old jump still works
+   - the branch colours exist in light and dark and colour the bar button, the stripe and the parent line */
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const path = require('path'); const ROOT = path.resolve(__dirname, '..');
 function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } else console.log(' ok', m); }
@@ -13,9 +16,43 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(600);
   const tab = () => p.evaluate(() => { const v = [...document.querySelectorAll('main > .panel')].filter(x => !x.hidden)[0]; return v && v.id.slice(2); });
-  const crumb = () => p.evaluate(() => { const c = document.getElementById('crumb'); return c && !c.hidden ? c.textContent.trim() : ''; });
+  const up = () => p.evaluate(() => { const c = document.getElementById('crumb'), u = c && !c.hidden && c.querySelector('[data-up]'); return u ? u.textContent.replace(/^↑\s*/, '').trim() : ''; });
+  const back = () => p.evaluate(() => { const c = document.getElementById('crumb'), u = c && !c.hidden && c.querySelector('[data-back]'); return u ? u.getAttribute('aria-label') : ''; });
+  const lit = () => p.evaluate(() => { const x = document.querySelector('#rail [aria-current="page"]'); return x && x.getAttribute('data-tab'); });
+  const bar = async id => { await p.click('#rail [data-tab="' + id + '"]'); await p.waitForTimeout(120); };
 
-  /* page cleanup: old links land on the new home, and the moved sections are there */
+  /* the tree itself */
+  const T = await p.evaluate(() => { const T = V60_TREE.tree; return Object.keys(T).map(k => ({ k, n: T[k].n, b: T[k].b, p: T[k].p, jump: T[k].jump || null, view: T[k].view || null })); });
+  const keys = new Set(T.map(x => x.k));
+  ok(T.filter(x => !x.p).map(x => x.k).join() === 'car', 'the tree has one root, Home');
+  ok(T.every(x => !x.p || keys.has(x.p)), 'every page\'s parent is in the tree ' + JSON.stringify(T.filter(x => x.p && !keys.has(x.p)).map(x => x.k)));
+  ok(['care', 'fix', 'thecar', 'papers'].every(k => T.some(x => x.k === k && x.p === 'car')), 'Care, Fix, The car and Papers hang from Home');
+  const loops = T.filter(x => { let k = x.k, seen = 0; while (k && seen < 10) { k = (T.find(y => y.k === k) || {}).p; seen++; } return seen >= 10; });
+  ok(loops.length === 0, 'no page is its own ancestor ' + JSON.stringify(loops.map(x => x.k)));
+  const depth = k => { let d = 0; while (k !== 'car') { k = T.find(y => y.k === k).p; d++; } return d; };
+  const deep = T.filter(x => x.k !== 'car' && depth(x.k) > 3);
+  ok(deep.length === 0, 'no page sits more than three levels under Home ' + JSON.stringify(deep.map(x => x.k)));
+  const names = T.map(x => x.n), dup = names.filter((n, i) => names.indexOf(n) !== i);
+  ok(dup.length === 0, 'no two pages share a name ' + JSON.stringify(dup));
+  ok(T.every(x => x.k === 'car' || ['home', 'care', 'fix', 'car', 'papers'].includes(x.b)), 'every page is in Home or one of the four branches');
+  const folds = await p.evaluate(() => ['care', 'fix', 'car', 'papers'].map(b => V60_TREE.folds(b).length));
+  ok(folds.every(n => n >= 1 && n <= 5), 'each branch has five folds or fewer (' + folds.join(',') + ')');
+  const parts = await p.evaluate(() => V60_MANUAL.data.items.map(it => ({ id: it.id, view: it.view, p: V60_TREE.node('item:' + it.id).p })));
+  ok(parts.every(x => x.p === 'view:' + x.view) && parts.length > 20, 'every part page\'s parent is its area of the car (' + parts.length + ' parts)');
+  ok(await p.evaluate(() => V60_MANUAL.data.views.every(v => V60_TREE.tree['view:' + v.id].p === 'thecar')), 'every area\'s parent is The car');
+  ok(T.some(x => x.k === 'reco' && /Claude/.test(x.n)) && T.some(x => x.k === 'maint'), 'Claude\'s suggestions is its own labelled page, apart from Maintenance');
+
+  /* every page is in the tree, or retired */
+  const tabs = await p.evaluate(() => [...document.querySelectorAll('main > .panel')].map(x => x.id.slice(2)));
+  /* retired with the game layer (2026-11-26) or the page cleanup (2026-11-27): kept in the code, not offered, not in the tree */
+  const RETIRED = ['path', 'story', 'today', 'achieve', 'engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards', 'academy'];
+  const ALIASED = ['engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards'];
+  const missing = tabs.filter(t => !RETIRED.includes(t) && !['view', 'item'].includes(t) && !keys.has(t));
+  ok(missing.length === 0, 'every page is in the tree' + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+  ok(T.filter(x => !x.jump && !x.view && !/^item:/.test(x.k)).every(x => tabs.includes(x.k)), 'every page in the tree exists');
+  ok(ALIASED.every(t => !keys.has(t)) && await p.evaluate(A => A.every(t => !!V60_ALIAS[t]), ALIASED), 'retired pages are not in the tree and each has an alias');
+
+  /* old links land on the new home, and the moved sections are there */
   await p.evaluate(() => V60.jump('tab:engine')); await p.waitForTimeout(150);
   ok(await tab() === 'view' && !(await p.$('#mnView .mn-mapbtn')), 'the old engine bay map link opens the hood view, which has no second map');
   await p.evaluate(() => V60.jump('tab:records')); await p.waitForTimeout(150);
@@ -24,30 +61,85 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await tab() === 'trouble' && await p.evaluate(() => !!document.querySelector('#p-trouble #codeIn') && !!document.querySelector('#p-trouble #codeForm')), 'Diagnose links open Fix, which now holds the code lookup and code log');
   await p.evaluate(() => V60.jump('tab:health')); await p.waitForTimeout(150);
   ok(await tab() === 'car', 'Health links open Home');
+  await p.evaluate(() => V60.jump('tab:bay')); await p.waitForTimeout(150);
+  ok(await tab() === 'know', 'the whole-car parts list link opens Know your car');
+  await p.evaluate(() => V60.jump('tab:sim')); await p.waitForTimeout(150);
+  ok(await tab() === 'lab', 'the simulator link opens the Data lab');
+  await p.evaluate(() => V60.jump('tab:cards')); await p.waitForTimeout(150);
+  ok(await tab() === 'kb', 'the flashcards link opens the Library');
   ok(await p.evaluate(() => !!document.querySelector('#p-settings #backupSec')), 'Back up and restore is on Settings');
   await p.evaluate(() => V60.jump('backup:go')); await p.waitForTimeout(150);
   ok(await tab() === 'settings', 'the backup link opens Settings');
+  for (const [j, want] of [['tab:maint', 'maint'], ['tab:trouble', 'trouble'], ['tab:glove', 'glove'], ['tab:live', 'live'], ['tab:know', 'know'], ['tab:shop', 'shop'], ['tab:index', 'index'], ['item:oil', 'item'], ['ch:3.1.2', 'item'], ['view:wheel', 'view'], ['kb:a-lights', 'kb'], ['tree:cel', 'trouble']]) {
+    await p.evaluate(j => V60.jump(j), j); await p.waitForTimeout(80);
+    ok(await tab() === want, 'the old jump ' + j + ' still lands on ' + want);
+  }
 
-  /* the home: the status board, its eight sections, the Index and Settings */
+  /* the bar */
   await p.evaluate(() => __v60.go('car')); await p.waitForTimeout(150);
-  const homeLinks = await p.evaluate(() => [...document.querySelectorAll('#mnHome [data-jump^="tab:"]')].map(e => e.getAttribute('data-jump').slice(4)));
-  for (const t of ['maint', 'shop', 'know', 'trouble', 'fuel', 'bulletins', 'glove', 'kb', 'index', 'settings']) ok(homeLinks.includes(t), 'the home links ' + t);
-  ok(await p.evaluate(() => !document.querySelector('#mnHome .mn-next, #mnHome .mn-pbar')), 'no path card or progress bar on the home');
-  const bar = await p.evaluate(() => [...document.querySelectorAll('#rail [data-tab]')].map(e => e.getAttribute('data-tab')).join(','));
-  ok(bar === 'car,maint,trouble,glove,live', 'the bar is Home, Maintain, Fix, Glovebox, Link (' + bar + ')');
+  const barTabs = await p.evaluate(() => [...document.querySelectorAll('#rail [data-tab]')].map(e => e.getAttribute('data-tab') + ':' + e.textContent.trim()).join(','));
+  ok(barTabs === 'car:Home,care:Care,fix:Fix,thecar:The car,papers:Papers', 'the bar is Home, Care, Fix, The car, Papers (' + barTabs + ')');
   ok(await p.evaluate(() => !document.querySelector('#rail .locked, #rail .newdot')), 'nothing on the bar is locked or marked new');
-  await p.evaluate(() => __v60.go('index')); await p.waitForTimeout(150);
-  const offered = await p.evaluate(() => [...document.querySelectorAll('#mnIndex .mn-also [data-jump]')].map(e => e.getAttribute('data-jump').slice(4)));
-  ok(offered.includes('fuel') && offered.includes('upgrades') && offered.includes('settings'), 'the index lists every section from the start (' + offered.join(',') + ')');
-  ok(!offered.includes('path') && !offered.includes('story'), 'the path and the cases are not offered');
+  for (const [t, want] of [['maint', 'care'], ['vsched', 'care'], ['reco', 'care'], ['trouble', 'fix'], ['live', 'fix'], ['lab', 'fix'], ['cases', 'fix'], ['know', 'thecar'], ['my', 'thecar'], ['kb', 'thecar'], ['glove', 'papers'], ['settings', 'papers'], ['unlocks', 'papers'], ['index', 'car']]) {
+    await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
+    ok(await lit() === want, t + ' lights ' + want + ' on the bar');
+  }
+  await p.evaluate(() => V60_MANUAL.go('item', 'oil')); await p.waitForTimeout(80);
+  ok(await lit() === 'thecar', 'a part page lights The car');
+  /* each button reopens where you last were in its branch */
+  const openAll = br => p.evaluate(br => document.querySelectorAll('#mnBr-' + br + ' details').forEach(d => { d.open = true; }), br);
+  await bar('care'); ok(await tab() === 'reco', 'Care reopens the last Care page you were on (Claude\'s suggestions)');
+  await bar('care'); ok(await tab() === 'care', 'tapping Care while in Care opens its branch page');
+  await openAll('care'); await p.click('#mnBr-care [data-jump="tab:vsched"]'); await p.waitForTimeout(120);
+  ok(await tab() === 'vsched', 'the Care page leads to Volvo\'s schedule');
+  await bar('papers'); ok(await tab() === 'unlocks', 'Papers reopens the last Papers page you were on');
+  await bar('papers'); ok(await tab() === 'papers', 'tapping it again opens the Papers page');
+  await openAll('papers'); await p.click('#mnBr-papers [data-jump="tab:glove"]'); await p.waitForTimeout(120);
+  await bar('care'); ok(await tab() === 'vsched' && /Back to Care/.test(await back()), 'Care reopens where you were (Volvo\'s schedule), with its own way back (' + await back() + ')');
+  await bar('care'); ok(await tab() === 'care', 'tapping Care again goes to the Care page');
+  await bar('papers'); ok(await tab() === 'glove', 'Papers reopens the Glovebox');
+  await bar('thecar'); ok(await tab() === 'item', 'The car reopens the part page you were on');
+  await bar('car'); ok(await tab() === 'car' && await p.evaluate(() => document.getElementById('crumb').hidden), 'Home goes home, with no top line');
 
-  const tabs = await p.evaluate(() => [...document.querySelectorAll('main > .panel')].map(x => x.id.slice(2)));
+  /* the branch pages list their children from the tree */
+  for (const [br, d] of [['care', 'care'], ['fix', 'fix'], ['thecar', 'car'], ['papers', 'papers']]) {
+    await p.evaluate(t => __v60.go(t), br); await p.waitForTimeout(80);
+    const want = await p.evaluate(d => V60_TREE.folds(d).reduce((a, f) => a.concat(f.rows), []), d);
+    const has = await p.evaluate(br => [...document.querySelectorAll('#mnBr-' + br + ' [data-jump],#mnBr-' + br + ' [data-view],#mnBr-' + br + ' [data-ch]')].map(e => e.getAttribute('data-jump') || ('view:' + e.getAttribute('data-view'))), br);
+    const lack = want.filter(k => !/^item:/.test(k) && !has.some(h => h === 'tab:' + k || h === k || h === (T.find(x => x.k === k) || {}).jump));
+    ok(lack.length === 0 && (await up()) === 'Home', 'the ' + br + ' page lists every page under it and its parent line says Home' + (lack.length ? ' (missing ' + lack.join(',') + ')' : ''));
+  }
+  await p.evaluate(() => __v60.go('thecar')); await p.waitForTimeout(80);
+  await p.click('#mnBr-thecar details.tr-area[data-area="bay"] > summary'); await p.waitForTimeout(80);
+  ok(await p.evaluate(() => document.querySelector('#mnBr-thecar details.tr-area[data-area="bay"]').open && !!document.querySelector('#mnBr-thecar details.tr-area[data-area="bay"] [data-item="oil"]')), 'on The car an area opens its parts in place');
+  await p.click('#mnBr-thecar details.tr-area[data-area="bay"] [data-item="oil"]'); await p.waitForTimeout(120);
+  ok(await tab() === 'item', 'a part in the area opens its part page');
+
+  /* the parent line names the right parent, and leads there */
+  const cases = [['maint', 'Care'], ['vsched', 'Care · Maintenance'], ['plan', 'Care · Plan & shop'], ['upgrades', 'Care · Plan & shop'], ['reco', 'Care'], ['trouble', 'Fix'], ['lab', 'Fix · Link'], ['live', 'Fix'], ['know', 'The car'], ['my', 'The car'], ['glove', 'Papers'], ['settings', 'Papers'], ['index', 'Home'], ['care', 'Home']];
+  for (const [t, want] of cases) {
+    await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
+    const u = await up(); ok(u.toLowerCase() === want.toLowerCase(), t + ': the parent line says ' + want + ' (' + u + ')');
+  }
+  await p.evaluate(() => V60_MANUAL.go('item', 'oil')); await p.waitForTimeout(80);
+  const area = await p.evaluate(() => { const it = V60_MANUAL.data.items.find(x => x.id === 'oil'); return V60_MANUAL.data.views.find(v => v.id === it.view).n; });
+  ok((await up()).toLowerCase() === ('The car · ' + area).toLowerCase(), 'a part page\'s parent line names its area (' + await up() + ')');
+  await p.click('#crumb [data-up]'); await p.waitForTimeout(100);
+  ok(await tab() === 'view' && await p.evaluate(a => document.querySelector('#mnView h2').textContent.trim() === a, area), 'the parent line on a part page opens its area');
+  ok((await up()).toLowerCase() === 'the car', 'the area\'s parent line says The car');
+  await p.click('#crumb [data-up]'); await p.waitForTimeout(100);
+  ok(await tab() === 'thecar', 'and leads to The car');
+  /* the same part reached from Care has the same parent */
+  await p.evaluate(() => __v60.go('shop')); await p.waitForTimeout(60);
+  await p.evaluate(() => V60_MANUAL.go('ch', '3.1.2')); await p.waitForTimeout(80);
+  const a2 = await p.evaluate(() => V60_MANUAL.data.views.find(v => v.id === V60_MANUAL.chapters['3.1.2'].item.view).n);
+  ok((await up()).toLowerCase() === ('The car · ' + a2).toLowerCase(), 'a part page reached from Care still names its area (' + await up() + ')');
+
+  /* every page has a way in */
   const into = {};
-  /* retired with the game layer (2026-11-26): kept in the code, no longer offered, and not counted as a way in */
-  const RETIRED = ['path', 'story', 'today', 'achieve', 'unlocks', 'engine', 'bay', 'health', 'records', 'diag', 'sim', 'cards', 'academy'];
   for (const t of tabs) {
     if (RETIRED.includes(t)) continue;
-    await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(60);
+    await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
     const outs = await p.evaluate(() => { const v = [...document.querySelectorAll('main > .panel')].filter(x => !x.hidden)[0]; return [...v.querySelectorAll('[data-jump^="tab:"],[data-tab]')].map(e => e.getAttribute('data-jump') ? e.getAttribute('data-jump').slice(4) : e.getAttribute('data-tab')); });
     outs.forEach(o => { if (o !== t) (into[o] = into[o] || new Set()).add(t); });
   }
@@ -57,21 +149,51 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(orphans.length === 0, 'every page is linked from another page or the bar' + (orphans.length ? ' (missing: ' + orphans.join(',') + ')' : ''));
   const broken = Object.keys(into).filter(t => !tabs.includes(t));
   ok(broken.length === 0, 'no link points at a page that does not exist ' + JSON.stringify(broken));
-  for (const r of ['glove', 'live', 'trouble']) {
-    await p.evaluate(r => __v60.go(r), r); await p.waitForTimeout(100);
-    ok(await p.evaluate(r => document.querySelectorAll('#also-' + r + ' [data-jump]').length > 0, r), 'see-also on ' + r);
+  await p.evaluate(() => __v60.go('index')); await p.waitForTimeout(100);
+  const offered = await p.evaluate(() => [...document.querySelectorAll('#mnIndex [data-jump],#mnIndex [data-view]')].map(e => e.getAttribute('data-jump') || 'view:' + e.getAttribute('data-view')));
+  const notIn = T.filter(x => x.k !== 'car' && x.k !== 'index' && x.k !== 'item:0' && !offered.some(o => o === 'tab:' + x.k || o === x.k || o === x.jump));
+  ok(notIn.length === 0, 'the Index lists every page in the tree' + (notIn.length ? ' (missing ' + notIn.map(x => x.k).join(',') + ')' : ''));
+  ok(!offered.includes('tab:path') && !offered.includes('tab:story') && !offered.includes('tab:academy'), 'the path, the cases and the old lessons home are not offered');
+  for (const r of ['glove', 'live', 'trouble', 'maint']) {
+    await p.evaluate(r => __v60.go(r), r); await p.waitForTimeout(80);
+    ok(await p.evaluate(r => document.querySelectorAll('#also-' + r + ' [data-jump]').length > 0, r), 'More in its branch on ' + r);
   }
 
-  /* Back retraces two pages, a root clears the trail */
-  await p.evaluate(() => __v60.go('glove')); await p.waitForTimeout(100);
+  /* Back retraces two pages, a branch page clears the trail */
+  await p.evaluate(() => __v60.go('papers')); await p.waitForTimeout(100);
+  await openAll('papers'); await p.click('#mnBr-papers [data-jump="tab:glove"]'); await p.waitForTimeout(100);
   await p.click('#also-glove [data-jump="tab:docs"]'); await p.waitForTimeout(100);
-  ok(await tab() === 'docs' && /Back to Glovebox/.test(await crumb()), 'Glovebox → Documents shows Back to Glovebox');
+  ok(await tab() === 'docs' && /Back to Glovebox/.test(await back()), 'Glovebox → Documents offers Back to Glovebox');
   await p.evaluate(() => V60.jump('tab:kb')); await p.waitForTimeout(100);
-  ok(/Back to Documents/.test(await crumb()), 'a second hop shows Back to Documents (' + await crumb() + ')');
+  ok(/Back to Documents/.test(await back()) && (await up()) === 'The car', 'a second hop offers Back to Documents, and the Library names its own parent (' + await back() + ')');
   await p.click('#crumb [data-back]'); await p.waitForTimeout(100);
-  ok(await tab() === 'docs' && /Back to Glovebox/.test(await crumb()), 'Back once: Documents, still offering Glovebox');
+  ok(await tab() === 'docs' && /Back to Glovebox/.test(await back()), 'Back once: Documents, still offering Glovebox');
   await p.click('#crumb [data-back]'); await p.waitForTimeout(100);
-  ok(await tab() === 'glove' && !(await crumb()), 'Back twice: Glovebox, no crumb on a root');
+  ok(await tab() === 'glove' && /Back to Papers/.test(await back()), 'Back twice: Glovebox');
+  await p.click('#crumb [data-back]'); await p.waitForTimeout(100);
+  ok(await tab() === 'papers' && !(await back()), 'Back three times: the Papers page, with nothing left to retrace');
+
+  /* the branch colours: light and dark, on the bar button, the stripe and the parent line */
+  const colours = async () => p.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement), b = getComputedStyle(document.body).getPropertyValue('--b').trim();
+    const tok = ['--b-care', '--b-fix', '--b-car', '--b-papers'].map(k => cs.getPropertyValue(k).trim());
+    const btn = document.querySelector('#rail [aria-current="page"]'), cr = document.getElementById('crumb'), upb = cr.querySelector('[data-up]');
+    const probe = document.createElement('i'); probe.style.color = b; document.body.appendChild(probe); const want = getComputedStyle(probe).color; probe.remove();
+    return { tok, want, bar: getComputedStyle(btn).color, stripe: getComputedStyle(cr).borderTopColor, stripeW: getComputedStyle(cr).borderTopWidth, line: getComputedStyle(upb).color, nw: cs.getPropertyValue('--new').trim(), ok: cs.getPropertyValue('--ok').trim(), warn: cs.getPropertyValue('--warn').trim(), bad: cs.getPropertyValue('--bad').trim() };
+  });
+  const light = {};
+  for (const br of ['care', 'fix', 'thecar', 'papers']) {
+    await p.evaluate(t => __v60.go(t), br === 'care' ? 'maint' : br === 'fix' ? 'cases' : br === 'thecar' ? 'my' : 'docs'); await p.waitForTimeout(60);
+    const c = await colours(); light[br] = c.want;
+    ok(c.bar === c.want && c.stripe === c.want && c.line === c.want && parseFloat(c.stripeW) >= 3, br + ': the bar button, the stripe and the parent line share the branch colour (' + c.want + ')');
+  }
+  const lc = await colours();
+  ok(new Set(lc.tok).size === 4 && lc.tok.every(t => t && ![lc.nw, lc.ok, lc.warn, lc.bad].includes(t)), 'four distinct branch colours, none of them amber or a status colour (' + lc.tok.join(' ') + ')');
+  await p.emulateMedia({ colorScheme: 'dark' }); await p.waitForTimeout(100);
+  const dc = await colours();
+  ok(new Set(dc.tok).size === 4 && dc.tok.join() !== lc.tok.join() && dc.tok.every(t => t && ![dc.nw, dc.ok, dc.warn, dc.bad].includes(t)), 'dark mode has its own four branch colours (' + dc.tok.join(' ') + ')');
+  ok(dc.bar === dc.want && dc.line === dc.want && dc.want !== light.papers, 'in dark mode the bar button and parent line use the dark colour');
+  await p.emulateMedia({ colorScheme: 'light' });
 
   ok(errs.length === 0, 'no errors ' + JSON.stringify(errs));
   await b.close();

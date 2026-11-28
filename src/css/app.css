@@ -1,6 +1,9 @@
 
 /* Theme: a workshop manual. Paper and ink, hairline rules, numbered sections, mono numbers.
-   One accent, amber, which only ever means "new". Teal stays for instrument traces (Live link, Data lab). */
+   One accent, amber, which only ever means "new". Teal stays for instrument traces (Live link, Data lab).
+   Branch colours (Kyle, 2026-11-28, Q5): one muted colour per branch of the tree (Care olive, Fix plum, The car steel
+   blue, Papers slate violet), used only on the bar button, the stripe at the top of the branch's pages and the parent
+   line. Chosen away from amber (--new) and the ok / warn / bad status colours. */
 :root {
   --bg: #F3F0E8;
   --panel: #FBF9F4;
@@ -19,6 +22,7 @@
   --warn: #8A5A00; --warn-bg: #F3E6C6;
   --bad: #9B2C1F; --bad-bg: #F2D9D4;
   --none: #6B6861; --none-bg: #E8E4DA;
+  --b-care: #5C6B2E; --b-fix: #7A3E5C; --b-car: #2D5F8A; --b-papers: #5E5582;
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-body: "IBM Plex Sans", system-ui, sans-serif;
   --font-data: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -31,6 +35,7 @@
     --accent: #ECE8DF; --accent-ink: #15171A; --teal: #5FB3BE; --hl: #8A4F17; --hl-ink: #ECE8DF;
     --new: #E8893A; --new-ink: #F0A868; --new-bg: #3A2A1A; --done: #7FC2B0;
     --ok: #7FC2B0; --ok-bg: #1C3A33; --warn: #E6B35A; --warn-bg: #3A2F14; --bad: #F08A7B; --bad-bg: #42201B; --none: #8E8A80; --none-bg: #262A2F;
+    --b-care: #B9C47E; --b-fix: #D29AB5; --b-car: #8FB8DE; --b-papers: #B4AADB;
     color-scheme: dark;
   }
 }
@@ -39,8 +44,13 @@
   --accent: #ECE8DF; --accent-ink: #15171A; --teal: #5FB3BE; --hl: #8A4F17; --hl-ink: #ECE8DF;
   --new: #E8893A; --new-ink: #F0A868; --new-bg: #3A2A1A; --done: #7FC2B0;
   --ok: #7FC2B0; --ok-bg: #1C3A33; --warn: #E6B35A; --warn-bg: #3A2F14; --bad: #F08A7B; --bad-bg: #42201B; --none: #8E8A80; --none-bg: #262A2F;
+  --b-care: #B9C47E; --b-fix: #D29AB5; --b-car: #8FB8DE; --b-papers: #B4AADB;
   color-scheme: dark;
 }
+body[data-branch="care"] { --b: var(--b-care); }
+body[data-branch="fix"] { --b: var(--b-fix); }
+body[data-branch="thecar"] { --b: var(--b-car); }
+body[data-branch="papers"] { --b: var(--b-papers); }
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.55; padding-inline: 16px; padding-block: 18px 56px; }
 main { max-width: 960px; margin-inline: auto; display: flex; flex-direction: column; gap: 22px; }
