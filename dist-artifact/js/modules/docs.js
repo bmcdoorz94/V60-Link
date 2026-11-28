@@ -262,7 +262,6 @@
       }
     },
     render: function (api) { render(api); },
-    xp: function (api) { var d = api.mod("docs"); return d && d.list ? Math.min(100, d.list.length * 10) : 0; },
     jump: function (api, kind, id) { if (kind === "docs") { api.go("docs"); return true; } return false; }
   });
   window.V60_DOCS = { kinds: KINDS, _file: file, _fieldRows: fieldRows };

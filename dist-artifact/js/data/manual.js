@@ -6,8 +6,7 @@
             mission (Training), kb (Library article read), diy (DIY job done), tree (troubleshooter walked), tab (page opened),
             photo (a photo of that kind saved), record (a service record for that item), oil (oil checks logged), scans (real health checks),
             receipts, build (build month entered), tsb (bulletin marked), upg (upgrade decided), recall (recalls set), manual (the owner confirms).
-   Order:   chapters open strictly in the order of the path (data/path.js), one step at a time (Kyle, 2026-10-15).
-            CASE_OPENS no longer opens anything; it only labels which story case points at a part.
+   Order:   every chapter is open (the path and the story cases that once ordered them were deleted, 2026-11-28).
    Numbering is the manual's: view 1 is the engine bay, 1.3 the battery, 1.3.1 its first chapter.
    Positions (at) are on the schematic figures in manual.js, 358 wide. The owner's own photo replaces the figure once pinned. */
 window.V60_MANUAL_DATA = (function () {
@@ -33,7 +32,7 @@ window.V60_MANUAL_DATA = (function () {
       spec: [["Spec", "Manual: A5/B5 5W-30 · Volvo US bulletin: 0W-20 (they differ)"], ["Capacity", "6.2 US qt with filter"], ["Level", "Driver display, no dipstick"], ["Hood label, your photo", "Castrol EDGE Professional, ACEA A5/B5, SAE 5W-30"]],
       chapters: [
         { tier: "K", t: "Know it", d: "What the oil does, which oil this engine takes, and why some 2015–16 Drive-E engines use more of it than they should.", steps: [{ kb: "a-oil" }, { bay: "oilcap", t: "Find the filler cap on the map", why: "Yellow cap on top of the engine. Nothing to open." }] },
-        { tier: "C", t: "Check it", d: "Read the level the way Volvo describes, then log it. Repeating this across 1,000 miles is what tells you whether the engine burns oil.", time: "5 minutes, engine warm then off", steps: [{ mission: "m-oil" }, { oil: 1, t: "Log one oil level reading", why: "Logged readings are the evidence The Thirst case needs.", go: "tab:records" }] },
+        { tier: "C", t: "Check it", d: "Read the level the way Volvo describes, then log it. Repeating this across 1,000 miles is what tells you whether the engine burns oil.", time: "5 minutes, engine warm then off", steps: [{ mission: "m-oil" }, { oil: 1, t: "Log one oil level reading", why: "A run of logged readings shows whether the engine uses oil.", go: "tab:records" }] },
         { tier: "S", t: "Service it", d: "Topping up correctly, and getting the oil change on record so the next due date is real instead of guessed.", steps: [{ diy: "j-oilcheck" }, { record: "oil", t: "Log an oil and filter change", why: "A receipt or your own record. The schedule works from this date and mileage.", go: "tab:records" }] },
         { tier: "D", t: "Diagnose it", d: "A low oil message, a rising consumption rate, and what the oil consumption program means for your car.", steps: [{ tree: "oil" }, { kb: "a-oilprogram" }, { oil: 3, t: "Three logged oil readings", why: "Three points across real miles give a consumption rate the app can show.", go: "tab:records" }] }
       ] },
@@ -56,8 +55,8 @@ window.V60_MANUAL_DATA = (function () {
       spec: [["Timing drive", "Belt"], ["History", "Unknown"], ["Limit", "About 10 years (see the article)"]],
       chapters: [
         { tier: "K", t: "Know it", d: "Why the timing belt is this car's biggest unknown, and what happens on this engine if it snaps.", steps: [{ kb: "a-belt" }, { bay: "belt", t: "Find the belt end on the map", why: "Under a cover at the end of the engine. Nothing to see without removing it." }] },
-        { tier: "C", t: "Check it", d: "Detective work: shop stickers, the lot's paperwork, a call to the dealer with the VIN, a specialist's inspection.", steps: [{ mission: "m-belt" }, { mission: "m-ppi" }] },
-        { tier: "S", t: "Service it", d: "A shop job. What a timing belt kit is, what it costs, and getting it on record.", steps: [{ record: "timingbelt", t: "Log a timing belt replacement", why: "From a receipt, a sticker you trust, or the job you have done. This closes The Belt.", go: "tab:records" }] }
+        { tier: "C", t: "Check it", d: "Where to look for proof: shop stickers, the lot's paperwork, a call to the dealer with the VIN, a specialist inspection.", steps: [{ mission: "m-belt" }, { mission: "m-ppi" }] },
+        { tier: "S", t: "Service it", d: "A shop job. What a timing belt kit is, what it costs, and getting it on record.", steps: [{ record: "timingbelt", t: "Log a timing belt replacement", why: "From a receipt, a sticker you trust, or the job you have done.", go: "tab:records" }] }
       ] },
     { id: "filters", view: "bay", num: "1.5", n: "Air & cabin filters", d: "The engine air filter in the box under the hood; the cabin filter behind the glovebox.", bay: "airbox", part: "airfilter", record: "airfilter", tags: ["Maintenance"], at: [250, 130],
       spec: [["Cowl, your photos", "Both drains in the cowl below the windshield were full of leaves, the passenger side most"]],
@@ -236,7 +235,5 @@ window.V60_MANUAL_DATA = (function () {
         { tier: "C", t: "Check it", d: "Each recall checked against your VIN and set.", steps: [{ recall: 1, t: "Set the status of every recall", go: "tab:my" }] }
       ] }
   ];
-  /* which story case points at which chapter (a label on the view and part pages; the path decides what is open) */
-  var CASE_OPENS = { safe: ["0"], signal: ["3.3.1"], belt: ["1.4.1"], thirst: ["1.1.1"], light: ["2.1.1"], paper: ["3.5.1"], baseline: ["3.3.3"], wrench: ["1.5.1"], sense: ["4.3.1"] };
-  return { views: V, items: I, preface: PREFACE, caseOpens: CASE_OPENS };
+  return { views: V, items: I, preface: PREFACE };
 })();

@@ -1,11 +1,12 @@
 /* The workshop manual: home ("The car"), the views you look into, each part's manual (item) and its chapters.
-   Owns the unlock rules (the chain of chapters plus the story's cases), the two markers (amber glow = new, never opened;
-   amber dot = where you left off), and the gate that decides which old pages are reachable yet.
+   Everything is open; no page shows progress (no bars, counts, stamps or markers, 2026-11-28). Only how-to jobs and checks done
+   at the car carry a tick (o.tick). Saved closed/opened/went data is still kept, just not shown. The path that once led
+   through every chapter was deleted with the game code (2026-11-28); its saved marks (parked) stay in storage.
    Data lives in src/js/data/manual.js. Saved state under api.mod("manual"):
      opened{chapterId: date}  closed{chapterId: date}  manual{stepKey: date}  went{stepKey: 1}  last: chapterId
      views{viewId: {photo: photoId, pins: {itemId: [fx, fy]}}}  sel{viewId: itemId} */
 (function () {
-  var DATA = window.V60_MANUAL_DATA, VIEWS = DATA.views, ITEMS = DATA.items, PREFACE = DATA.preface, CASE_OPENS = DATA.caseOpens;
+  var DATA = window.V60_MANUAL_DATA, VIEWS = DATA.views, ITEMS = DATA.items, PREFACE = DATA.preface;
   var API = null, CH = {}, CHLIST = [];
   var TIER = { K: "Know it", C: "Check it", S: "Service it", D: "Diagnose it", U: "Upgrade it" };
   PREFACE.item = null; PREFACE.tier = "K"; PREFACE.t = PREFACE.n; CH["0"] = PREFACE; CHLIST.push(PREFACE);
@@ -14,20 +15,6 @@
     it.chapters.forEach(function (c, i) { c.id = it.num + "." + (i + 1); c.item = it; c.idx = i; CH[c.id] = c; CHLIST.push(c); });
   });
   VIEWS.forEach(function (v) { v.items = ITEMS.filter(function (it) { return it.view === v.id; }); });
-  /* the path (data/path.js): one strict line through every chapter, the G1 study and the quizzes */
-  var UNITS = window.V60_PATH_DATA || [], STAGES = [], STAGE_OF_CH = {}, STAGE_OF_TASK = {}, STAGE_BY_KEY = {};
-  function range(r) { var m = /^([A-G])(\d+)-[A-G](\d+)$/.exec(r), out = []; if (!m) return out; for (var i = +m[2]; i <= +m[3]; i++) out.push(m[1] + i); return out; }
-  UNITS.forEach(function (u, ui) {
-    u.num = ui + 1;
-    u.stages.forEach(function (s) {
-      var st = { unit: u, n: STAGES.length + 1, park: s.park || null };
-      if (s.ch) { st.kind = "ch"; st.ch = s.ch; st.key = "ch:" + s.ch; STAGE_OF_CH[s.ch] = st; }
-      else if (s.g1) { st.kind = "g1"; st.tasks = range(s.g1); st.range = s.g1; st.t = s.t; st.key = "g1:" + s.g1; st.tasks.forEach(function (t) { STAGE_OF_TASK[t] = st; }); }
-      else if (s.quiz) { st.kind = "quiz"; st.area = s.quiz; st.rung = s.rung || 1; st.key = "quiz:" + s.quiz + ":" + st.rung; }
-      else { st.kind = "mock"; st.key = "mock"; }
-      STAGES.push(st); STAGE_BY_KEY[st.key] = st;
-    });
-  });
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function $(id) { return document.getElementById(id); }
 
@@ -39,11 +26,10 @@
     return d;
   }
   function mod(api, id, def) { return api.mod(id) || def; }
-  function storyD(api) { return mod(api, "story", {}); }
-  function allOn(api) { var s = storyD(api); return !!(s.all || (s.closed && s.closed.fin)); }
 
   /* ---------- steps: what counts as done, and where Go leads ---------- */
   function missionTitle(api, id) { var t = null; (api.CHAPTERS || []).forEach(function (c) { (c.missions || []).forEach(function (m) { if (m.id === id) t = m.title; }); }); return t; }
+  function missionType(api, id) { var t = null; (api.CHAPTERS || []).forEach(function (c) { (c.missions || []).forEach(function (m) { if (m.id === id) t = m.type; }); }); return t; }
   function article(id) { return (window.V60_ARTICLES || []).filter(function (a) { return a.id === id; })[0]; }
   function diyJob(id) { return (window.V60_DIY || []).filter(function (j) { return j.id === id; })[0]; }
   function tree(id) { return (window.V60_TREES || {})[id]; }
@@ -58,7 +44,7 @@
   }
   function info(api, c, i) {
     var s = c.steps[i], k = stepKey(c, i), d = D(api), o = { t: s.t || "", why: s.why || "", go: s.go || "", done: false, kind: "", manual: false, optional: !!s.optional };
-    if (s.mission) { o.kind = "Training"; o.t = o.t || missionTitle(api, s.mission) || s.mission; o.go = o.go || "mission:" + s.mission; o.done = missionDone(api, s.mission); }
+    if (s.mission) { o.kind = "Lesson"; o.t = o.t || missionTitle(api, s.mission) || s.mission; o.go = o.go || "mission:" + s.mission; o.done = missionDone(api, s.mission); }
     else if (s.kb) { var a = article(s.kb); o.kind = "Library"; o.t = o.t || ("Read: " + (a ? a.t : s.kb)); o.go = o.go || "kb:" + s.kb; o.done = !!(window.V60_KNOW && window.V60_KNOW.read && window.V60_KNOW.read(s.kb)); }
     else if (s.diy) { var j = diyJob(s.diy); o.kind = "DIY"; o.t = o.t || (j ? j.t : s.diy); o.go = o.go || "diy:" + s.diy; o.done = !!((mod(api, "diy", { done: {} }).done || {})[s.diy]); }
     else if (s.tree) { var tr = tree(s.tree); o.kind = "Troubleshoot"; o.t = o.t || ("Walk through: " + (tr ? tr.t : s.tree)); o.go = o.go || "tree:" + s.tree; o.done = !!d.went[k]; }
@@ -77,6 +63,8 @@
     else if (s.recall) { o.kind = "Recalls"; o.go = o.go || "tab:my"; var rs = api.state.recalls || {}; o.done = (api.RECALLS || []).every(function (r) { return rs[r.id] && rs[r.id] !== "unknown"; }); }
     else if (s.manual) { o.kind = "You confirm"; o.manual = true; o.done = !!d.manual[s.manual]; }
     if (!o.t) o.t = o.kind;
+    /* only how-to jobs and checks done at the car carry a tick (Kyle, 2026-11-28); reading and lessons show none, their saved ticks stay in storage */
+    o.tick = !!(s.diy || s.record || s.oil || s.scans || s.photo || s.manual || (s.mission && missionType(api, s.mission) === "field"));
     /* a step whose evidence is only "you went there" can also be confirmed by hand */
     if (!o.done && (s.tree || s.tab || s.bay || s.part)) o.manual = true;
     return o;
@@ -87,116 +75,20 @@
   function bust() { cache = null; }
   function compute(api) {
     if (cache) return cache;
-    var closed = {}, open = {}, d = D(api), all = allOn(api);
-    CHLIST.forEach(function (c) { closed[c.id] = c.steps.every(function (s, i) { return s.optional || info(api, c, i).done; }); });
-    /* the path decides what is open: every step up to the first one not done (or set aside) */
-    var tr = api.mod("track") || {}, read = tr.read || {}, quiz = tr.quiz || {}, g1 = tr.g1 || {}, done = {}, cur = null, reached = {}, nDone = 0;
-    STAGES.forEach(function (s) {
-      done[s.key] = s.kind === "ch" ? !!closed[s.ch] : s.kind === "g1" ? s.tasks.every(function (t) { return !!read[t]; }) : s.kind === "quiz" ? !!(quiz[s.area + ":" + s.rung] || {}).passed : !!g1.passed;
-      if (done[s.key]) nDone++;
-      if (!cur && !done[s.key] && !d.parked[s.key]) cur = s;
-    });
-    STAGES.forEach(function (s) { if (all || !cur || s.n <= cur.n) reached[s.key] = true; });
-    CHLIST.forEach(function (c) { var s = STAGE_OF_CH[c.id]; open[c.id] = closed[c.id] || !!(s && reached[s.key]) || (!s && all); });
-    var parked = STAGES.filter(function (s) { return d.parked[s.key] && !done[s.key]; });
-    cache = { closed: closed, open: open, d: d, done: done, cur: cur, reached: reached, nDone: nDone, parked: parked };
+    var closed = {}, open = {}, d = D(api);
+    /* every chapter is open; closed is still worked out (the G1 shelf counts it as hands-on work done) */
+    CHLIST.forEach(function (c) { closed[c.id] = c.steps.every(function (s, i) { return s.optional || info(api, c, i).done; }); open[c.id] = true; });
+    cache = { closed: closed, open: open, d: d };
     return cache;
   }
-  /* the path, as the rest of the app sees it */
-  function stageTitle(s) {
-    if (s.kind === "ch") { var c = CH[s.ch]; return c.item ? c.item.num + " " + c.item.n + " · " + c.t : PREFACE.n; }
-    if (s.kind === "g1") return "Study: " + s.t;
-    var a = s.kind === "quiz" && window.V60_TRACK_DATA ? window.V60_TRACK_DATA.areas.filter(function (x) { return x.id === s.area; })[0] : null;
-    if (s.kind === "quiz") return "Quiz: " + (a ? a.n : s.area) + ", " + (s.rung === 2 ? "Technician" : "Owner");
-    return "The mock G1";
-  }
-  function stageDesc(s) {
-    if (s.kind === "ch") return CH[s.ch].d;
-    if (s.kind === "g1") return s.tasks.length + " of ASE's G1 tasks, each with what it is, how it is done and how it applies to your car. Open each one to study it.";
-    if (s.kind === "quiz") return "Ten questions in ASE's styles. 70 % passes. A miss shows the answer, why, and the source.";
-    return "55 questions drawn the way the test weights its areas, 90 minutes on the clock, and a score report by area.";
-  }
-  function stageGo(s) { return s.kind === "ch" ? "ch:" + s.ch : s.kind === "g1" ? "study:" + s.range : s.kind === "quiz" ? "quiz:" + s.area + ":" + s.rung : "track:g1"; }
-  function stageStarted(api, s) {
-    if (s.kind === "ch") { var c = CH[s.ch]; return c.steps.some(function (q, i) { return info(api, c, i).done; }); }
-    if (s.kind === "g1") { var r = (api.mod("track") || {}).read || {}; return s.tasks.some(function (t) { return !!r[t]; }); }
-    return false;
-  }
-  function stageState(api, s) { var x = compute(api); return x.done[s.key] ? "done" : x.d.parked[s.key] ? "parked" : x.cur === s ? "current" : x.reached[s.key] ? "open" : "locked"; }
-  function chStatus(api, c) {
-    var x = compute(api), d = x.d;
-    if (x.closed[c.id]) return "closed";
-    if (!x.open[c.id]) return "locked";
-    return "open"; /* 2026-11-26: no "new" glow or "pick up here" dot; everything is open */
-  }
-  function why(api, c) {
-    var s = STAGE_OF_CH[c.id], x = compute(api);
-    if (!s) return "Not on the path.";
-    return "Step " + s.n + " of your path, in " + s.unit.t + ". It opens when the step before it is done" + (x.cur ? "; you are on step " + x.cur.n + "." : ".");
-  }
-  /* the status of an item or a view is the strongest of its chapters: resume > new > open > closed > locked */
-  function roll(list) {
-    var any = { resume: 0, "new": 0, open: 0, closed: 0, locked: 0 }; list.forEach(function (s) { any[s]++; });
-    if (any.resume) return "resume"; if (any["new"]) return "new"; if (any.open) return "open";
-    if (any.closed && !any.locked) return "closed"; if (any.closed) return "open"; return "locked";
-  }
-  function itemStatus(api, it) { return roll(it.chapters.map(function (c) { return chStatus(api, c); })); }
-  function viewStatus(api, v) { return roll(v.items.map(function (it) { return itemStatus(api, it); })); }
-  function itemOpen(api, it) { return it.chapters.some(function (c) { return compute(api).open[c.id]; }); }
-  function itemClosedN(api, it) { return it.chapters.filter(function (c) { return compute(api).closed[c.id]; }).length; }
-  function nextChapter(api, it) { for (var i = 0; i < it.chapters.length; i++) { var c = it.chapters[i]; if (!compute(api).closed[c.id] && compute(api).open[c.id]) return c; } return null; }
-  function resumeChapter(api) {
-    var d = D(api), x = compute(api);
-    if (d.last && CH[d.last] && x.open[d.last] && !x.closed[d.last]) return CH[d.last];
-    for (var i = 0; i < CHLIST.length; i++) if (x.open[CHLIST[i].id] && !x.closed[CHLIST[i].id]) return CHLIST[i];
-    return null;
-  }
-  function newList(api) { return CHLIST.filter(function (c) { return chStatus(api, c) === "new"; }); }
-  function label(c) { return c.id === "0" ? "0 " + c.n : c.id + " " + c.t; }
-  function longLabel(c) { return c.item ? c.item.n + " · " + c.id + " " + c.t : "0 " + c.n; }
+  function chStatus(api, c) { return compute(api).closed[c.id] ? "closed" : "open"; }
 
   /* ---------- sweep: stamp closures, announce unlocks ---------- */
-  var toast = null;
   function sweep(api) {
     bust(); var x = compute(api), d = x.d, changed = false, closedNow = [], first = !Object.keys(d.closed).length && !Object.keys(d.opened).length;
     CHLIST.forEach(function (c) { if (x.closed[c.id] && !d.closed[c.id]) { d.closed[c.id] = api.todayStr(); closedNow.push(c); changed = true; } });
-    if (false) toast = { t: closedNow.map(label).join(", ") + " closed", d: x.cur ? "Next on your path: step " + x.cur.n + ", " + stageTitle(x.cur) : "The path is complete.", go: x.cur ? 1 : 0 };
     if (changed) api.save();
-    unlockTerms(api);
     return changed;
-  }
-
-  /* ---------- gate: which old pages exist yet ---------- */
-  /* Glovebox and Link are workbenches, not lessons, so they are always open; the path decides the lessons */
-  var ROOTS = { car: 1, know: 1, view: 1, item: 1, index: 1, story: 1, today: 1, academy: 1, glove: 1, live: 1, path: 1, maint: 1, trouble: 1, settings: 1 };
-  var GO_TAB = { mission: "academy", kb: "kb", diy: "diy", tree: "trouble", tsb: "bulletins", bay: "engine", part: "bay", tab: null };
-  function neededTabs(api) {
-    var x = compute(api), set = {};
-    CHLIST.forEach(function (c) {
-      if (!x.open[c.id]) return;
-      c.steps.forEach(function (s, i) {
-        var g = info(api, c, i).go, p = g.split(":");
-        if (p[0] === "tab") set[p[1]] = 1; else if (GO_TAB[p[0]]) set[GO_TAB[p[0]]] = 1;
-      });
-    });
-    return set;
-  }
-  function neededArticles(api) {
-    var x = compute(api), set = {};
-    CHLIST.forEach(function (c) { if (x.open[c.id]) c.steps.forEach(function (s) { if (s.kb) set[s.kb] = 1; }); });
-    return set;
-  }
-  function installGate() {
-    var inner = window.V60_GATE || {};
-    /* an article an open chapter points at is in the Library already */
-    if (window.V60_KNOW && window.V60_KNOW.article) { var innerArt = window.V60_KNOW.article; window.V60_KNOW.article = function (id) { return innerArt(id) || !!(API && neededArticles(API)[id]); }; }
-    window.V60_GATE = {
-      visible: function (tab) { if (!API) return true; if (ROOTS[tab]) return true; if (inner.visible && inner.visible(tab)) return true; return !!neededTabs(API)[tab]; },
-      feature: function (f) { return inner.feature ? inner.feature(f) : true; },
-      isNew: function (tab) { return !!(inner.isNew && inner.isNew(tab)); },
-      sync: function () { if (inner.sync) inner.sync(); if (API) sweep(API); },
-      shown: function (tab) { if (inner.shown) inner.shown(tab); }
-    };
   }
 
   /* ---------- figures: schematic drawings, 358 wide ---------- */
@@ -237,152 +129,292 @@
     var f = FIG[v.fig] || FIG.side, W = 358, H = f.h, d = D(api), pv = d.views[v.id], photo = pv && pv.photo ? (api.state.photos || []).filter(function (p) { return p.id === pv.photo; })[0] : null;
     var pos = function (it) { var p = photo && pv.pins && pv.pins[it.id]; if (p) return [p[0] * 100, p[1] * 100]; var a = at(it); return [a[0] / W * 100, a[1] / H * 100]; };
     var hs = items.map(function (it) {
-      var st = it.status, xy = pos(it), lab = it.label;
-      return '<button type="button" class="mn-hs ' + st + (selId === it.id ? " sel" : "") + (photo ? " onphoto" : "") + '" data-hs="' + esc(it.id) + '" style="left:' + xy[0].toFixed(2) + "%;top:" + xy[1].toFixed(2) + '%" aria-label="' + esc(lab) + ", " + ({ locked: "locked", "new": "new chapter", resume: "where you left off", closed: "closed", open: "open" })[st] + '" aria-pressed="' + (selId === it.id) + '">' + esc(it.num) + "</button>";
+      var xy = pos(it), lab = it.label;
+      return '<button type="button" class="mn-hs' + (selId === it.id ? " sel" : "") + (photo ? " onphoto" : "") + '" data-hs="' + esc(it.id) + '" style="left:' + xy[0].toFixed(2) + "%;top:" + xy[1].toFixed(2) + '%" aria-label="' + esc(lab) + '" aria-pressed="' + (selId === it.id) + '">' + esc(it.num) + "</button>";
     }).join("");
     var inner = photo ? '<img src="' + esc(api.photoUrl(photo)) + '" alt="Your photo: ' + esc(v.n) + '">' : '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(f.cap) + ', schematic">' + f.svg + "</svg>";
     return '<div class="mn-fig' + (photo ? " photo" : "") + '" data-fig="' + esc(v.id) + '" style="aspect-ratio:' + W + "/" + H + '">' + inner + hs + "</div>";
   }
 
-  /* ---------- UI state ---------- */
-  var ui = { view: null, item: null, openCh: null, openStep: null, selView: null, arrange: false, from: null };
-  var SOS = [["Red warning light (oil, brakes, temperature)", "kb:a-lights"], ["Check-engine light, steady or flashing", "tree:cel"], ["Temperature high, steam or a sweet smell", "tree:hot"], ["Oil warning or message", "tree:oil"], ["Brakes feel or sound wrong", "tree:brakes"], ["Won't start", "tree:nostart"], ["Tire light, or a flat tire", "tree:tpms"], ["Flat tire: sealing kit and spare", "kb:a-tirekit"], ["Shaking or vibration", "tree:vibe"], ["Start/stop acting strange", "tree:ss"], ["A noise, clunk, pull or leak: ask Claude", "tab:cases"], ["Something else", "tab:trouble"]];
-  function sosHtml() { return '<details class="mn-sos"><summary><span class="mn-sosi" aria-hidden="true"></span>Something\'s wrong with the car</summary><p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p><ul>' + SOS.map(function (x) { return '<li><button type="button" class="mn-row" data-jump="' + x[1] + '">' + esc(x[0]) + "</button></li>"; }).join("") + "</ul></details>"; }
-  function segs(api, it) { return '<div class="mn-segs" aria-hidden="true">' + it.chapters.map(function (c) { return '<i class="' + chStatus(api, c) + '"></i>'; }).join("") + "</div>"; }
-  function pill(st) { var M = { locked: ["locked", ""], "new": ["new", "New"], resume: ["resume", "Pick up here"], closed: ["closed", "Closed"], open: ["open", ""] }; return M[st][1] ? '<span class="mn-pill ' + M[st][0] + '">' + M[st][1] + "</span>" : ""; }
-  function toastHtml() { if (!toast) return ""; var t = toast; toast = null; return '<div class="mn-toast" role="status"><b>' + esc(t.t) + "</b>" + (t.d ? "<span>" + esc(t.d) + "</span>" : "") + (t.go ? '<button type="button" class="mn-cta" data-jump="path:next">Next step <span aria-hidden="true">→</span></button>' : "") + "</div>"; }
+  /* The car drawing as the map (Kyle, 2026-11-28, Q4): the side view with its five areas tappable. On Home a tap opens The car
+     at that area; on The car it opens the area's parts in place. AREA_AT places each area's point on the 358-wide drawing.
+     The drawing carries no text, so nothing in it can fall under 11 px. */
+  var AREA_AT = { bay: [70, 74], wheel: [84, 156], cabin: [181, 76], under: [180, 174], body: [334, 116] };
+  function areaDraw(api, sel, kick) {
+    var vi = VIEWS.map(function (v) { return { id: v.id, num: String(v.num), label: v.n, v: v }; });
+    return '<div class="mn-figwrap mn-drawwrap">' + (kick ? '<div class="mn-kick"><span>' + esc(kick) + "</span></div>" : "") +
+      figure(api, { id: "home", n: "The car", fig: "side" }, vi, sel, function (it) { return AREA_AT[it.id]; }) +
+      '<div class="mn-areas" role="group" aria-label="Areas of the car">' + VIEWS.map(function (v) { return '<button type="button" class="mn-chip" data-areago="' + esc(v.id) + '" aria-pressed="' + (sel === v.id) + '"><span class="n">' + v.num + "</span> " + esc(v.n) + "</button>"; }).join("") + "</div></div>";
+  }
+  /* the small "you are here" car in the top line of an area or part page, the current area marked */
+  function hereDraw(viewId, up) {
+    var v = VIEWS.filter(function (q) { return q.id === viewId; })[0], at = AREA_AT[viewId]; if (!v || !at) return "";
+    return '<button type="button" class="cr-here" data-up="' + esc(up) + '" aria-label="You are here: ' + esc(v.n) + '"><svg viewBox="0 0 358 196" aria-hidden="true" focusable="false">' + SIDE + '<circle cx="' + at[0] + '" cy="' + at[1] + '" r="30" class="fg-here"/></svg></button>';
+  }
+  var areaOpenId = null, areaScroll = null;
+  function markArea(root, id) {
+    Array.prototype.forEach.call(root.querySelectorAll(".mn-hs[data-hs], .mn-areas [data-areago]"), function (b) { var on = (b.getAttribute("data-hs") || b.getAttribute("data-areago")) === id; b.classList.toggle("sel", on && b.classList.contains("mn-hs")); b.setAttribute("aria-pressed", on); });
+  }
 
-  /* ---------- home: the car, the one next step, and how far along the path you are ---------- */
-  function nextCard(api) {
-    var x = compute(api), cur = x.cur, total = STAGES.length, pc = Math.round(x.nDone / total * 100), sd = storyD(api);
-    var h = '<article class="mn-sheet mn-next"><div class="mn-kick"><span>' + (cur ? "NEXT · STEP " + cur.n + " OF " + total : "THE PATH IS COMPLETE") + '</span><button type="button" class="mn-link" data-jump="tab:path">The whole path</button></div>' +
-      '<div class="mn-pbar" role="progressbar" aria-label="Path progress" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + x.nDone + '"><i style="width:' + pc + '%"></i></div>' +
-      '<p class="status mn-mono">' + x.nDone + " OF " + total + " STEPS DONE · " + pc + " %</p>";
-    if (cur) {
-      var c = cur.kind === "ch" ? CH[cur.ch] : null, started = stageStarted(api, cur);
-      var lab = cur.kind === "ch" ? (started ? "Continue" : "Start") : cur.kind === "g1" ? (started ? "Keep studying" : "Start studying") : cur.kind === "quiz" ? "Take the quiz" : "Take the mock G1";
-      h += '<p class="mn-unit">UNIT ' + cur.unit.num + " OF " + UNITS.length + " · " + esc(cur.unit.t.toUpperCase()) + "</p><h3>" + esc(stageTitle(cur)) + "</h3><p>" + esc(stageDesc(cur)) + (c && c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p>" +
-        '<button type="button" class="mn-cta" data-jump="path:next">' + lab + ' <span aria-hidden="true">→</span></button>';
-      if (cur.park) h += '<details class="mn-park"><summary>Can\'t do this one yet?</summary><p>' + esc(cur.park) + " Set it aside and the path moves on. It stays on your list below and closes by itself once the work is on record.</p>" + '<button type="button" class="quiet" data-park="' + esc(cur.key) + '">Set it aside</button></details>';
-    } else h += "<h3>Every step is done.</h3><p>The parts, the G1 study and the quizzes are all behind you. The Index has every page for looking things up.</p>";
-    if (x.parked.length) h += '<p class="status mn-parked">Set aside: ' + x.parked.map(function (s) { return '<button type="button" class="mn-link" data-jump="' + esc(stageGo(s)) + '">' + esc("Step " + s.n + ", " + stageTitle(s)) + "</button>"; }).join(" · ") + "</p>";
-    var pend = sd.pending || [];
-    if (!(sd.seen || {}).pro) h += '<button type="button" class="mn-row" data-jump="story:pro"><span class="mn-pill new">Scene</span><span>The story behind the path: <b>The As-Is File</b>. A used Volvo, sold as-is, with no records.</span></button>';
-    else if (pend.length) h += '<button type="button" class="mn-row" data-jump="story:' + esc(pend[0]) + '"><span class="mn-pill new">Scene</span><span>' + pend.length + (pend.length === 1 ? " scene is" : " scenes are") + " waiting. Watch</span></button>";
-    return h + "</article>";
+  /* ---------- UI state ---------- */
+  /* openShop: the Plan & shop item open on the part page; scrollShop: scroll to it once drawn; door: the branch you came
+     through to the part page (care, fix, car, home); land: that door, waiting for the page to be drawn */
+  var ui = { view: null, item: null, openCh: null, openStep: null, selView: null, arrange: false, from: null, openShop: null, scrollShop: null, door: null, land: null };
+  /* Fix > What is happening? (Kyle, 2026-11-28): one list, the same eight things in the same order. Each row goes to the
+     right tool: a troubleshooter (trees.js), Problem cases, the code lookup and log, Bulletins & recalls, Link, Ask about
+     my car. Red warning lights come first: Volvo's manual says stop for those. A row with one way goes straight there;
+     a row with several opens them in place. The old symptom page (trouble) is the last row, so nothing is listed twice. */
+  var FIX_NOW = [
+    { t: "A warning light", d: "Red lights first, then the check-engine, tire and start/stop messages.", r: [
+      ["Red warning light (oil, brakes, temperature)", "kb:a-lights", "Volvo's manual says stop for these."],
+      ["Check-engine light, steady or flashing", "tree:cel", "Whether to keep driving, and what to read."],
+      ["Tire pressure light", "tree:tpms", "Always on, flashing, or after a fill-up."],
+      ["Oil warning or message", "tree:oil", "Low oil message, or adding oil between changes."],
+      ["Start/stop message", "tree:ss", "Why the engine is not stopping at lights."]] },
+    { t: "A noise", d: "Brakes, a belt, a clunk or a rattle.", r: [
+      ["Brakes feel or sound wrong", "tree:brakes", "Soft pedal, grinding, squeal or pulsing."],
+      ["Belt squeal or chirp", "tree:belt", "Pitch, when it happens, what it points to."],
+      ["Clunk, rattle or another noise", "tab:cases", "Describe it or send a photo; Claude keeps a case file."]] },
+    { t: "A smell or steam", d: "Sweet, hot or burning.", r: [
+      ["Temperature high, steam or a sweet smell", "tree:hot", "Stop safely if the temperature warning is red."],
+      ["A burning smell or anything else", "tab:cases", "Describe it or send a photo."]] },
+    { t: "A leak", d: "Spots under the car.", r: [
+      ["Oil spots or low oil", "tree:oil", "Leak, or the engine using oil."],
+      ["Coolant low or steam", "tree:hot", "Do not open the cap hot."],
+      ["Another fluid", "tab:cases", "Describe it or send a photo."]] },
+    { t: "Won't start", d: "Dead, slow, clicking or cranking without firing.", go: "tree:nostart" },
+    { t: "A code", d: "A trouble code from a scanner, or read the car with Link.", r: [
+      ["Look up a code", "tab:diag", "What it means, and your code log."],
+      ["Read the car with Link", "tab:live", "The health check reads codes and monitors."]] },
+    { t: "A recall or bulletin", d: "Volvo's repair bulletins and recalls for this car.", go: "tab:bulletins" },
+    { t: "Something else", d: "Shaking, a flat tire, or describe it.", r: [
+      ["Shaking or vibration", "tree:vibe", "Speed, braking or idle."],
+      ["Flat tire: sealing kit and spare", "kb:a-tirekit", "Volvo's steps with the kit."],
+      ["Describe it or send a photo", "tab:cases", "Noises, pulling, leaks, tire wear."],
+      ["Ask about my car", "tab:diag", "Inside Claude only.", "ask"],
+      ["All the guides, by symptom", "tab:trouble", "Every yes-or-no guide in one list."]] }
+  ];
+  function fixNowHtml() {
+    var ab = $("askBox"), askOn = !!(ab && !ab.hidden);
+    return '<p class="status">Red warning lights come first: Volvo\'s manual says stop for those.</p>' + FIX_NOW.map(function (c, i) {
+      if (c.go) return '<button type="button" class="mn-ix tr-row" data-jump="' + esc(c.go) + '"><span class="b"><span class="t">' + esc(c.t) + '</span><span class="d">' + esc(c.d) + '</span></span><span class="st" aria-hidden="true">→</span></button>';
+      return '<details class="tr-area tr-now" data-now="' + i + '"' + (i === 0 ? " open" : "") + '><summary class="mn-ix tr-row"><span class="b"><span class="t">' + esc(c.t) + '</span><span class="d">' + esc(c.d) + '</span></span><span class="st">' + c.r.length + '</span></summary><div class="tr-rows">' +
+        c.r.filter(function (x) { return x[3] !== "ask" || askOn; }).map(function (x) { return '<button type="button" class="mn-ix tr-row sub" data-jump="' + esc(x[1]) + '"><span class="b"><span class="t">' + esc(x[0]) + '</span><span class="d">' + esc(x[2]) + "</span></span></button>"; }).join("") + "</div></details>";
+    }).join("");
+  }
+
+  /* Link lives under Fix; while the adapter is connected (not the simulated car) Home has a shortcut to it (Kyle, Q2) */
+  function linkNow() {
+    var L = window.__link, k = null; try { k = L && L.sim ? L.sim() : null; } catch (e) {}
+    if (!k || k.connecting || k.name === "Simulated V60") return "";
+    return '<button type="button" class="hm-row mn-linknow" data-jump="tab:live"><span class="hm-b"><span class="hm-t">Link</span><span class="hm-s">The adapter is connected.</span></span><span class="pill ok">Open</span></button>';
   }
   /* Home (2026-11-26, Kyle chose the status board): what is wrong and what is due, then every section. home.js draws it. */
   function renderHome(api) {
     sweep(api);
-    $("mnHome").innerHTML = (window.V60_HOME ? window.V60_HOME.html(api) : "") + sosHtml();
+    $("mnHome").innerHTML = (window.V60_HOME ? window.V60_HOME.html(api) : "").replace("<!--hm-link-->", linkNow());
+    var ds = $("hmDraw"); if (ds) ds.innerHTML = areaDraw(api, null, "THE CAR · TAP AN AREA");
+  }
+  /* a tap on the drawing or an area chip: Home opens The car at that area; on The car the area opens or closes in place */
+  function pickArea(api, id) {
+    var onCar = !!(here && here.tab === "thecar");
+    areaOpenId = onCar && areaOpenId === id ? null : id; areaScroll = areaOpenId;
+    (foldMem.car || (foldMem.car = {}))["Areas and parts"] = true;
+    if (onCar) renderBranch(api, "car"); else api.go("thecar");
   }
   /* Know your car: the side view and its five views, all open */
   function renderKnow(api) {
     sweep(api);
-    var vi = VIEWS.map(function (v) { return { id: v.id, num: String(v.num), label: v.n, status: viewStatus(api, v), v: v }; });
+    var vi = VIEWS.map(function (v) { return { id: v.id, num: String(v.num), label: v.n, v: v }; });
     var at = function (it) { return { bay: [70, 74], wheel: [84, 156], cabin: [181, 76], under: [180, 174], body: [334, 116] }[it.id]; };
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>KNOW YOUR CAR</span></div><h2 class="mn-h1">Know your car</h2>' +
+    var h = '<div class="mn-top"><h2 class="mn-h1">Know your car</h2>' +
       "<p>Tap a number to look into that part of the car. Each part has its own pages: what it is, how to check it, service, diagnosis and upgrades.</p></div>" +
       '<button type="button" class="hm-row mn-thiscar" data-jump="tab:my"><span class="hm-b"><span class="hm-t">This car</span><span class="hm-s">Facts decoded from your VIN, the spec sheet, your photos</span></span></button>';
     h += '<div class="mn-figwrap"><div class="mn-kick"><span>FIG. 0 · SIDE VIEW · SCHEMATIC</span></div>' + figure(api, { id: "home", n: "The car", fig: "side" }, vi, null, at) + "</div>";
     h += '<section class="mn-list"><div class="mn-kick"><span>THE FIVE VIEWS</span></div><button type="button" class="mn-ix open" data-ch="0"><span class="n">0</span><span>' + esc(PREFACE.n) + '</span><span class="st"></span></button>' +
       VIEWS.map(function (v) { return '<button type="button" class="mn-ix open" data-view="' + v.id + '"><span class="n">' + v.num + "</span><span>" + esc(v.n) + '</span><span class="st">' + v.items.length + " parts</span></button>"; }).join("") + "</section>";
-    h += alsoHtml(["my", "shop", "kb", "learn"]);
+    h += moreHtml("know");
     $("mnKnow").innerHTML = h;
   }
-  /* ---------- the whole path: done units folded, the current unit open, later units by name only ---------- */
-  function renderPath(api) {
-    sweep(api);
-    var x = compute(api), cur = x.cur;
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>THE PATH</span></div><h2 class="mn-h1">One step at a time</h2>' +
-      "<p>Safety first, then what the car is telling you and its history, then looking and checking one system at a time, each ending with its G1 study and quiz. Then servicing, diagnosing, upgrades, and the test. Each step opens when the one before it is done.</p>" +
-      '<div class="mn-pbar"><i style="width:' + Math.round(x.nDone / STAGES.length * 100) + '%"></i></div><p class="status mn-mono">' + x.nDone + " OF " + STAGES.length + " STEPS DONE</p></div>";
-    UNITS.forEach(function (u) {
-      var ss = STAGES.filter(function (s) { return s.unit === u; }), nd = ss.filter(function (s) { return x.done[s.key]; }).length, here = cur && cur.unit === u, any = ss.some(function (s) { return x.reached[s.key]; });
-      var st = nd === ss.length ? "closed" : here ? "resume" : any ? "open" : "locked";
-      h += '<details class="mn-unitx ' + st + '"' + (here ? " open" : "") + '><summary><span class="n">' + u.num + '</span><span class="b"><span class="t">' + esc(u.t) + '</span><span class="kind">' + (st === "locked" ? "LOCKED · " + ss.length + " STEPS" : nd + " OF " + ss.length + " DONE") + '</span></span><span class="mn-tick" aria-hidden="true">' + (st === "closed" ? "✓" : here ? "●" : "") + "</span></summary>";
-      if (st === "locked") h += '<p class="status">' + esc(u.d) + "</p>";
-      else h += '<p class="status">' + esc(u.d) + '</p><div class="mn-list">' + ss.map(function (s) {
-        var sst = stageState(api, s), lk = sst === "locked";
-        return '<button type="button" class="mn-ix ' + (sst === "done" ? "closed" : sst === "current" ? "resume" : sst === "parked" ? "open" : "locked") + '"' + (lk ? ' aria-disabled="true"' : ' data-jump="' + esc(stageGo(s)) + '"') + '><span class="n">' + s.n + "</span><span>" + esc(stageTitle(s)) + '</span><span class="st">' + (sst === "done" ? "DONE" : sst === "current" ? "● NOW" : sst === "parked" ? "SET ASIDE" : "") + "</span></button>";
-      }).join("") + "</div>";
-      h += "</details>";
-    });
-    $("mnPath").innerHTML = h;
-  }
-  /* open the step the path is on: a chapter on its part page, a study list, a quiz */
-  function goNext(api) {
-    var x = compute(api), s = x.cur; if (!s) { api.go("path"); return; }
-    if (s.kind === "ch") open(api, "ch", s.ch); else api.jump(stageGo(s));
-  }
-  /* ---------- the index: every other page, grouped by what you want to do ---------- */
+  /* ---------- the index: every page, drawn from the tree, branch by branch ---------- */
   function renderIndex(api) {
     sweep(api);
-    var x = compute(api);
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:car">← Home</button><span>INDEX</span></div><h2 class="mn-h1">Every page</h2><p>The back of the book, for looking things up.</p></div>';
-    h += '<section class="mn-list"><div class="mn-kick"><span>THE CAR</span></div><button type="button" class="mn-ix ' + chStatus(api, PREFACE) + '" data-ch="0"><span class="n">0</span><span>' + esc(PREFACE.n) + '</span><span class="st">' + (chStatus(api, PREFACE) === "closed" ? "CLOSED" : PREFACE.steps.filter(function (s, i) { return info(api, PREFACE, i).done; }).length + " / " + PREFACE.steps.length) + "</span></button>" +
-      VIEWS.map(function (v) { var st = viewStatus(api, v), n = v.items.filter(function (it) { return itemClosedN(api, it) === it.chapters.length; }).length; return '<button type="button" class="mn-ix ' + st + '" data-view="' + v.id + '"' + (st === "locked" ? ' aria-disabled="true"' : "") + '><span class="n">' + v.num + "</span><span>" + esc(v.n) + " · " + v.items.length + ' parts</span><span class="st">' + (st === "locked" ? "after " + esc(firstGate(api, v)) : n + " / " + v.items.length) + "</span></button>"; }).join("") + "</section>";
-    h += backMatter(api) + sosHtml();
+    var h = '<div class="mn-top"><h2 class="mn-h1">Index</h2><p>All the pages, by branch.</p></div>';
+    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button></section>";
+    ["care", "fix", "car", "papers"].forEach(function (br) {
+      var root = BRANCH[br].tab, rows = [];
+      folds(br).forEach(function (f) { f.rows.forEach(function (k) { if (k !== "item:0" && shown(k)) rows.push(k); }); });
+      h += '<section class="mn-list tr-index" data-branch="' + br + '"><div class="mn-kick"><button type="button" class="mn-link tr-up" data-jump="tab:' + root + '">' + esc(BRANCH[br].n.toUpperCase()) + "</button></div>" +
+        rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</section>";
+    });
     $("mnIndex").innerHTML = h;
   }
-  /* the first chapter of a view the path reaches */
-  function firstCh(v) { var best = null; v.items.forEach(function (it) { it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!best || s.n < STAGE_OF_CH[best.id].n)) best = c; }); }); return best; }
-  function firstGate(api, v) { var c = firstCh(v); return c ? "step " + STAGE_OF_CH[c.id].n : "later"; }
-  function firstWhy(api, v) { var c = firstCh(v); return c ? why(api, c) : ""; }
-  var BACK = [["kb", "Library"], ["cards", "Flashcards"], ["track", "G1 study and quizzes (optional)"], ["academy", "Training library"], ["health", "Home"], ["records", "Maintenance"], ["fuel", "Fuel & costs"], ["lab", "Data lab"], ["sim", "Simulator"], ["diy", "All DIY jobs"], ["trouble", "Troubleshoot"], ["cases", "Problem cases"], ["bulletins", "Bulletins"], ["upgrades", "Upgrades"], ["reco", "Recommended"], ["my", "My V60 & photos"], ["bay", "Whole-car parts list"], ["engine", "Engine bay map"], ["achieve", "Achievements"], ["today", "Today's notes"], ["index", "Index"], ["path", "The path"], ["story", "Cases"]];
-  /* every other page, grouped by what you want to do; only pages the story has opened are listed */
-  var INDEX = [["Your car", ["know", "my", "bulletins"]], ["Maintain", ["maint", "shop", "plan", "vsched", "reco", "fuel", "diy", "upgrades", "glove", "docs"]], ["Fix & diagnose", ["trouble", "cases", "live"]], ["Learn", ["kb", "learn"]], ["Tools (optional)", ["lab", "track"]], ["Settings", ["settings"]]];
-  /* "see also" on each view and on the other three roots */
-  var ALSO = { bay: ["shop", "diy", "maint"], wheel: ["shop", "diy", "bulletins"], cabin: ["live", "trouble", "my"], under: ["trouble", "shop"], body: ["shop", "upgrades", "bulletins"],
-    glove: ["maint", "fuel", "docs", "bulletins"], live: ["trouble", "cases", "lab"], trouble: ["cases", "bulletins", "shop", "live"], story: ["track", "academy", "kb", "cards", "achieve"] };
-  function seen(tab) { return !!($("p-" + tab) && (!window.V60_GATE || window.V60_GATE.visible(tab))); }
-  function pageName(tab) { var b = BACK.filter(function (x) { return x[0] === tab; })[0]; return NAMES[tab] || (b && b[1]) || tab; }
-  function alsoHtml(tabs, kick) {
-    var vis = (tabs || []).filter(seen);
-    return vis.length ? '<nav class="mn-also" aria-label="' + esc(kick || "See also") + '"><div class="mn-kick"><span>' + esc((kick || "See also").toUpperCase()) + '</span></div><div class="mn-chips">' + vis.map(function (t) { return '<button type="button" class="mn-chip" data-jump="tab:' + t + '">' + esc(pageName(t)) + "</button>"; }).join("") + "</div></nav>" : "";
+  /* ---------- the tree (Kyle, 2026-11-28): every page has one name, one branch and one parent ----------
+     Home, then four branches (Care, Fix, The car, Papers), then their pages: three levels. Every page hangs straight from
+     its branch; only a part page sits one step further in, under its area, which opens in place on The car. b: branch (home, care, fix,
+     car, papers); p: the parent page; g: the fold on the branch page the page sits in; o: order; d: one plain line for
+     the branch page and the Index. The five areas of the car are "view:<id>" (parent: The car) and a part page's parent
+     is always its area ("view:<area>"). A row with jump opens a section inside another page instead of a page of its
+     own. Pages not listed are retired: kept in the code with their data, reached only by window.V60_ALIAS (tidy.js). */
+  var BRANCH = { home: { tab: "car", n: "Home" }, care: { tab: "care", n: "Care", t: "Look after it" }, fix: { tab: "fix", n: "Fix", t: "Something's wrong" }, car: { tab: "thecar", n: "The car", t: "The car" }, papers: { tab: "papers", n: "Papers", t: "Papers" } };
+  var TREE = {
+    car: { n: "Home", b: "home", p: null, o: 0 },
+    care: { n: "Care", b: "care", p: "car", o: 1, d: "Look after it: what is due, the service log, plan and shop." },
+    fix: { n: "Fix", b: "fix", p: "car", o: 2, d: "Something's wrong: a noise, a light, a code, a recall." },
+    thecar: { n: "The car", b: "car", p: "car", o: 3, d: "Every area and part, and what each one does." },
+    papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
+    index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
+    search: { n: "Search", b: "home", p: "car", o: 8, d: "Parts, articles, codes, warning lights and jobs, offline." },
+    maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
+    vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due now and soon", o: 11, d: "The printed rows for this engine, with page numbers." },
+    shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
+    plan: { n: "Your plan", b: "care", p: "care", g: "Plan & shop", o: 21, d: "The jobs you picked, DIY or shop, and the text for a shop quote." },
+    diy: { n: "How-to jobs", b: "care", p: "care", g: "Plan & shop", o: 22, d: "Step-by-step jobs, each with its source." },
+    upgrades: { n: "Upgrades", b: "care", p: "care", g: "Plan & shop", o: 23, d: "Ranked for this car. Prices only where a source listed one." },
+    reco: { n: "Claude's suggestions", b: "care", p: "care", g: "Claude's suggestions", o: 30, d: "Claude's own list, each marked likely or unconfirmed. Not Volvo's schedule." },
+    fuel: { n: "Fuel & costs", b: "care", p: "care", g: "Fuel, costs and drives", o: 40, d: "Fill-ups, real mileage and what the car costs to own." },
+    trouble: { n: "What is happening?", b: "fix", p: "fix", g: "What is happening?", o: 10, d: "Pick what the car is doing. Yes-or-no guides narrow it down." },
+    codes: { n: "Look up a code", b: "fix", p: "fix", g: "What is happening?", o: 11, jump: "tab:diag", d: "What a trouble code means, and your code log." },
+    cases: { n: "Problem cases", b: "fix", p: "fix", g: "Describe it or send a photo", o: 20, d: "Noises, vibration, pulling, brakes, leaks: describe it or send a photo." },
+    bulletins: { n: "Bulletins & recalls", b: "fix", p: "fix", g: "Recalls and bulletins", o: 30, d: "Volvo's repair bulletins and recalls for this car." },
+    live: { n: "Link", b: "fix", p: "fix", g: "Read the car", o: 40, d: "Read the car through the Bluetooth OBD adapter." },
+    lab: { n: "Data lab", b: "fix", p: "fix", g: "Read the car", o: 41, d: "Load a log from a scanner app and chart every channel." },
+    know: { n: "Know your car", b: "car", p: "thecar", g: "Areas and parts", o: 10, d: "The side view with its five areas." },
+    "item:0": { n: PREFACE.n, b: "car", p: "thecar", g: "Areas and parts", o: 11, d: "" },
+    my: { n: "This car", b: "car", p: "thecar", g: "This car", o: 30, d: "Facts decoded from your VIN, the spec sheet, your photos." },
+    kb: { n: "Library", b: "car", p: "thecar", g: "Library and how it works", o: 40, d: "Articles, with sources." },
+    learn: { n: "How it works", b: "car", p: "thecar", g: "Library and how it works", o: 41, d: "How the turbo engine moves air and oil." },
+    glove: { n: "Glovebox", b: "papers", p: "papers", g: "Glovebox and documents", o: 10, d: "Receipts, papers, coverage and tools." },
+    docs: { n: "Documents", b: "papers", p: "papers", g: "Glovebox and documents", o: 11, d: "Any paper about the car, read on this phone and sorted." },
+    unlocks: { n: "Adapters and tools", b: "papers", p: "papers", g: "Adapters and tools", o: 20, d: "What this app cannot do by itself, and a way to get it done." },
+    settings: { n: "Settings", b: "papers", p: "papers", g: "Settings and backup", o: 30, d: "Sync, backup and how much detail the app shows." },
+    track: { n: "G1 study (optional)", b: "papers", p: "papers", g: "G1 study (optional)", o: 40, d: "ASE's G1 tasks and practice quizzes, if you want them." }
+  };
+  VIEWS.forEach(function (v) { TREE["view:" + v.id] = { n: v.n, b: "car", p: "thecar", g: "Areas and parts", o: 12 + (+v.num), d: "", parts: v.items.length, view: v.id }; });
+  /* the key for a place: a tab, an area ("view:<id>") or a part ("item:<id>", whose parent is its area) */
+  function keyOf(loc) { return !loc ? null : loc.tab === "view" ? "view:" + loc.id : loc.tab === "item" ? "item:" + loc.id : loc.tab; }
+  function node(key) {
+    if (TREE[key]) return TREE[key];
+    var m = /^item:(.+)$/.exec(key || ""), it = m && ITEMS.filter(function (q) { return q.id === m[1]; })[0];
+    return it ? { n: it.n, b: "car", p: "view:" + it.view, o: 0 } : null;
   }
-  function backMatter(api) {
-    return INDEX.map(function (g) { return alsoHtml(g[1], g[0]); }).join("");
+  function locOf(key) { var m = /^(view|item):(.+)$/.exec(key); return m ? { tab: m[1], id: m[2] } : { tab: key }; }
+  function nodeName(key) { var n = node(key); return n ? n.n : key; }
+  /* the pages under a parent, in order */
+  function kids(key) { return Object.keys(TREE).filter(function (k) { return TREE[k].p === key; }).sort(function (a, b) { return TREE[a].o - TREE[b].o; }); }
+  /* every row on a branch page, grouped by fold: the branch's own children, each followed by its children */
+  function folds(br) {
+    var root = BRANCH[br].tab, out = [], by = {};
+    kids(root).forEach(function (k) {
+      var g = TREE[k].g || TREE[k].n; if (!by[g]) { by[g] = { g: g, rows: [] }; out.push(by[g]); }
+      by[g].rows.push(k); kids(k).forEach(function (c) { by[g].rows.push(c); });
+    });
+    return out;
   }
-  /* the other roots get their "see also" strip under the page's title and intro, where it is seen without scrolling */
+  function seen(tab) { return !!$("p-" + tab); }
+  function pageName(tab) { return nodeName(tab); }
+  function rowAttr(k) { var n = TREE[k]; return n && n.jump ? 'data-jump="' + esc(n.jump) + '"' : n && n.view ? 'data-view="' + esc(n.view) + '"' : /^item:/.test(k) ? 'data-ch="' + esc(k.slice(5)) + '"' : 'data-jump="tab:' + esc(k) + '"'; }
+  function shown(k) { var n = TREE[k]; return !!n && !!(n.jump || n.view || /^item:/.test(k) || seen(k)); }
+  /* lb: [title, line] in place of the page's own, where a fold of the same name would repeat it */
+  function rowHtml(k, sub, num, st, lb) { var n = TREE[k], t = lb ? lb[0] : n.n, dd = lb ? lb[1] : n.d; return '<button type="button" class="mn-ix tr-row' + (sub ? " sub" : "") + '" ' + rowAttr(k) + ">" + (num != null ? '<span class="n">' + esc(num) + "</span>" : "") + '<span class="b"><span class="t">' + esc(t) + "</span>" + (dd ? '<span class="d">' + esc(dd) + "</span>" : "") + '</span><span class="st">' + esc(st || (n.view ? n.parts + " parts" : "")) + "</span></button>"; }
+  /* a branch page (Kyle, 2026-11-28): the branch name, one plain line, then its folds. A fold is a name with one line
+     about what is in it; it opens in place to its pages. At most five folds, never more than two deep: on The car each
+     area opens its parts in place. Fix opens with "What is happening?" (the symptom list). #hmBrDraw is the slot for the
+     car drawing on The car. */
+  var BR_LEDE = { care: "What is due, the service log, plans and shopping.", fix: "Pick what the car is doing, or look something up.", car: "Every area and part, and what each one does.", papers: "Receipts, documents, tools and settings." };
+  var FOLD_D = { "Areas and parts": "The five areas of the car, and the parts in each.", "Due now and soon": "Volvo's schedule against your service log, and the log itself.", "Plan & shop": "What the car needs by section or by need, your plan, how-to jobs, then upgrades.", "Claude's suggestions": "Claude's own list, each marked how sure it is. Not Volvo's schedule.", "Fuel, costs and drives": "Recorded drives from the iPhone app, fill-ups and what the car costs.", "What is happening?": "Start from what the car is doing, or from a code.", "Read the car": "Link reads the car through the adapter. The Data lab charts a saved log.", "Library and how it works": "Articles with sources, and how the turbo engine moves air and oil.", "Glovebox and documents": "Receipts, coverage and tools, and any other paper about the car." };
+  /* Care (Kyle, 2026-11-28): the one place for what the car needs. Each fold shows its content in place, then the pages
+     under it: the due list (the same list Home's Coming due shows the top of), the catalog's groups by need, Claude's top
+     suggestions (their own list, with how sure Claude is), the Recorded drives card. A fold with nothing to show in place
+     and one page stays a plain link. top: html before the rows; after: html after the row with that key; st: a row's
+     right-hand note. */
+  var FOLD_ID = { "Due now and soon": "due", "Plan & shop": "shop", "Claude's suggestions": "reco", "Fuel, costs and drives": "fuel" };
+  var FOLD_EXTRA = {
+    "Due now and soon": function (api) { return { top: window.V60_HOME && window.V60_HOME.due ? window.V60_HOME.due(api) + '<div class="row tr-act"><button type="button" class="quiet" data-jump="tab:records">Log a service</button></div>' : "" }; },
+    "Plan & shop": function (api) { return window.V60_SHOP && window.V60_SHOP.fold ? window.V60_SHOP.fold(api) : {}; },
+    "Claude's suggestions": function (api) { return { top: window.V60_RECO && window.V60_RECO.foldHtml ? window.V60_RECO.foldHtml(api) : "", lb: { reco: ["All of Claude's suggestions", "Each with its evidence and sources, and Done or Not interested."] } }; },
+    "Fuel, costs and drives": function (api) { return { top: window.V60_DRIVES && window.V60_DRIVES.html ? window.V60_DRIVES.html(api) : "" }; }
+  };
+  function extraFor(api, br, g) { if (br !== "care" || !FOLD_EXTRA[g]) return {}; try { return FOLD_EXTRA[g](api) || {}; } catch (e) { console.error("care fold", g, e); return {}; } }
+  /* which folds are open, per branch, kept for the session so a redraw does not close what you opened; "fold:<id>" opens one */
+  var foldMem = {}, foldWant = null;
+  function dueCount(api) { try { return window.V60_HOME ? window.V60_HOME.schedule(api).filter(function (r) { return r.rank < 3; }).length : 0; } catch (e) { return 0; } }
+  var FIX_LISTED = { "Describe it or send a photo": 1, "Recalls and bulletins": 1 };
+  function renderBranch(api, br) {
+    var B = BRANCH[br], root = B.tab, el = $("mnBr-" + root); if (!el) return;
+    var h = '<div class="mn-top"><h2 class="mn-h1">' + esc(B.t) + '</h2><p class="tr-lede">' + esc(BR_LEDE[br]) + "</p></div>";
+    if (br === "car") h += '<div id="hmBrDraw" class="hm-slot" data-slot="drawing">' + areaDraw(api, areaOpenId) + '<button type="button" class="mn-link" data-jump="tab:know">Know your car: every view as a list</button></div>';
+    var first = true, mem = foldMem[br] || (foldMem[br] = {}), want = foldWant; foldWant = null;
+    h += folds(br).map(function (f) {
+      var rows = f.rows.filter(shown).filter(function (k) { return !(br === "car" && k === "know"); }), isNow = br === "fix" && f.g === "What is happening?"; if (isNow) rows = []; if (br === "fix" && FIX_LISTED[f.g]) return ""; if (!rows.length && !isNow) return "";
+      var lead = TREE[rows[0]] || {}, desc = FOLD_D[f.g] || lead.d || "", pill = "", ex = extraFor(api, br, f.g), after = ex.after || {}, st = ex.st || {}, fid = FOLD_ID[f.g] || "";
+      /* a fold that would hold one page, with nothing to show in place, is a plain link to that page under its own name */
+      if (rows.length === 1 && !isNow && !lead.view && !ex.top && !after[rows[0]]) { first = false; return '<button type="button" class="tr-fold tr-go" ' + rowAttr(rows[0]) + (fid ? ' data-fold="' + fid + '"' : "") + '><span class="tr-sum"><span class="tr-t">' + esc(lead.n) + '</span><span class="tr-d">' + esc(lead.d || desc) + '</span></span><span class="tr-ar" aria-hidden="true">→</span></button>'; }
+      if (br === "care" && f.g === "Due now and soon") { var dn = dueCount(api); if (dn) pill = '<span class="pill watch">' + dn + " due</span>"; }
+      var open = want ? fid === want : mem[f.g] != null ? mem[f.g] : first || (br === "car" && f.g === "Areas and parts"); first = false;
+      if (want) mem[f.g] = open;
+      var body = isNow ? fixNowHtml() : "";
+      if (ex.top) body += '<div class="tr-inline">' + ex.top + "</div>";
+      body += rows.map(function (k) {
+        var n = TREE[k], sub = n.p !== root;
+        if (!n.view) return rowHtml(k, sub, null, st[k], (ex.lb || {})[k]) + (after[k] || "");
+        var v = VIEWS.filter(function (q) { return q.id === n.view; })[0];
+        return '<details class="tr-area" data-area="' + esc(v.id) + '"' + (areaOpenId === v.id ? " open" : "") + '><summary class="mn-ix tr-row"><span class="n">' + v.num + '</span><span class="b"><span class="t">' + esc(v.n) + '</span></span><span class="st">' + v.items.length + " parts</span></summary><div class=\"tr-rows\">" +
+          v.items.map(function (it) { return '<button type="button" class="mn-ix tr-row sub" data-item="' + esc(it.id) + '"><span class="n">' + esc(it.num) + '</span><span class="b"><span class="t">' + esc(it.n) + "</span></span></button>"; }).join("") +
+          '<button type="button" class="mn-ix tr-row sub" data-view="' + esc(v.id) + '"><span class="b"><span class="t">' + esc(v.n) + ": the drawing</span></span></button></div></details>";
+      }).join("");
+      return '<details class="mn-fold tr-fold"' + (fid ? ' data-fold="' + fid + '"' : "") + ' data-g="' + esc(f.g) + '"' + (open ? " open" : "") + '><summary><span class="tr-sum"><span class="tr-t">' + esc(f.g) + '</span><span class="tr-d">' + esc(desc) + "</span></span>" + pill + '<span class="tr-pm" aria-hidden="true"></span></summary><div class="tr-rows">' + body + "</div></details>";
+    }).join("");
+    el.innerHTML = h;
+    if (areaScroll) { var ae = el.querySelector('details.tr-area[data-area="' + areaScroll + '"]'); areaScroll = null; if (ae && ae.scrollIntoView) try { ae.scrollIntoView({ block: "start" }); } catch (e) {} }
+    if (want) { var fe = el.querySelector('[data-fold="' + want + '"]'); if (fe && fe.scrollIntoView) try { fe.scrollIntoView({ block: "start" }); } catch (e) {} }
+  }
+  /* fold:<id> opens that fold on its branch page (due, shop, reco, fuel on Care) */
+  function openFold(api, id) {
+    var br = null; Object.keys(FOLD_ID).forEach(function (g) { if (FOLD_ID[g] === id) ["care", "fix", "car", "papers"].forEach(function (b) { if (folds(b).some(function (f) { return f.g === g; })) br = b; }); });
+    if (!br) return false;
+    foldWant = id; api.go(BRANCH[br].tab); return true;
+  }
+  /* "More in <branch>": the pages beside this one and under it, at the foot of every full page in the tree */
+  var OWN = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, know: 1, view: 1, item: 1, index: 1 };
+  function moreHtml(tab) {
+    var n = TREE[tab]; if (!n || !n.p) return "";
+    var list = kids(tab).concat(kids(n.p).filter(function (k) { return k !== tab; })).filter(function (k) { return !TREE[k].view && !/^item:/.test(k) && shown(k); });
+    var br = BRANCH[n.b];
+    return list.length ? '<nav class="mn-also" aria-label="More in ' + esc(br.n) + '"><div class="mn-kick"><span>' + esc(("More in " + br.n).toUpperCase()) + '</span></div><div class="mn-chips">' + list.map(function (k) { return '<button type="button" class="mn-chip" ' + rowAttr(k) + ">" + esc(TREE[k].n) + "</button>"; }).join("") + "</div></nav>" : "";
+  }
   function rootAlso(tab) {
-    var p = $("p-" + tab); if (!p || !ALSO[tab]) return;
-    var el = $("also-" + tab); if (!el) { el = document.createElement("div"); el.id = "also-" + tab; el.className = "mn mn-alsotop"; }
-    var h = p.querySelector("h2"), after = h && h.nextElementSibling && h.nextElementSibling.classList.contains("lede") ? h.nextElementSibling : h;
-    if (after) { if (after.nextSibling !== el) after.parentNode.insertBefore(el, after.nextSibling); } else if (p.firstChild !== el) p.insertBefore(el, p.firstChild);
-    el.innerHTML = alsoHtml(ALSO[tab]);
+    var p = $("p-" + tab); if (!p || OWN[tab] || !TREE[tab]) return;
+    var el = $("also-" + tab); if (!el) { el = document.createElement("div"); el.id = "also-" + tab; el.className = "mn mn-alsofoot"; }
+    if (p.lastElementChild !== el) p.appendChild(el);
+    el.innerHTML = moreHtml(tab);
   }
 
   /* ---------- a view ---------- */
   function renderView(api) {
     sweep(api);
     var v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; if (!v) { api.go("car"); return; }
-    var d = D(api), items = v.items.map(function (it) { return { id: it.id, num: it.num, label: it.n, status: itemStatus(api, it), it: it }; });
-    var sel = ui.item && items.some(function (q) { return q.id === ui.item && q.it.view === v.id; }) ? ui.item : (d.sel[v.id] || (resumeChapter(api) && resumeChapter(api).item && resumeChapter(api).item.view === v.id ? resumeChapter(api).item.id : null) || (items.filter(function (q) { return q.status === "new" || q.status === "resume"; })[0] || items.filter(function (q) { return q.status !== "locked"; })[0] || items[0]).id);
+    var d = D(api), items = v.items.map(function (it) { return { id: it.id, num: it.num, label: it.n, it: it }; });
+    var sel = ui.item && items.some(function (q) { return q.id === ui.item && q.it.view === v.id; }) ? ui.item : (d.sel[v.id] && items.some(function (q) { return q.id === d.sel[v.id]; }) ? d.sel[v.id] : items[0].id);
     d.sel[v.id] = sel;
     var pv = d.views[v.id], photo = pv && pv.photo ? (api.state.photos || []).filter(function (p) { return p.id === pv.photo; })[0] : null;
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" data-jump="tab:know">← Know your car</button><span>VIEW ' + v.num + "</span></div>" +
-      '<div class="mn-title"><h2>' + esc(v.n) + '</h2><div class="mn-seg" role="group" aria-label="Figure"><button type="button" data-fm="draw" aria-pressed="' + !photo + '">Drawing</button><button type="button" data-fm="photo" aria-pressed="' + !!photo + '">Your photo</button></div></div></div>' + toastHtml();
+    var h = '<div class="mn-top"><div class="mn-kick"><span>AREA ' + v.num + "</span></div>" +
+      '<div class="mn-title"><h2>' + esc(v.n) + '</h2><div class="mn-seg" role="group" aria-label="Figure"><button type="button" data-fm="draw" aria-pressed="' + !photo + '">Drawing</button><button type="button" data-fm="photo" aria-pressed="' + !!photo + '">Your photo</button></div></div></div>';
     h += '<div class="mn-figwrap"><div class="mn-kick"><span>FIG. ' + v.num + "-1 · " + esc(photo ? "YOUR PHOTO, " + photo.date : (FIG[v.fig] || FIG.side).cap.toUpperCase() + " · SCHEMATIC") + "</span>" + (photo ? '<button type="button" class="mn-link" data-arrange="1" aria-pressed="' + ui.arrange + '">' + (ui.arrange ? "Done moving" : "Move points") + "</button>" : "") + "</div>" + figure(api, v, items, sel, function (it) { return it.it.at; }) +
       (ui.arrange ? '<p class="status">Drag a number to where that part really is on your photo. Positions are saved as you go.</p>' : "") + "</div>";
     if (ui.fm === "photo" && !photo) h += photoPicker(api, v);
     var si = items.filter(function (q) { return q.id === sel; })[0];
     if (si) {
-      var it = si.it, open = itemOpen(api, it), nx = nextChapter(api, it), nc = itemClosedN(api, it), cases = caseFor(api, it);
-      h += '<article class="mn-sheet"><div class="mn-kick"><span>ITEM ' + esc(it.num) + '</span><span class="mn-mono">' + nc + " of " + it.chapters.length + " chapter" + (it.chapters.length === 1 ? "" : "s") + " closed</span></div><h3>" + esc(it.n) + "</h3>" + segs(api, it) +
-        "<p>" + esc(open ? (nx ? ({ "new": "New: ", resume: "Pick up at ", open: "Next: " })[chStatus(api, nx)] + nx.id + " " + nx.t + ". " + nx.d : "Closed. " + it.d) : it.d) + "</p>" +
-        (cases.length ? '<p class="status">Pointed at by the case <b>' + cases.map(function (c) { return esc(c.t); }).join(", ") + "</b></p>" : "") +
-        (open ? '<button type="button" class="mn-cta" data-item="' + it.id + '">Open ' + esc(it.num) + " " + esc(it.n) + ' <span aria-hidden="true">→</span></button>' : '<p class="mn-locked">Locked. ' + esc(why(api, it.chapters[0])) + "</p>") + "</article>";
+      var it = si.it;
+      h += '<article class="mn-sheet"><div class="mn-kick"><span>PART ' + esc(it.num) + "</span></div><h3>" + esc(it.n) + "</h3><p>" + esc(it.d) + "</p>" +
+        '<button type="button" class="mn-cta" data-item="' + it.id + '">Open ' + esc(it.num) + " " + esc(it.n) + ' <span aria-hidden="true">→</span></button></article>';
     }
-    h += '<section class="mn-list"><div class="mn-kick"><span>ITEMS IN THIS VIEW</span></div>' + items.map(function (q) {
-      var it = q.it, stat, nx = nextChapter(api, it);
-      if (q.status === "locked") stat = (function () { var b = null; it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!b || s.n < b.n)) b = s; }); return b ? "step " + b.n : "later"; })();
-      else if (q.status === "new") stat = "NEW · " + (nx ? nx.id : ""); else if (q.status === "resume") stat = "● " + (nx ? nx.id : ""); else if (q.status === "closed") stat = "CLOSED"; else stat = itemClosedN(api, it) + " / " + it.chapters.length;
-      return '<button type="button" class="mn-ix ' + q.status + '" data-item="' + it.id + '"' + (q.status === "locked" ? ' aria-disabled="true"' : "") + '><span class="n">' + esc(it.num) + "</span><span>" + esc(it.n) + '</span><span class="st">' + esc(stat) + "</span></button>";
-    }).join("") + "</section>" + alsoHtml(ALSO[v.id]);
+    h += '<section class="mn-list"><div class="mn-kick"><span>PARTS IN THIS AREA</span></div>' + items.map(function (q) {
+      var it = q.it;
+      return '<button type="button" class="mn-ix" data-item="' + it.id + '"><span class="n">' + esc(it.num) + "</span><span>" + esc(it.n) + '</span><span class="st">' + it.chapters.length + " chapters</span></button>";
+    }).join("") + "</section>";
     $("mnView").innerHTML = h;
   }
-  function caseFor(api, it) { return (window.V60_STORY ? window.V60_STORY.cases : []).filter(function (c) { return (CASE_OPENS[c.id] || []).some(function (id) { return CH[id] && CH[id].item === it; }) && window.V60_STORY.available(c); }); }
   var VIEW_PHOTO = { bay: ["bay"], wheel: ["tread", "sidewall", "brake"], cabin: ["dash", "other", "interior"], body: ["other", "label"], under: ["leak"] };
   function photoPicker(api, v) {
     var kinds = VIEW_PHOTO[v.id] || ["other"], ph = (api.state.photos || []).filter(function (p) { return kinds.indexOf(p.kind) >= 0; }).slice(-8).reverse();
@@ -393,7 +425,7 @@
      the lesson, the job or the troubleshooter inside it, so nothing sends you to another page to read. ---------- */
   var TREE_UI = {};
   function kid(k) { return "mn-train-" + k.replace(/[^a-z0-9]/gi, "_"); }
-  function goBtn(o, k) { return '<button type="button" class="' + (o.done ? "quiet" : "") + '" data-go="' + esc(o.go) + '" data-k="' + esc(k) + '">' + (o.done ? "Open again" : "Go") + "</button>"; }
+  function goBtn(o, k) { return '<button type="button" class="' + (o.tick && o.done ? "quiet" : "") + '" data-go="' + esc(o.go) + '" data-k="' + esc(k) + '">' + (o.tick && o.done ? "Open again" : "Go") + "</button>"; }
   function manBtn(s, k) { return '<button type="button" class="quiet" data-man="' + esc(s.manual || k) + '">Mark done</button>'; }
   function treeHtml(api, id, k) {
     var tr = tree(id); if (!tr) return "";
@@ -410,19 +442,16 @@
     else if (s.mission) h += '<div class="mn-inl mn-train" id="' + kid(k) + '"></div>';
     else if (s.diy) h += window.V60_DIYUI ? '<div class="mn-inl">' + window.V60_DIYUI.html(api, s.diy) + "</div>" : '<div class="row">' + goBtn(o, k) + "</div>";
     else if (s.tree) h += treeHtml(api, s.tree, k);
-    else h += '<div class="row">' + (o.go ? goBtn(o, k) : "") + (o.manual && !o.done ? manBtn(s, k) : "") + "</div>";
+    else h += '<div class="row">' + (o.go ? goBtn(o, k) : "") + (o.tick && o.manual && !o.done ? manBtn(s, k) : "") + "</div>";
     return h;
   }
   function chapterHtml(api, c, d, x) {
-    var st = chStatus(api, c), done = c.steps.filter(function (s, i) { return info(api, c, i).done; }).length, it = c.item;
-    var right = st === "closed" ? '<span class="mn-stamp">CLOSED ' + esc((d.closed[c.id] || "").slice(5).replace("-", "·")) + "</span>" : st === "locked" ? '<span class="mn-mono">' + esc(lockedAfter(api, c).toUpperCase()) + "</span>" : st === "new" ? '<span class="mn-mono mn-amber">NEW</span>' : st === "resume" ? '<span class="mn-mono mn-amber">● ' + done + " / " + c.steps.length + "</span>" : '<span class="mn-mono">' + done + " / " + c.steps.length + "</span>";
-    var h = '<section class="mn-chs ' + st + '" id="ch-' + esc(c.id) + '"><div class="mn-chh2"><span class="mn-num' + (st === "new" || st === "resume" ? " amber" : "") + '">' + esc(c.id) + '</span><div class="b"><h3>' + esc(c.t) + (it ? ' <span class="mn-tier">' + esc(TIER[c.tier].split(" ")[0]) + "</span>" : "") + "</h3><p>" + esc(c.d) + (c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p></div>" + right + "</div>";
-    if (st === "locked") return h + '<p class="mn-locked">' + esc(why(api, c)) + "</p></section>";
+    var it = c.item;
+    var h = '<section class="mn-chs" id="ch-' + esc(c.id) + '"><div class="mn-chh2"><span class="mn-num">' + esc(c.id) + '</span><div class="b"><h3>' + esc(c.t) + (it ? ' <span class="mn-tier">' + esc(TIER[c.tier].split(" ")[0]) + "</span>" : "") + "</h3><p>" + esc(c.d) + (c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p></div></div>";
     h += '<div class="mn-steps">' + c.steps.map(function (s, i) {
-      var o = info(api, c, i), k = stepKey(c, i), open = ui.openStep === k;
-      return '<details class="mn-stepx' + (o.done ? " done" : "") + '" data-k="' + esc(k) + '"' + (open ? " open" : "") + '><summary><span class="n">' + (i + 1) + '</span><span class="b"><span class="t">' + esc(o.t) + '</span><span class="kind">' + esc(o.kind.toUpperCase()) + (o.optional ? " · OPTIONAL" : "") + "</span></span><span class=\"mn-tick\" aria-label=\"" + (o.done ? "done" : "not yet") + '">' + (o.done ? "✓" : "") + "</span></summary><div class=\"mn-stepb\">" + (open ? stepBody(api, c, i, o, k) : "") + "</div></details>";
+      var o = info(api, c, i), k = stepKey(c, i), open = ui.openStep === k, td = o.tick && o.done;
+      return '<details class="mn-stepx' + (td ? " done" : "") + '" data-k="' + esc(k) + '"' + (open ? " open" : "") + '><summary><span class="n">' + (i + 1) + '</span><span class="b"><span class="t">' + esc(o.t) + '</span><span class="kind">' + esc(o.kind.toUpperCase()) + (o.optional ? " · OPTIONAL" : "") + "</span></span>" + (o.tick ? '<span class="mn-tick" aria-label="' + (td ? "done" : "not yet") + '">' + (td ? "✓" : "") + "</span>" : "") + '</summary><div class="mn-stepb">' + (open ? stepBody(api, c, i, o, k) : "") + "</div></details>";
     }).join("") + "</div>";
-    /* the path and story-case positions ("Path: step 49 of 113", "Case: step 2 of 5") were retired with the game layer (2026-11-28) */
     return h + "</section>";
   }
   /* after something inside an open step changes (a quiz graded, a job ticked), update the ticks without redrawing the page */
@@ -430,9 +459,8 @@
     bust(); var x = compute(api), root = $("mnItem"); if (!root) return;
     root.querySelectorAll("details.mn-stepx").forEach(function (dt) {
       var k = dt.getAttribute("data-k"), c = CH[k.split(":")[0]], i = +k.split(":")[1]; if (!c || !c.steps[i]) return;
-      var o = info(api, c, i), tick = dt.querySelector(".mn-tick"); dt.classList.toggle("done", o.done); if (tick) { tick.textContent = o.done ? "✓" : ""; tick.setAttribute("aria-label", o.done ? "done" : "not yet"); }
+      var o = info(api, c, i), tick = dt.querySelector(".mn-tick"), td = o.tick && o.done; dt.classList.toggle("done", td); if (tick) { tick.textContent = td ? "✓" : ""; tick.setAttribute("aria-label", td ? "done" : "not yet"); }
     });
-    CHLIST.forEach(function (c) { var sec = $("ch-" + c.id); if (!sec) return; var st = chStatus(api, c); ["new", "resume", "open", "closed", "locked"].forEach(function (k) { sec.classList.toggle(k, st === k); }); });
     if (sweep(api)) renderItem(api);
   }
   function mountOpen(api) {
@@ -450,103 +478,161 @@
       '<p class="status">Rate it after you look. Ratings feed the home page\'s findings.</p><div class="seg mn-rateseg" role="group" aria-label="Rating">' +
       [0, 1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-rate="' + esc(pid) + ":" + n + '" aria-pressed="' + (r === n) + '">' + (n ? n + " " + L[n] : L[0]) + "</button>"; }).join("") + "</div></details>";
   }
+  /* ---------- the part page's Plan & shop section (Kyle, 2026-11-28: one page per part) ----------
+     The Plan & shop catalog's items for this part (shop.js draws each row and its four ways: check it yourself, do it
+     yourself only with a sourced step-by-step, have a shop do it, ask Claude). It sits after Know, Check and Service,
+     before Diagnose and Upgrade. Only one item is open at a time; its four ways are drawn when it opens. */
+  function shopIds(api, it) { return it && window.V60_SHOP && window.V60_SHOP.ids ? window.V60_SHOP.ids(api, it.id) : []; }
+  function shopSection(api, it) {
+    if (!shopIds(api, it).length) return "";
+    var pn = Object.keys((api.mod("shop") || {}).plan || {}).length;
+    return '<section class="mn-chs mn-spsec" id="ch-shop"><div class="mn-chh2"><span class="mn-num" aria-hidden="true"></span><div class="b"><h3>Plan &amp; shop</h3><p>What it costs, and four ways to deal with it: check it yourself, do it yourself (only with a sourced step-by-step), have a shop do it, or ask Claude. Prices appear only where a source gives one, and are estimates.</p></div></div>' +
+      '<div class="mn-steps" id="mnShopRows">' + window.V60_SHOP.partRows(api, it.id, ui.openShop) + "</div>" +
+      '<p class="status mn-spfoot"><button type="button" class="mn-link" data-jump="tab:plan">Your plan' + (pn ? " (" + pn + (pn === 1 ? " job" : " jobs") + ")" : "") + '</button> · <button type="button" class="mn-link" data-jump="tab:shop">The whole car in Plan &amp; shop</button></p></section>';
+  }
+  /* after adding to the plan or opening another item: redraw only the rows, so an open lesson above stays as it is */
+  function redrawShop(api) {
+    var el = $("mnShopRows"), it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; if (!el || !it || $("p-item").hidden) return;
+    el.innerHTML = window.V60_SHOP.partRows(api, it.id, ui.openShop);
+    var f = el.parentNode.querySelector(".mn-spfoot [data-jump=\"tab:plan\"]"), pn = Object.keys((api.mod("shop") || {}).plan || {}).length;
+    if (f) f.textContent = "Your plan" + (pn ? " (" + pn + (pn === 1 ? " job" : " jobs") + ")" : "");
+  }
+  /* the door you came through decides where the part page opens (Kyle, 2026-11-28): from Care, Plan & shop with its
+     first item open (or Service, then Check, when the part has no Plan & shop items); from Fix, Diagnose with its first
+     step open; from The car (or anywhere else), the top of the page, which is Know */
+  function land(api, it) {
+    var L = ui.land; ui.land = null; if (!it || !L) return;
+    var first = function (t) { return it.chapters.filter(function (c) { return c.tier === t; })[0]; };
+    if (L === "fix") { var dc = first("D"); if (dc) { ui.openCh = dc.id; ui.openStep = null; } }
+    else if (L === "care") {
+      var ids = shopIds(api, it);
+      if (ids.length) { ui.openShop = ids[0]; ui.scrollShop = ids[0]; }
+      else { var sc = first("S") || first("C"); if (sc) { ui.openCh = sc.id; ui.openStep = null; } }
+    }
+  }
   function renderItem(api) {
     sweep(api);
     var d = D(api), x = compute(api), it = ui.item === "0" ? null : ITEMS.filter(function (q) { return q.id === ui.item; })[0];
     if (ui.item !== "0" && !it) { api.go("car"); return; }
-    var chapters = it ? it.chapters : [PREFACE], v = it ? it.viewObj : null, nc = chapters.filter(function (c) { return x.closed[c.id]; }).length;
+    land(api, it);
+    var chapters = it ? it.chapters : [PREFACE], v = it ? it.viewObj : null;
     /* arriving at a chapter opens it (the glow stops) and makes it the one to pick up */
     if (ui.openCh && CH[ui.openCh] && x.open[ui.openCh]) { var oc = CH[ui.openCh]; if (!d.opened[oc.id]) d.opened[oc.id] = api.todayStr(); if (!x.closed[oc.id]) d.last = oc.id; if (!ui.openStep) for (var i = 0; i < oc.steps.length; i++) if (!info(api, oc, i).done) { ui.openStep = stepKey(oc, i); break; } api.save(); bust(); x = compute(api); }
     var areas = it && window.V60_TRACK ? window.V60_TRACK.areaOf(it.id) : [];
-    var h = '<div class="mn-top"><div class="mn-kick"><button type="button" class="mn-link" ' + (v ? 'data-view="' + v.id + '">← ' + esc(v.n) : 'data-jump="tab:know">← Know your car') + "</button><span>" + (it ? "PART " + esc(it.num) + " · VIEW " + v.num : "CHAPTER 0") + "</span></div>" +
-      '<h2 class="mn-h1">' + esc(it ? it.n : PREFACE.n) + '</h2><div class="mn-prog">' + segs(api, { chapters: chapters }) + '<span class="mn-mono">' + nc + " / " + chapters.length + " closed</span></div>" +
-      "</div>" + toastHtml();
+    var h = '<div class="mn-top"><div class="mn-kick"><span>' + (it ? "PART " + esc(it.num) + " · " + esc(v.n.toUpperCase()) : "THE CAR") + "</span></div>" +
+      '<h2 class="mn-h1">' + esc(it ? it.n : PREFACE.n) + "</h2></div>";
     if (it) {
       h += "<p>" + esc(it.d) + "</p>";
       var spec = (it.spec || []).slice(), dot = lastDot(api, it); if (dot) spec.push(["DOT read from your photo", dot + " (unconfirmed)"]);
       h += rateHtml(api, it);
       if (spec.length) h += '<details class="mn-fold"' + (spec.length <= 3 ? " open" : "") + '><summary><span class="mn-kick"><span>YOUR CAR · ' + spec.length + " FACTS</span>" + (dot ? '<span class="mn-amber">UNCONFIRMED WHERE SAID</span>' : "") + '</span></summary><dl class="mn-spec">' + spec.map(function (s) { return "<div><dt>" + esc(s[0]) + "</dt><dd>" + esc(s[1]) + "</dd></div>"; }).join("") + "</dl></details>";
     }
-    h += chapters.map(function (c) { return chapterHtml(api, c, d, x); }).join("");
+    var cut = chapters.map(function (c) { return c.tier === "D" || c.tier === "U"; }).indexOf(true); if (cut < 0) cut = chapters.length;
+    h += chapters.slice(0, cut).map(function (c) { return chapterHtml(api, c, d, x); }).join("") + shopSection(api, it) + chapters.slice(cut).map(function (c) { return chapterHtml(api, c, d, x); }).join("");
     /* the G1 task box left the part page with the game layer (2026-11-28); the G1 shelf stays in the Index */
     if (false && it && window.V60_TRACK && window.V60_TRACK.tasksFor) {
       var g1 = window.V60_TRACK.tasksFor(it.id);
       if (g1.length) h += '<details class="mn-fold"><summary><span class="mn-kick"><span>ON THE G1 · ' + g1.length + (g1.length === 1 ? " TASK" : " TASKS") + '</span></span></summary><div class="mn-list">' + g1.map(function (t) { return '<button type="button" class="mn-ix" data-jump="task:' + esc(t.id) + '"><span class="n">' + esc(t.id) + "</span><span>" + esc(t.t) + "</span></button>"; }).join("") + "</div></details>";
     }
     if (it) {
-      var facts = glossary(it), known = facts.filter(function (f) { return !window.V60_KNOW || window.V60_KNOW.fact(f); });
+      var facts = glossary(it);
       var ph = (api.state.photos || []).filter(function (p) { return (it.photo || []).indexOf(p.kind) >= 0 || (it.part && p.part === it.part); }).slice(-4).reverse();
-      h += '<details class="mn-fold"><summary><span class="mn-kick"><span>GLOSSARY · ' + known.length + "</span><span>EVIDENCE · " + ph.length + " PHOTO" + (ph.length === 1 ? "" : "S") + "</span></span></summary>" +
-        (facts.length ? '<div class="mn-chips">' + facts.map(function (f) { var k = known.indexOf(f) >= 0; return k ? '<button type="button" class="mn-chip" data-jump="ask:' + esc(f.q) + '">' + esc(f.q.replace(/\?$/, "")) + "</button>" : '<span class="mn-chip locked" aria-label="locked term">' + "■".repeat(Math.max(4, Math.min(10, Math.round(f.q.length / 4)))) + "</span>"; }).join("") + "</div>" + (known.length < facts.length ? '<p class="status">Locked terms open with the chapters.</p>' : "") : "") +
+      h += '<details class="mn-fold"><summary><span class="mn-kick"><span>GLOSSARY · ' + facts.length + "</span><span>EVIDENCE · " + ph.length + " PHOTO" + (ph.length === 1 ? "" : "S") + "</span></span></summary>" +
+        (facts.length ? '<div class="mn-chips">' + facts.map(function (f) { return '<button type="button" class="mn-chip" data-jump="ask:' + esc(f.q) + '">' + esc(f.q.replace(/\?$/, "")) + "</button>"; }).join("") + "</div>" : "") +
         (ph.length ? '<div class="mn-thumbs">' + ph.map(function (p) { return '<button type="button" data-jump="tab:my"><img src="' + esc(api.photoUrl(p)) + '" alt="' + esc(p.kind) + " photo from " + esc(p.date) + '"><span>' + esc(p.date) + "</span></button>"; }).join("") + "</div>" : '<p class="status">No photos of this part yet.</p>') + '<button type="button" class="quiet" data-jump="tab:my">Photos</button></details>';
     }
     $("mnItem").innerHTML = h;
     mountOpen(api);
     if (ui.openCh) { var sec = $("ch-" + ui.openCh); ui.openCh = null; if (sec && sec.scrollIntoView) setTimeout(function () { sec.scrollIntoView({ block: "start" }); }, 0); }
+    else if (ui.scrollShop) { var sx = $("mnItem").querySelector('[data-spx="' + ui.scrollShop + '"]'); ui.scrollShop = null; if (sx && !sx.previousElementSibling) sx = $("ch-shop"); if (sx && sx.scrollIntoView) setTimeout(function () { sx.scrollIntoView({ block: "start" }); }, 0); }
   }
   /* the item's glossary: facts on its topics, the ones that mention the part first, eight at most */
   function glossary(it) {
     var words = (it.n.toLowerCase() + " " + it.id).split(/[^a-z]+/).filter(function (w) { return w.length > 2 && w !== "and" && w !== "the"; });
     return (window.V60_FACTS || []).filter(function (f) { return (it.tags || []).indexOf(f.tag) >= 0; }).map(function (f, i) { var txt = ((f.k || "") + " " + f.q).toLowerCase(), sc = 0; words.forEach(function (w) { if (txt.indexOf(w) >= 0) sc++; }); return { f: f, sc: sc, i: i }; }).sort(function (a, b) { return b.sc - a.sc || a.i - b.i; }).slice(0, 8).map(function (x) { return x.f; });
   }
-  /* glossary terms unlock with the chapters: each closed chapter of an item opens its share of the item's eight */
-  function unlockTerms(api) {
-    var K = window.V60_KNOW; if (!K || !K.discover) return;
-    var x = compute(api);
-    ITEMS.forEach(function (it) {
-      var closed = it.chapters.filter(function (c) { return x.closed[c.id]; }).length; if (!closed) return;
-      var g = glossary(it), n = Math.ceil(g.length * closed / it.chapters.length);
-      g.slice(0, n).forEach(function (f) { if (!K.fact(f)) K.discover("f", f.id); });
-    });
-  }
   function lastDot(api, it) { if ((it.photo || []).indexOf("sidewall") < 0) return null; var ps = (api.state.photos || []).filter(function (p) { return p.ai && p.ai.dot; }); return ps.length ? ps[ps.length - 1].ai.dot : null; }
-  function lockedAfter(api, c) { var s = STAGE_OF_CH[c.id]; return s ? "step " + s.n : "later"; }
-  function caseStepsFor(api, c) {
-    var out = []; if (!window.V60_STORY) return out;
-    var gos = c.steps.map(function (s, i) { return info(api, c, i).go; });
-    window.V60_STORY.cases.forEach(function (cs) { cs.steps.forEach(function (s, k) { if (s.go && gos.indexOf(s.go) >= 0 && !out.some(function (o) { return o.c === cs; })) out.push({ c: cs, k: k }); }); });
-    return out;
-  }
 
-  /* ---------- crumb: "← Back to …" on every page that is not one of the four roots or the manual itself ----------
-     trail holds where you came from, newest last. A root clears it; the manual's own pages keep their own back links. */
-  var NAMES = { car: "Home", my: "This car", know: "Know your car", maint: "Maintenance", vsched: "Volvo's 2016 schedule", shop: "Plan & shop", plan: "Your plan", trouble: "Fix & diagnose", settings: "Settings", story: "Cases", path: "The path", glove: "Glovebox", live: "Link", docs: "Documents", diag: "Diagnose", learn: "How it works", unlocks: "Unlocks: beyond the app", today: "Today" };
-  var TAB_ROOT = { car: 1, maint: 1, trouble: 1, glove: 1, live: 1 }, trail = [], here = null, goingBack = false;
+  /* ---------- the top line (Kyle, 2026-11-28, Q3): a small Back arrow that retraces your steps, and a parent line
+     drawn from the tree that names where the page lives ("↑ The car · Engine bay"). trail holds where you came from,
+     newest last; a branch page or Home clears it. Each bar button reopens where you last were in its branch, with that
+     branch's own trail (last[branch]); tapping the branch you are in goes to its branch page. ---------- */
+  var ROOT_TABS = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1 }, trail = [], here = null, goingBack = false, nextTrail = null, last = {};
   function where(tab) {
     if (tab === "view") { var v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; return v && { tab: "view", id: v.id, label: v.n }; }
-    if (tab === "item") { if (ui.item === "0") return { tab: "item", id: "0", label: "0 " + PREFACE.n }; var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it && { tab: "item", id: it.id, label: it.num + " " + it.n }; }
-    var b = BACK.filter(function (x) { return x[0] === tab; })[0];
-    return { tab: tab, label: NAMES[tab] || (b && b[1]) || tab };
+    if (tab === "item") { if (ui.item === "0") return { tab: "item", id: "0", label: PREFACE.n }; var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it && { tab: "item", id: it.id, label: it.n }; }
+    return { tab: tab, label: nodeName(tab) };
   }
+  /* the parent's key, and the line that names it: "Home", a branch, or "branch · parent" */
+  function parentKey(key) { var n = node(key); return n ? n.p : key === "car" ? null : "car"; }
+  function upLabel(key) {
+    var pk = parentKey(key); if (!pk) return "";
+    var pn = node(pk); if (!pn || pk === "car") return "Home";
+    var br = BRANCH[pn.b];
+    return pk === br.tab ? br.n : br.n + " · " + pn.n;
+  }
+  function sameLoc(a, b) { return !!(a && b && keyOf(a) === keyOf(b)); }
   function crumb(api, tab) {
-    var el = $("crumb"), now = where(tab), prev = here;
+    var el = $("crumb"), now = where(tab) || { tab: tab, label: tab }, prev = here, key = keyOf(now), n = node(key);
     here = now;
-    if (TAB_ROOT[tab]) trail = [];
-    else if (!goingBack && prev && prev.tab !== tab) trail.push(prev);
+    if (nextTrail) { trail = nextTrail; nextTrail = null; }
+    else if (ROOT_TABS[tab]) trail = [];
+    else if (!goingBack && prev && !sameLoc(prev, now)) trail.push(prev);
     goingBack = false;
     if (trail.length > 20) trail = trail.slice(-20);
     ui.from = trail.length ? trail[trail.length - 1] : null;
+    if (n && n.b !== "home") last[n.b] = { loc: now, trail: trail.slice() };
     if (!el) return;
-    if (tab === "view" || tab === "item" || tab === "know" || tab === "index" || TAB_ROOT[tab] || !ui.from) { el.hidden = true; el.innerHTML = ""; return; }
-    el.hidden = false; el.innerHTML = '<button type="button" class="mn-link" data-back="1">← Back to ' + esc(ui.from.label) + "</button>";
+    if (tab === "car") { el.hidden = true; el.innerHTML = ""; return; }
+    var pk = parentKey(key);
+    el.hidden = false;
+    el.innerHTML = (ui.from ? '<button type="button" class="cr-back" data-back="1" aria-label="Back to ' + esc(ui.from.label) + '" title="Back to ' + esc(ui.from.label) + '"><span aria-hidden="true">←</span></button>' : "") +
+      (pk ? '<button type="button" class="cr-up" data-up="' + esc(pk) + '" aria-label="Up to ' + esc(nodeName(pk)) + '"><span aria-hidden="true">↑ </span>' + esc(upLabel(key)) + "</button>" : "") + hereHtml(tab);
+  }
+  /* the "you are here" car: on an area page and on a part page (not the preface) */
+  function hereHtml(tab) {
+    if (tab === "view") return hereDraw(ui.view, "thecar");
+    if (tab === "item") { var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it ? hereDraw(it.view, "view:" + it.view) : ""; }
+    return "";
+  }
+  function goLoc(api, loc) {
+    if (!loc) { api.go("car"); return; }
+    if (loc.tab === "item") { ui.item = loc.id; var it = ITEMS.filter(function (q) { return q.id === loc.id; })[0]; if (it) ui.view = it.view; api.go("item"); }
+    else if (loc.tab === "view") { ui.view = loc.id; ui.item = null; api.go("view"); }
+    else api.go(loc.tab);
   }
   function goBack(api) {
     var f = trail.pop(); goingBack = true;
-    if (!f) { api.go("car"); return; }
-    if (f.tab === "item") { ui.item = f.id; api.go("item"); } else if (f.tab === "view") { ui.view = f.id; api.go("view"); } else api.go(f.tab);
+    if (!f) { goingBack = false; api.go("car"); return; }
+    goLoc(api, f);
+  }
+  function goUp(api, key) { goLoc(api, locOf(key)); }
+  /* the bar: Home always goes Home; a branch reopens where you last were in it, or its branch page */
+  function barGo(api, sec) {
+    var br = null; Object.keys(BRANCH).forEach(function (b) { if (BRANCH[b].tab === sec) br = b; });
+    if (!br) { api.go(sec); return; }
+    var cur = here && node(keyOf(here)), L = last[br];
+    if (br === "home" || (cur && cur.b === br) || !L) { api.go(BRANCH[br].tab); return; }
+    nextTrail = L.trail.slice(); goLoc(api, L.loc);
   }
 
   /* ---------- wiring ---------- */
   function open(api, kind, id) {
     if (kind === "view") { ui.view = id; ui.item = null; ui.arrange = false; ui.fm = null; api.go("view"); }
-    else if (kind === "item") { var it = ITEMS.filter(function (q) { return q.id === id; })[0]; if (!it) return; if (ui.item !== id) ui.openStep = null; ui.item = id; ui.view = it.view; api.go("item"); }
-    else if (kind === "ch") { if (id === "legend") { legend(api); return; } if (!CH[id]) return; ui.openCh = id; ui.openStep = null; if (CH[id].item) { ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); }
+    else if (kind === "item") { var it = ITEMS.filter(function (q) { return q.id === id; })[0]; if (!it) return; if (ui.item !== id) { ui.openStep = null; ui.openShop = null; } ui.door = doorNow(); ui.land = ui.door; ui.item = id; ui.view = it.view; api.go("item"); }
+    else if (kind === "ch" || kind === "lesson") {
+      /* lesson:<mission id> (an old mission: link): the part page with that lesson's step open in place */
+      var step = null; if (kind === "lesson") { CHLIST.some(function (c) { return c.steps.some(function (q, i) { if (q.mission === id) { step = stepKey(c, i); return true; } return false; }); }); if (!step) return false; id = step.split(":")[0]; }
+      if (!CH[id]) return false; ui.door = doorNow(); ui.land = null; ui.openCh = id; ui.openStep = step; if (CH[id].item) { if (ui.item !== CH[id].item.id) ui.openShop = null; ui.item = CH[id].item.id; ui.view = CH[id].item.view; } else ui.item = "0"; api.go("item"); return true; }
+    /* spart:<shop item id> (shop:<id> from shop.js): its part page, with that item open in the Plan & shop section */
+    else if (kind === "spart") {
+      var pid = window.V60_SHOP && window.V60_SHOP.partOf ? window.V60_SHOP.partOf(id) : null, pit = pid && ITEMS.filter(function (q) { return q.id === pid; })[0]; if (!pit) return;
+      if (ui.item !== pid) ui.openStep = null;
+      ui.door = doorNow(); ui.land = null; ui.openShop = id; ui.scrollShop = id; ui.item = pid; ui.view = pit.view; api.go("item");
+    }
   }
-  function legend(api) {
-    var el = $("mnHome"); if (!el) return; var k = el.querySelector(".mn-legend"); if (k) { k.remove(); return; }
-    var div = document.createElement("div"); div.className = "mn-legend"; div.innerHTML = '<span><i class="mn-hs open">1</i> open</span><span><i class="mn-hs locked">2</i> locked</span><span><i class="mn-hs new">3</i> new, not opened yet</span><span><i class="mn-hs resume">4</i> where you left off</span><span><i class="mn-hs closed">5</i> closed</span>';
-    var fw = el.querySelector(".mn-figwrap"); if (fw) fw.appendChild(div);
-  }
+  /* the branch of the page you are on; on a part page, the door you came through to it */
+  function doorNow() { if (!here) return null; if (here.tab === "item") return ui.door; var n = node(keyOf(here)); return n ? n.b : null; }
   function drag(api, box, btn, e) {
     var v = VIEWS.filter(function (q) { return q.id === box.getAttribute("data-fig"); })[0]; if (!v) return;
     var d = D(api), pv = d.views[v.id]; if (!pv) return; var id = btn.getAttribute("data-hs");
@@ -570,10 +656,24 @@
     d.views[v.id] = { photo: photoId, pins: pins }; ui.arrange = true; ui.fm = null; api.save();
   }
   function wire(api) {
-    ["mnHome", "mnView", "mnItem", "mnIndex", "mnPath"].forEach(function (id) {
-      var root = $(id);
+    ["mnHome", "mnKnow", "mnView", "mnItem", "mnIndex", "mnPath", "mnBr-care", "mnBr-fix", "mnBr-thecar", "mnBr-papers"].forEach(function (id) {
+      var root = $(id); if (!root) return;
       root.addEventListener("toggle", function (e) {
-        var dt = e.target; if (!dt.matches || !dt.matches("details.mn-stepx")) return;
+        var dt = e.target;
+        if (dt.matches && dt.matches("details.tr-fold") && dt.parentNode === root) { var bk = id.slice(5) === "thecar" ? "car" : id.slice(5); (foldMem[bk] || (foldMem[bk] = {}))[dt.getAttribute("data-g")] = dt.open; return; }
+        if (dt.matches && dt.matches("details.tr-area[data-area]")) {
+          var aid = dt.getAttribute("data-area");
+          if (dt.open) { areaOpenId = aid; Array.prototype.forEach.call(root.querySelectorAll("details.tr-area[data-area]"), function (o) { if (o !== dt && o.open) o.open = false; }); markArea(root, aid); }
+          else if (areaOpenId === aid) { areaOpenId = null; markArea(root, null); }
+          return;
+        }
+        if (dt.matches && dt.matches("details.sp-px")) {
+          var sid = dt.getAttribute("data-spx");
+          if (dt.open) { if (ui.openShop === sid) return; ui.openShop = sid; redrawShop(api); }
+          else if (ui.openShop === sid) ui.openShop = null;
+          return;
+        }
+        if (!dt.matches || !dt.matches("details.mn-stepx")) return;
         var k = dt.getAttribute("data-k");
         if (dt.open) { if (ui.openStep === k) return; ui.openStep = k; var c = CH[k.split(":")[0]], d = D(api); if (c) { if (!d.opened[c.id]) d.opened[c.id] = api.todayStr(); if (!compute(api).closed[c.id]) d.last = c.id; api.save(); bust(); } renderItem(api); }
         else if (ui.openStep === k) { ui.openStep = null; if (api.trainReset) api.trainReset(); }
@@ -581,10 +681,11 @@
       root.addEventListener("click", function (e) {
         var t = e.target, b;
         if (id === "mnItem" && t.closest && t.closest(".mn-train")) { setTimeout(function () { refreshTicks(api); }, 0); return; }
+        if ((b = t.closest("[data-areago]"))) { pickArea(api, b.getAttribute("data-areago")); return; }
         if ((b = t.closest("[data-hs]"))) {
           if (ui.arrange) return;
           var fig = b.closest(".mn-fig").getAttribute("data-fig"), hs = b.getAttribute("data-hs");
-          if (fig === "home") { var hv = VIEWS.filter(function (q) { return q.id === hs; })[0]; if (hv && viewStatus(api, hv) === "locked") { ui.homeNote = hv.n + " is not open yet. " + firstWhy(api, hv); renderHome(api); } else if (hv) open(api, "view", hs); } else { ui.item = hs; var vv = VIEWS.filter(function (q) { return q.id === fig; })[0]; if (vv) D(api).sel[vv.id] = hs; renderView(api); }
+          if (fig === "home") { var hv = VIEWS.filter(function (q) { return q.id === hs; })[0]; if (hv) pickArea(api, hs); } else { ui.item = hs; var vv = VIEWS.filter(function (q) { return q.id === fig; })[0]; if (vv) D(api).sel[vv.id] = hs; renderView(api); }
           return;
         }
         if ((b = t.closest("[data-view]"))) { if (b.getAttribute("aria-disabled") === "true") { ui.selView = b.getAttribute("data-view"); if (id === "mnHome") { renderHome(api); var s = root.querySelector(".mn-sheet"); if (s) s.scrollIntoView({ block: "nearest" }); } return; } open(api, "view", b.getAttribute("data-view")); return; }
@@ -600,41 +701,33 @@
           TREE_UI[k2] = path; var nn = tr.n[path[path.length - 1]]; if (nn && !nn.q) { D(api).went[k2] = 1; api.save(); bust(); }
           renderItem(api); return;
         }
-        if ((b = t.closest("[data-park]"))) { var pk = b.getAttribute("data-park"), pd = D(api); if (STAGE_BY_KEY[pk] && STAGE_BY_KEY[pk].park) { pd.parked[pk] = api.todayStr(); api.save(); bust(); renderHome(api); } return; }
         if ((b = t.closest("[data-fm]"))) { var m = b.getAttribute("data-fm"), v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; if (!v) return; if (m === "draw") { var dd = D(api); delete dd.views[v.id]; ui.arrange = false; ui.fm = null; api.save(); } else ui.fm = "photo"; renderView(api); return; }
         if ((b = t.closest("[data-arrange]"))) { ui.arrange = !ui.arrange; renderView(api); return; }
         if ((b = t.closest("[data-usephoto]"))) { var v2 = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; if (v2) usePhoto(api, v2, b.getAttribute("data-usephoto")); renderView(api); return; }
       });
       root.addEventListener("pointerdown", function (e) { if (!ui.arrange) return; var b = e.target.closest && e.target.closest("[data-hs]"); if (b) drag(api, b.closest(".mn-fig"), b, e); });
     });
-    var cr = $("crumb"); if (cr) cr.addEventListener("click", function (e) { if (e.target.closest("[data-back]")) goBack(api); });
+    var cr = $("crumb"); if (cr) cr.addEventListener("click", function (e) { var u; if (e.target.closest("[data-back]")) goBack(api); else if ((u = e.target.closest("[data-up]"))) goUp(api, u.getAttribute("data-up")); });
   }
 
   window.V60_MANUAL = {
     data: DATA, chapters: CH, status: function (id) { return API ? chStatus(API, CH[id]) : null; }, open: function (id) { return API ? !!compute(API).open[id] : false; },
-    closed: function (id) { return API ? !!compute(API).closed[id] : false; }, resume: function () { return API ? resumeChapter(API) : null; }, newCount: function () { return API ? newList(API).length : 0; },
-    needed: function () { return API ? neededTabs(API) : {}; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
-    /* closed, or set aside on the path: what the certification track counts as hands-on work done */
-    settled: function (id) { if (!API) return false; var x = compute(API), s = STAGE_OF_CH[id]; return !!x.closed[id] || !!(s && x.d.parked[s.key]); }
+    closed: function (id) { return API ? !!compute(API).closed[id] : false; }, bust: bust, sweep: function () { if (API) return sweep(API); }, go: function (kind, id) { if (API) open(API, kind, id); },
+    /* an old mission:<id> link: true when a part page holds that lesson (core falls back to the lesson's own page) */
+    lesson: function (id) { return API ? !!open(API, "lesson", id) : false; },
+    redrawShop: function () { if (API) redrawShop(API); }, door: function () { return ui.door; },
+    /* closed, or set aside on the old path (its saved mark): what the G1 shelf counts as hands-on work done */
+    settled: function (id) { if (!API) return false; var x = compute(API); return !!x.closed[id] || !!x.d.parked["ch:" + id]; }
   };
-  /* the path, for the track, the story and the tests */
-  window.V60_PATH = {
-    units: UNITS, stages: STAGES,
-    current: function () { return API ? compute(API).cur : null; },
-    done: function () { return API ? compute(API).nDone : 0; },
-    state: function (key) { return API && STAGE_BY_KEY[key] ? stageState(API, STAGE_BY_KEY[key]) : null; },
-    reached: function (key) { return !API || !!compute(API).reached[key]; },
-    taskStage: function (id) { return STAGE_OF_TASK[id] || null; },
-    taskReached: function (id) { var s = STAGE_OF_TASK[id]; return !API || !s || !!compute(API).reached[s.key]; },
-    chStage: function (id) { return STAGE_OF_CH[id] || null; },
-    title: stageTitle,
-    /* a Go link from elsewhere (a case step) is reached when some open chapter uses it, or no chapter does */
-    goStage: function (go) {
-      if (!API || !go) return null; var x = compute(API), first = null, ok = false;
-      CHLIST.forEach(function (c) { c.steps.forEach(function (s, i) { if (info(API, c, i).go !== go) return; var st = STAGE_OF_CH[c.id]; if (!st) return; if (x.open[c.id]) ok = true; if (!first || st.n < first.n) first = st; }); });
-      return ok || !first ? null : first;
-    },
-    next: function () { if (API) goNext(API); }
+  /* the tree, for core's bar (which branch a page is in, what a bar button opens) and the tests */
+  window.V60_TREE = {
+    tree: TREE, branches: BRANCH, node: node, kids: kids, folds: folds,
+    key: function (tab) { return keyOf(where(tab) || { tab: tab }); },
+    /* the bar button (section id) a page lights: car (Home), care, fix, thecar or papers; null for a retired page */
+    section: function (tab) { var n = node(keyOf(where(tab) || { tab: tab })); return n ? BRANCH[n.b].tab : null; },
+    parent: function (tab) { return parentKey(keyOf(where(tab) || { tab: tab })); },
+    upLabel: function (tab) { return upLabel(keyOf(where(tab) || { tab: tab })); },
+    bar: function (sec) { if (API) barGo(API, sec); }
   };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
@@ -645,18 +738,21 @@
       { id: "view", section: "car", label: "View", order: 2, hidden: true, html: '<div id="mnView" class="mn"></div>' },
       { id: "item", section: "car", label: "Part", order: 3, hidden: true, html: '<div id="mnItem" class="mn"></div>' },
       { id: "index", section: "car", label: "Index", order: 4, hidden: true, html: '<div id="mnIndex" class="mn"></div>' },
-      { id: "path", section: "car", label: "The path", order: 5, hidden: true, html: '<div id="mnPath" class="mn"></div>' }
+      /* the four branch pages (bar roots since 2026-11-28) */
+      { id: "care", section: "care", label: "Care", order: 1, html: '<div id="mnBr-care" class="mn mn-branch"></div>' },
+      { id: "fix", section: "fix", label: "Fix", order: 1, html: '<div id="mnBr-fix" class="mn mn-branch"></div>' },
+      { id: "thecar", section: "thecar", label: "The car", order: 1, html: '<div id="mnBr-thecar" class="mn mn-branch"></div>' },
+      { id: "papers", section: "papers", label: "Papers", order: 1, html: '<div id="mnBr-papers" class="mn mn-branch"></div>' }
     ],
     init: function (api) {
-      API = api; installGate(); wire(api);
+      API = api; wire(api);
       /* a rating tapped on a part page: core saves it; redraw the part so the choice shows */
       document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("#mnItem button[data-rate]"); if (b) setTimeout(function () { renderItem(api); }, 0); });
     },
-    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "path") renderPath(api); },
+    render: function (api, tab) { bust(); if (tab === "car") renderHome(api); else if (tab === "know") renderKnow(api); else if (tab === "view") renderView(api); else if (tab === "item") renderItem(api); else if (tab === "index") renderIndex(api); else if (tab === "care" || tab === "fix" || tab === "papers") renderBranch(api, tab); else if (tab === "thecar") renderBranch(api, "car"); },
     refresh: function (api) { bust(); },
     shown: function (api, tab) { crumb(api, tab); rootAlso(tab); if (tab !== "item" && api.trainReset) api.trainReset(); },
     clean: function (v) { return v && typeof v === "object" ? v : {}; },
-    xp: function (api) { var d = api.mod("manual"); if (!d || !d.closed) return 0; return Object.keys(d.closed).length * 15 + (d.closed["0"] ? 15 : 0); },
-    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "path") { if (id === "next") goNext(api); else api.go("path"); return true; } return false; }
+    jump: function (api, kind, id) { if (kind === "view" || kind === "item" || kind === "ch") { open(api, kind, id); return true; } if (kind === "fold") return openFold(api, id); if (kind === "path") { api.go("car"); return true; } /* the old path's links land on Home */ return false; }
   });
 })();
