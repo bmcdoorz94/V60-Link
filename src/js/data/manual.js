@@ -96,7 +96,7 @@ window.V60_MANUAL_DATA = (function () {
       chapters: [
         { tier: "K", t: "Know it", d: "What the numbers on a sidewall mean, how to read the DOT date, and what the placard on the door pillar is for.", steps: [{ mission: "m-tires" }] },
         { tier: "C", t: "Check it", d: "Pressure cold against the placard, tread at three points per tire, the DOT date on each sidewall. On your four tires.", time: "About 15 minutes, cold tires", steps: [{ mission: "m-psi" }, { mission: "m-tread" }, { photo: "sidewall", t: "Photograph one sidewall", why: "The app reads the DOT date on your phone and flags a tire past 6 years.", go: "tab:my" }] },
-        { tier: "S", t: "Service it", d: "Setting pressures and recalibrating the indirect monitor, the sealing kit, changing a wheel.", steps: [{ diy: "j-tires" }, { kb: "a-tirekit" }] },
+        { tier: "S", t: "Service it", d: "Setting pressures and recalibrating the indirect monitor, the sealing kit, changing a wheel.", steps: [{ diy: "j-tires" }, { kb: "a-tirekit" }, { diy: "j-wheel" }, { diy: "j-wheels" }] },
         { tier: "D", t: "Diagnose it", d: "The light that won't go out, vibration at speed, uneven wear, and bulletin TJ29818.", steps: [{ tree: "tpms" }, { tree: "vibe" }, { kb: "a-tpms" }] },
         { tier: "U", t: "Upgrade it", d: "A matched set chosen for Austin heat and rain, with the cost against the benefit.", steps: [{ upg: "tires" }] }
       ] },
@@ -214,14 +214,14 @@ window.V60_MANUAL_DATA = (function () {
       ] },
     { id: "glass", view: "body", num: "5.3", n: "Glass & tint", d: "Chips, cracks, and the peeling tint on your side windows.", part: "glass", tags: ["Ownership"], at: [237, 75],
       chapters: [
-        { tier: "S", t: "Service it", d: "Removing peeling tint without damaging the defroster lines.", steps: [{ diy: "j-tintoff" }] },
+        { tier: "S", t: "Service it", d: "Cleaning the glass and screens the Volvo way, and removing peeling tint without damaging the defroster lines.", steps: [{ diy: "j-glass" }, { diy: "j-tintoff" }] },
         { tier: "U", t: "Upgrade it", d: "New tint within Texas law, with the cost against the benefit.", steps: [{ upg: "tint" }] }
       ] },
     { id: "paint", view: "body", num: "5.4", n: "Paint & body", d: "Washing, polishing, coating, and the small dents.", part: "rust", tags: ["Ownership"], at: [237, 128],
       spec: [["Colour code, door label", "717-46. The name is unconfirmed; the paint is black in your photos"]],
       chapters: [
         { tier: "K", t: "Know it", d: "Washing and paint care, Volvo's way.", steps: [{ kb: "a-wash" }] },
-        { tier: "S", t: "Service it", d: "Wash, then polish and wax by Volvo's guidance.", steps: [{ diy: "j-wash" }, { diy: "j-polish" }] },
+        { tier: "S", t: "Service it", d: "Wash, polish and wax by Volvo's guidance, and touch up stone chips.", steps: [{ diy: "j-wash" }, { diy: "j-polish" }, { diy: "j-chips" }] },
         { tier: "U", t: "Upgrade it", d: "A ceramic coating, and paintless dent repair for the small dents.", steps: [{ upg: "ceramic" }, { upg: "dents" }, { diy: "j-ceramic" }] }
       ] },
     { id: "roof", view: "body", num: "5.5", n: "Roof & cargo", d: "A rack for a bike, skis or cargo.", tags: ["Upgrades"], at: [229, 48],
