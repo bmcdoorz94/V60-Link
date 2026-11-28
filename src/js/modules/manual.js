@@ -357,6 +357,7 @@
   function renderIndex(api) {
     sweep(api);
     var h = '<div class="mn-top"><h2 class="mn-h1">Index</h2><p>All the pages, by branch.</p></div>';
+    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button></section>";
     ["care", "fix", "car", "papers"].forEach(function (br) {
       var root = BRANCH[br].tab, rows = [];
       folds(br).forEach(function (f) { f.rows.forEach(function (k) { if (k !== "item:0" && shown(k)) rows.push(k); }); });
@@ -382,6 +383,7 @@
     thecar: { n: "The car", b: "car", p: "car", o: 3, d: "Every area and part, and what each one does." },
     papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
     index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
+    search: { n: "Search", b: "home", p: "car", o: 8, d: "Parts, articles, codes, warning lights and jobs, offline." },
     maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
     vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due now and soon", o: 11, d: "The printed rows for this engine, with page numbers." },
     shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },

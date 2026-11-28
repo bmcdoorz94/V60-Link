@@ -699,3 +699,16 @@ a.hm-row { text-decoration: none; }
 .tr-rows > .tr-kick { margin: 10px 0 0 1.4em; }
 /* a fold opened by a link (fold:<id>) lands below the sticky top line */
 .mn-branch .tr-fold { scroll-margin-top: 60px; }
+
+/* Search (2026-11-28): the box on Home, the button in every header, the results page */
+.srbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; min-width: 32px; }
+.srbtn svg { flex: none; }
+.askbar.sr-home input, #srForm input { font-size: 16px; min-height: 44px; }
+.askbar.sr-home button, #srForm button { min-height: 44px; }
+.sr-g { margin: 16px 0 0; }
+.sr-g .mn-kick span:last-child { font-family: var(--font-data); }
+.sr-fact { margin: 8px 0; }
+.sr-more summary { cursor: pointer; min-height: 36px; display: flex; align-items: center; color: var(--muted); font-size: 13px; }
+.sr-ask { margin: 22px 0 0; }
+.sr-q { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.srbody { margin: 6px 0 0; }

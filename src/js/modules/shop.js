@@ -281,6 +281,7 @@
   }
   window.V60_SHOP = { fold: foldParts, counts: function (api) { API = api; var all = build(api); return { need: count(all, "need"), rec: count(all, "rec"), opt: count(all, "opt"), up: count(all, "up") }; },
     /* for the part page: which items sit on a part, its rows, and which part an item lives on */
+    list: function (api) { API = api; return build(api).map(function (x) { return { id: x.id, t: x.t, why: x.why }; }); },
     ids: function (api, pid) { API = api; return partList(api, pid).map(function (x) { return x.id; }); }, partRows: partRows, partOf: partOf };
 
   /* ---------- sending to Claude on the PC ---------- */
