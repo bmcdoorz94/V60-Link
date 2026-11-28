@@ -1,5 +1,6 @@
 {
  "app.css": "dist-artifact/app.css",
+ "js/data/answers.js": "dist-artifact/js/data/answers.js",
  "js/data/articles.js": "dist-artifact/js/data/articles.js",
  "js/data/codebook.js": "dist-artifact/js/data/codebook.js",
  "js/data/dashmsg.js": "dist-artifact/js/data/dashmsg.js",
@@ -41,6 +42,7 @@
  "js/modules/guide.js": "dist-artifact/js/modules/guide.js",
  "js/modules/tidy.js": "dist-artifact/js/modules/tidy.js",
  "js/modules/omanual.js": "dist-artifact/js/modules/omanual.js",
+ "js/modules/answers.js": "dist-artifact/js/modules/answers.js",
  "js/modules/search.js": "dist-artifact/js/modules/search.js",
  "js/core.js": "dist-artifact/js/core.js"
 }

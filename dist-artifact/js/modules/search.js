@@ -50,10 +50,10 @@
     Object.keys(T).forEach(function (k) { var n = T[k]; if (/:/.test(k) || !n.p || k === "search") return; out.push({ g: "page", t: n.n, k: "", d: n.d || "", jump: n.jump || "tab:" + k }); });
     cache = out; return out;
   }
-  var GROUPS = [["warn", "Warning lights"], ["msg", "Dash messages"], ["code", "Trouble codes"], ["part", "Parts of the car"], ["art", "Articles"], ["fact", "Facts"], ["job", "How-to jobs"], ["shop", "Plan & shop items"], ["guide", "Guides"], ["page", "Pages"]];
+  var GROUPS = [["warn", "Warning lights"], ["msg", "Dash messages"], ["ans", "Your answers"], ["code", "Trouble codes"], ["part", "Parts of the car"], ["art", "Articles"], ["fact", "Facts"], ["job", "How-to jobs"], ["shop", "Plan & shop items"], ["guide", "Guides"], ["page", "Pages"]];
 
   function run(api, q) {
-    var toks = qtoks(q), res = { warn: [], msg: [], code: [], part: [], art: [], fact: [], job: [], shop: [], guide: [], page: [] };
+    var toks = qtoks(q), res = { ans: [], warn: [], msg: [], code: [], part: [], art: [], fact: [], job: [], shop: [], guide: [], page: [] };
     if (!toks.length) return res;
     var seen = {}, all = entries(api);
     ["warn", "part", "job", "shop", "guide", "page"].forEach(function (g) {
@@ -63,6 +63,7 @@
       m.sort(function (a, b) { return b.s - a.s; }).forEach(function (x) { if (seen[x.e.jump]) return; seen[x.e.jump] = 1; res[g].push(x.e); });
     });
     /* messages on the driver display (data/dashmsg.js), worst first; the row opens the message on its page */
+    if (window.V60_ANSWERS) window.V60_ANSWERS.find(toks).slice(0, MAX).forEach(function (a) { res.ans.push({ g: "ans", t: a.t, d: a.short || a.q, jump: "ans:" + a.id }); });
     if (window.V60_DASH) window.V60_DASH.find(toks.join(" ")).forEach(function (x) { res.msg.push({ g: "msg", t: x.m, d: window.V60_DASH.sysName(x) + ". Volvo's manual p. " + x.pg + ".", sev: x.sev, jump: "msg:" + x.id }); });
     var CODES = api.CODES || {}, cm = /\b([pcbu][0-3][0-9a-f]{3})\b/i.exec(q);
     if (cm) { var d = api.decodeCode(cm[1]); if (d.valid) res.code.push({ g: "code", code: d.code, t: d.code, d: d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".", more: d.known ? "Common causes: " + d.known.c : "" }); }
@@ -105,7 +106,8 @@
   }
   function askHtml(api) {
     var hint = api.sample() ? "Claude answers here, using the matches above." : (window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host()) ? "Sends your question and the best matches to Claude on your PC." : "Your PC is not set up here. You can copy the question and ask in Claude.";
-    return '<section class="sr-ask"><div class="mn-kick"><span>NOT HERE?</span></div><div class="row"><button type="button" id="srAsk">Ask Claude</button></div><p class="status">' + esc(hint) + '</p><p class="status" id="srMsg" role="status"></p>' +
+    return '<section class="sr-research"><div class="mn-kick"><span>WANT A PAGE ON IT?</span></div><p class="status">Research this builds one page for your question: what your car needs, how to tell, the ways to do it compared, what to buy and where, with sources. Claude on your PC writes it, and it is saved under Answers.</p><div class="row"><button type="button" id="srResearch">Research this</button></div></section>' +
+      '<section class="sr-ask"><div class="mn-kick"><span>JUST A QUICK QUESTION?</span></div><div class="row"><button type="button" class="quiet" id="srAsk">Ask Claude</button></div><p class="status">' + esc(hint) + '</p><p class="status" id="srMsg" role="status"></p>' +
       '<div id="srCopy" hidden><label class="sr" for="srQ">The question</label><textarea id="srQ" readonly rows="4" class="sr-q"></textarea><div class="row"><button type="button" class="quiet" data-sr-copy="1">Copy the question</button></div></div><div class="answer" id="srAI" hidden></div></section>';
   }
   function render(api) {
@@ -156,7 +158,7 @@
   }
 
   /* ---------- the box on Home and the button in every header ---------- */
-  var HOME_BOX = '<form class="askbar light sr-home" id="srHomeForm" role="search"><label for="srHomeIn" class="sr">Search the car</label><input id="srHomeIn" type="search" placeholder="Oil, P0420, tire light, timing belt…" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button></form>';
+  var HOME_BOX = '<form class="askbar light sr-home" id="srHomeForm" role="search"><label for="srHomeIn" class="sr">Search the car</label><input id="srHomeIn" type="search" placeholder="Oil, P0420, tire light, timing belt…" autocomplete="off" enterkeyhint="search"><button type="submit">Search</button></form><button type="button" class="mn-link sr-ans" data-jump="ans:list">Your answers: a page for each question ›</button>';
   function fillHome() { var s = $("hmSearch"); if (s && !s.firstElementChild) s.innerHTML = HOME_BOX; }
   function addButton() {
     if ($("srBtn")) return;
@@ -183,8 +185,9 @@
         clearTimeout(sr.tm); sr.tm = setTimeout(function () { sr.q = ($("srIn").value || "").trim(); render(api); }, 150);
       });
       document.addEventListener("click", function (e) {
-        var b = e.target.closest && e.target.closest("#srAsk,[data-sr-code],[data-sr-copy]"); if (!b) return;
-        if (b.id === "srAsk") askClaude(api, b);
+        var b = e.target.closest && e.target.closest("#srAsk,#srResearch,[data-sr-code],[data-sr-copy]"); if (!b) return;
+        if (b.id === "srResearch") { if (window.V60_ANSWERS && sr.q.trim()) window.V60_ANSWERS.research(sr.q.trim(), sr.facts); }
+        else if (b.id === "srAsk") askClaude(api, b);
         else if (b.hasAttribute("data-sr-copy")) copyQ();
         else { var inp = $("codeIn"); api.go("diag"); if (inp) { inp.value = b.getAttribute("data-sr-code"); inp.dispatchEvent(new Event("input", { bubbles: true })); } }
       });

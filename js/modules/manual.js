@@ -241,7 +241,8 @@
   function renderIndex(api) {
     sweep(api);
     var h = '<div class="mn-top"><h2 class="mn-h1">Index</h2><p>All the pages, by branch.</p></div>';
-    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button></section>";
+    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button>" +
+      '<button type="button" class="mn-ix tr-row" data-jump="ans:list"><span class="b"><span class="t">Answers</span><span class="d">' + esc(TREE.answers.d) + "</span></span></button></section>";
     ["care", "fix", "car", "papers"].forEach(function (br) {
       var root = BRANCH[br].tab, rows = [];
       folds(br).forEach(function (f) { f.rows.forEach(function (k) { if (k !== "item:0" && shown(k)) rows.push(k); }); });
@@ -266,6 +267,7 @@
     papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
     index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
     search: { n: "Search", b: "home", p: "car", o: 8, d: "Parts, articles, codes, warning lights and jobs, offline." },
+    answers: { n: "Answers", b: "home", p: "car", o: 7, jump: "ans:list", d: "One page per question you asked: what your car needs, the ways to do it, what to buy." },
     maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
     vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due now and soon", o: 11, d: "The printed rows for this engine, with page numbers." },
     shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
@@ -526,6 +528,9 @@
       '<h2 class="mn-h1">' + esc(it ? it.n : PREFACE.n) + "</h2></div>";
     if (it) {
       h += "<p>" + esc(it.d) + "</p>";
+      /* answers about this part (answers.js), one line each */
+      var ansP = window.V60_ANSWERS && window.V60_ANSWERS.forPart ? window.V60_ANSWERS.forPart(it.id) : [];
+      if (ansP.length) h += '<div class="mn-ans"><span class="mn-kick"><span>YOUR ANSWERS</span></span>' + ansP.slice(0, 4).map(function (x) { return '<button type="button" class="mn-link" data-jump="ans:' + esc(x.id) + '">' + esc(x.t) + " ›</button>"; }).join("") + "</div>";
       var spec = (it.spec || []).slice(), dot = lastDot(api, it); if (dot) spec.push(["DOT read from your photo", dot + " (unconfirmed)"]);
       h += rateHtml(api, it);
       if (spec.length) h += '<details class="mn-fold"' + (spec.length <= 3 ? " open" : "") + '><summary><span class="mn-kick"><span>YOUR CAR · ' + spec.length + " FACTS</span>" + (dot ? '<span class="mn-amber">UNCONFIRMED WHERE SAID</span>' : "") + '</span></summary><dl class="mn-spec">' + spec.map(function (s) { return "<div><dt>" + esc(s[0]) + "</dt><dd>" + esc(s[1]) + "</dd></div>"; }).join("") + "</dl></details>";

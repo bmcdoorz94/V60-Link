@@ -36,7 +36,9 @@
     var L = raw.links && typeof raw.links === "object" ? raw.links : {};
     var T = raw.totals && typeof raw.totals === "object" ? raw.totals : {};
     return { updated: iso(raw.updated), drives: drives, totals: { drives: num(T.drives, 0, 1e6), miles: num(T.miles, 0, 1e7), first: iso(T.first) },
-      links: { all: https(L.all), week: https(L.week), trends: https(L.trends) }, car: cleanCar(raw.car), claude: cleanClaude(raw.claude), cases: cleanCases(raw.cases), recommendations: cleanReco(raw.recommendations) };
+      links: { all: https(L.all), week: https(L.week), trends: https(L.trends) }, car: cleanCar(raw.car), claude: cleanClaude(raw.claude), cases: cleanCases(raw.cases), recommendations: cleanReco(raw.recommendations),
+      /* Claude's answer pages (bridge/data/notes/answers.json); answers.js validates each one (docs/ANSWERS.md) */
+      answers: Array.isArray(raw.answers) ? raw.answers.slice(0, 60) : [] };
   }
   /* Claude's recommendations (bridge/data/notes/recommendations.json; shown by reco.js) */
   function cleanReco(r) {
