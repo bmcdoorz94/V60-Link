@@ -185,13 +185,13 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
     const tok = ['--b-care', '--b-fix', '--b-car', '--b-papers'].map(k => cs.getPropertyValue(k).trim());
     const btn = document.querySelector('#rail [aria-current="page"]'), cr = document.getElementById('crumb'), upb = cr.querySelector('[data-up]');
     const probe = document.createElement('i'); probe.style.color = b; document.body.appendChild(probe); const want = getComputedStyle(probe).color; probe.remove();
-    return { tok, want, bar: getComputedStyle(btn).color, stripe: getComputedStyle(cr).borderTopColor, stripeW: getComputedStyle(cr).borderTopWidth, line: getComputedStyle(upb).color, nw: cs.getPropertyValue('--new').trim(), ok: cs.getPropertyValue('--ok').trim(), warn: cs.getPropertyValue('--warn').trim(), bad: cs.getPropertyValue('--bad').trim() };
+    return { tok, want, bar: getComputedStyle(btn).color, stripe: getComputedStyle(document.body, '::before').backgroundColor, stripeW: getComputedStyle(document.body, '::before').height, stripeTop: getComputedStyle(document.body, '::before').top, line: getComputedStyle(upb).color, nw: cs.getPropertyValue('--new').trim(), ok: cs.getPropertyValue('--ok').trim(), warn: cs.getPropertyValue('--warn').trim(), bad: cs.getPropertyValue('--bad').trim() };
   });
   const light = {};
   for (const br of ['care', 'fix', 'thecar', 'papers']) {
     await p.evaluate(t => __v60.go(t), br === 'care' ? 'maint' : br === 'fix' ? 'cases' : br === 'thecar' ? 'my' : 'docs'); await p.waitForTimeout(60);
     const c = await colours(); light[br] = c.want;
-    ok(c.bar === c.want && c.stripe === c.want && c.line === c.want && parseFloat(c.stripeW) >= 3, br + ': the bar button, the stripe and the parent line share the branch colour (' + c.want + ')');
+    ok(c.bar === c.want && c.stripe === c.want && c.line === c.want && parseFloat(c.stripeW) >= 3 && c.stripeTop === '0px', br + ': the bar button, the stripe and the parent line share the branch colour (' + c.want + ')');
   }
   const lc = await colours();
   ok(new Set(lc.tok).size === 4 && lc.tok.every(t => t && ![lc.nw, lc.ok, lc.warn, lc.bad].includes(t)), 'four distinct branch colours, none of them amber or a status colour (' + lc.tok.join(' ') + ')');

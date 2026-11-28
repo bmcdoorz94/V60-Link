@@ -108,8 +108,53 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .steps .sdot { border-radius: 0; border-width: 1.5px; font-weight: 700; }
 .steps li.done .sdot { background: transparent; color: var(--done); border-color: var(--done); }
 
-/* inner pages (anything but the home) get a one-row header: the brand strip and the pulse, no title, no instruments */
-body.inner .cockpit { grid-template-areas: "strip" "pu"; padding: 8px 0 0; gap: 4px; }
-body.inner .cockpit .ident, body.inner .cockpit .instruments { display: none; }
+/* header (2026-11-28). One row on every page: the brand at the left, Sync and Search at the right. The pulse strip and the Health
+   gauge are gone (the status rows on Home say the same). Home keeps the car's name and the odometer box under that row. */
+.cockpit { grid-template-areas: "strip" "id" "inst"; gap: 10px; padding: 10px 0 0; }
+.cockpit .pulse, .cockpit .gauge { display: none; }
+.cockpit .strip { flex-wrap: nowrap; align-items: center; gap: 8px; min-height: 36px; }
+.cockpit .brand { margin-right: auto; white-space: nowrap; }
+.cockpit .savest { display: contents; }
+.cockpit .savest .syncchip { flex: none; min-height: 32px; padding: 2px 9px; background: transparent; white-space: nowrap; }
+.cockpit .savest .syncchip.srbtn { gap: 6px; }
+.cockpit #saveStatus { order: 9; flex: 0 0 100%; font-size: 12px; color: var(--muted); }
+.cockpit .strip { flex-wrap: wrap; }
+.cockpit .ident h1 { font-size: 30px; }
+.cockpit .sub { font-size: 12.5px; margin-top: 4px; }
+.cockpit .instruments { gap: 0; }
+.cockpit .odo { flex: 1 1 auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; padding: 10px 0; }
+.cockpit .odo input { width: 100%; text-align: right; font-size: 20px; }
+.cockpit .odo i { display: inline; }
+body:not(.inner) #srBtn { display: none; }
+body.inner .cockpit { grid-template-areas: "strip"; padding: 6px 0 0; gap: 0; }
+body.inner .cockpit .ident, body.inner .cockpit .instruments, body.inner .cockpit #saveStatus, body.inner .cockpit .verchip { display: none; }
 body.inner .cockpit .brand { font-size: 10px; }
-body.inner .cockpit #saveStatus { display: none; }
+body.inner .cockpit .strip { flex-wrap: nowrap; min-height: 34px; }
+@media (max-width: 380px) { body.inner .cockpit .savest .syncchip:not(.srbtn) { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; } }
+
+/* the branch's stripe sits at the very top of every page in that branch; the top line under the header carries the parent */
+body[data-branch]::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 4px; background: var(--b); z-index: 30; }
+.crumb { border-top: 0; margin-top: 0; }
+
+/* the calm manual look: more air, fewer boxes, one hairline per section, title then subtitle then body */
+main { gap: 26px; }
+.panel > section > h2, .panel > h2 { font-size: 34px; line-height: 1.02; margin-bottom: 6px; }
+.panel > section > .lede, .panel > .lede { font-size: 15px; line-height: 1.5; margin: 0 0 6px; }
+.panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card { border: 0; border-top: 1px solid var(--line); background: transparent; padding: 18px 0 8px; }
+.panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card + .card { margin-top: 6px; }
+.panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card h3 { font-size: 24px; margin: 0 0 6px; }
+.mn-fold { border: 0; border-top: 1px solid var(--line); padding: 0 0 10px; }
+.mn-fold[open] { border-top-color: var(--ink); }
+.note { border: 0; border-left: 2px solid var(--line); background: transparent; padding: 4px 0 4px 12px; }
+.hm-sec { margin: 28px 0 6px; }
+.hm-brs { margin-top: 30px; }
+.hm-slot { margin: 22px 0 0; }
+#hmDraw { margin: 6px 0 0; }
+.hm-sos { margin-top: 26px; }
+.rail { border-top-color: var(--line); }
+@media (min-width: 1000px) { .rail { border-right-color: var(--line); } }
+.askbar.light input, .askbar.sr-home input, #srForm input { border-radius: 0; border: 0; border-bottom: 1px solid var(--ink); background: transparent; padding: 0 2px; }
+.askbar.light button, .askbar.sr-home button, #srForm button { border-radius: 0; background: var(--ink); color: var(--bg); }
+.cockpit .odo .odo-in { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.cockpit .odo input { width: auto; flex: 1 1 auto; min-width: 0; }
+.cockpit .odo i { flex: none; }
