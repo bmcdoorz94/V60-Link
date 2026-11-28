@@ -8,6 +8,7 @@
  "js/data/g1tasks.js": "dist-artifact/js/data/g1tasks.js",
  "js/data/howto.js": "dist-artifact/js/data/howto.js",
  "js/data/manual.js": "dist-artifact/js/data/manual.js",
+ "js/data/omtoc.js": "dist-artifact/js/data/omtoc.js",
  "js/data/quiz.js": "dist-artifact/js/data/quiz.js",
  "js/data/shop.js": "dist-artifact/js/data/shop.js",
  "js/data/toolprices.js": "dist-artifact/js/data/toolprices.js",
@@ -39,6 +40,7 @@
  "js/modules/scan.js": "dist-artifact/js/modules/scan.js",
  "js/modules/guide.js": "dist-artifact/js/modules/guide.js",
  "js/modules/tidy.js": "dist-artifact/js/modules/tidy.js",
+ "js/modules/omanual.js": "dist-artifact/js/modules/omanual.js",
  "js/modules/search.js": "dist-artifact/js/modules/search.js",
  "js/core.js": "dist-artifact/js/core.js"
 }
