@@ -47,7 +47,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.check('[data-tool="' + tool + '"]'); await p.waitForTimeout(150);
   const head2 = await p.textContent('#gbTools .ttier:first-child h4');
   ok(head1 !== head2, 'tier total changes when a tool is ticked (' + head1 + ' → ' + head2 + ')');
-  ok(/owned/.test(await p.textContent('#gbToolStat')), 'inventory count shown');
+  ok(/tools on your list/.test(await p.textContent('#gbToolStat')), 'inventory count shown');
 
   // junk in saved prices is dropped by clean()
   const cleaned = await p.evaluate(() => { const m = window.V60_MODULES.filter(x => x.id === 'glove')[0]; return m.clean({ tools: {}, price: { gauge: '3', jack: -4, torx: 'abc', 'bad key!': 2, stands: '' } }).price; });

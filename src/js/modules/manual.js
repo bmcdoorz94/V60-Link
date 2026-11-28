@@ -58,7 +58,7 @@
   }
   function info(api, c, i) {
     var s = c.steps[i], k = stepKey(c, i), d = D(api), o = { t: s.t || "", why: s.why || "", go: s.go || "", done: false, kind: "", manual: false, optional: !!s.optional };
-    if (s.mission) { o.kind = "Training"; o.t = o.t || missionTitle(api, s.mission) || s.mission; o.go = o.go || "mission:" + s.mission; o.done = missionDone(api, s.mission); }
+    if (s.mission) { o.kind = "Lesson"; o.t = o.t || missionTitle(api, s.mission) || s.mission; o.go = o.go || "mission:" + s.mission; o.done = missionDone(api, s.mission); }
     else if (s.kb) { var a = article(s.kb); o.kind = "Library"; o.t = o.t || ("Read: " + (a ? a.t : s.kb)); o.go = o.go || "kb:" + s.kb; o.done = !!(window.V60_KNOW && window.V60_KNOW.read && window.V60_KNOW.read(s.kb)); }
     else if (s.diy) { var j = diyJob(s.diy); o.kind = "DIY"; o.t = o.t || (j ? j.t : s.diy); o.go = o.go || "diy:" + s.diy; o.done = !!((mod(api, "diy", { done: {} }).done || {})[s.diy]); }
     else if (s.tree) { var tr = tree(s.tree); o.kind = "Troubleshoot"; o.t = o.t || ("Walk through: " + (tr ? tr.t : s.tree)); o.go = o.go || "tree:" + s.tree; o.done = !!d.went[k]; }
@@ -329,7 +329,7 @@
   function firstCh(v) { var best = null; v.items.forEach(function (it) { it.chapters.forEach(function (c) { var s = STAGE_OF_CH[c.id]; if (s && (!best || s.n < STAGE_OF_CH[best.id].n)) best = c; }); }); return best; }
   function firstGate(api, v) { var c = firstCh(v); return c ? "step " + STAGE_OF_CH[c.id].n : "later"; }
   function firstWhy(api, v) { var c = firstCh(v); return c ? why(api, c) : ""; }
-  var BACK = [["kb", "Library"], ["cards", "Flashcards"], ["track", "G1 study and quizzes (optional)"], ["academy", "Training library"], ["health", "Home"], ["records", "Maintenance"], ["fuel", "Fuel & costs"], ["lab", "Data lab"], ["sim", "Simulator"], ["diy", "All DIY jobs"], ["trouble", "Troubleshoot"], ["cases", "Problem cases"], ["bulletins", "Bulletins"], ["upgrades", "Upgrades"], ["reco", "Recommended"], ["my", "My V60 & photos"], ["bay", "Whole-car parts list"], ["engine", "Engine bay map"], ["achieve", "Achievements"], ["today", "Today's notes"], ["index", "Index"], ["path", "The path"], ["story", "Cases"]];
+  var BACK = [["kb", "Library"], ["cards", "Flashcards"], ["track", "G1 study and quizzes (optional)"], ["academy", "Lessons"], ["health", "Home"], ["records", "Maintenance"], ["fuel", "Fuel & costs"], ["lab", "Data lab"], ["sim", "Simulator"], ["diy", "All DIY jobs"], ["trouble", "Troubleshoot"], ["cases", "Problem cases"], ["bulletins", "Bulletins"], ["upgrades", "Upgrades"], ["reco", "Recommended"], ["my", "My V60 & photos"], ["bay", "Whole-car parts list"], ["engine", "Engine bay map"], ["achieve", "Achievements"], ["today", "Today's notes"], ["index", "Index"], ["path", "The path"], ["story", "Cases"]];
   /* every other page, grouped by what you want to do; only pages the story has opened are listed */
   var INDEX = [["Your car", ["know", "my", "bulletins"]], ["Maintain", ["maint", "shop", "plan", "vsched", "reco", "fuel", "diy", "upgrades", "glove", "docs"]], ["Fix & diagnose", ["trouble", "cases", "live"]], ["Learn", ["kb", "learn"]], ["Tools (optional)", ["lab", "track"]], ["Settings", ["settings"]]];
   /* "see also" on each view and on the other three roots */
@@ -510,7 +510,7 @@
 
   /* ---------- crumb: "← Back to …" on every page that is not one of the four roots or the manual itself ----------
      trail holds where you came from, newest last. A root clears it; the manual's own pages keep their own back links. */
-  var NAMES = { car: "Home", my: "This car", know: "Know your car", maint: "Maintenance", vsched: "Volvo's 2016 schedule", shop: "Plan & shop", plan: "Your plan", trouble: "Fix & diagnose", settings: "Settings", story: "Cases", path: "The path", glove: "Glovebox", live: "Link", docs: "Documents", diag: "Diagnose", learn: "How it works", unlocks: "Unlocks: beyond the app", today: "Today" };
+  var NAMES = { car: "Home", my: "This car", know: "Know your car", maint: "Maintenance", vsched: "Volvo's 2016 schedule", shop: "Plan & shop", plan: "Your plan", trouble: "Fix & diagnose", settings: "Settings", story: "Cases", path: "The path", glove: "Glovebox", live: "Link", docs: "Documents", diag: "Diagnose", learn: "How it works", unlocks: "Adapters and tools", today: "Today" };
   var TAB_ROOT = { car: 1, maint: 1, trouble: 1, glove: 1, live: 1 }, trail = [], here = null, goingBack = false;
   function where(tab) {
     if (tab === "view") { var v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; return v && { tab: "view", id: v.id, label: v.n }; }

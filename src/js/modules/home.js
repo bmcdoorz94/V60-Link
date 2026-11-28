@@ -148,7 +148,7 @@
     var el = api.$("setBody"); if (!el) return;
     var dp = (api.mod("story") || {}).depth || "det";
     el.innerHTML = '<div id="syncBox" class="syncbox"></div>' +
-      '<section class="card"><h3>Detail level</h3><p class="status">How much each Training lesson and explanation says.</p><div class="seg" role="group" aria-label="Detail level">' +
+      '<section class="card"><h3>Detail level</h3><p class="status">How much each lesson and explanation says.</p><div class="seg" role="group" aria-label="Detail level">' +
       DEPTH.map(function (x) { return '<button type="button" data-sdepth="' + x[0] + '" aria-pressed="' + (dp === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>" +
       '<p class="status">Your data is saved on this device in this browser. Sync keeps every device the same.</p>';
     if (window.V60_SYNC && window.V60_SYNC.renderBox) window.V60_SYNC.renderBox();

@@ -1083,7 +1083,7 @@
   /* Car-specific facts in one place so they can be corrected without touching missions. v: true = not yet confirmed for this exact car. */
   var FACT = {
     hood: { t: "The hood release handle is under the left side of the dashboard. Turn it about 20 to 25 degrees clockwise and the hood pops up slightly. Then, at the front of the car, push the catch near the front right edge of the hood to the left and lift." },
-    oilcheck: { t: "This engine has no dipstick. Oil level is read electronically in the instrument cluster (see the Check your oil level mission). Dipsticks are only on the five- and six-cylinder V60s." },
+    oilcheck: { t: "This engine has no dipstick. Oil level is read electronically in the instrument cluster (see the Check your oil level step). Dipsticks are only on the five- and six-cylinder V60s." },
     placard: { t: "The recommended pressures are on the tire label on the driver's side door pillar, the post you see when the front door is open. Use those numbers, not the maximum printed on the tire. Your Premier's standard 215/50R17 tires take 38 psi front and rear, cold, per Volvo's manual." },
     obd: { t: "The OBD-II port is a 16-pin socket under the dashboard on the driver's side. Look up under the dash near the hood release with a flashlight.", v: true },
     adapter: { t: "Buy a Bluetooth LE adapter, because iPhones cannot use classic-Bluetooth adapters. The OBDLink CX (about $80) works with V60 Link and most apps. The Veepeak OBDCheck BLE+ (about $42) is a cheaper option for scanner apps. The Unlocks tab compares them." },
@@ -1104,7 +1104,7 @@
           { q: "Which wheels does your V60 T5 drive?", o: ["Front", "Rear", "All four"], a: 0, why: "The T5 Drive-E V60 is front-wheel drive. All-wheel-drive V60s used other engines." },
           { q: "What is most of car care, for an owner?", o: ["Rebuilding engines", "Noticing small changes early", "Tuning for power"], a: 1, why: "Catching a low fluid, a new noise or a light early is what prevents expensive failures." }] },
       { id: "m-safe", type: "learn", title: "Safety rules before you touch anything", xp: 30, min: 4,
-        body: ["Hot parts: the exhaust, the turbo and the radiator can burn you for an hour after driving. Do checks with the engine cold unless a mission says otherwise.",
+        body: ["Hot parts: the exhaust, the turbo and the radiator can burn you for an hour after driving. Do checks with the engine cold unless a step says otherwise.",
           "Never open the coolant cap on a hot engine. The system is under pressure and can spray scalding coolant.",
           "The electric cooling fan can switch on by itself even with the engine off. Keep fingers, sleeves and hair away from it.",
           "With the engine running, stay clear of the belt at the side of the engine. Nothing in this campaign needs your hands near a running engine.",
@@ -1125,7 +1125,7 @@
         steps: ["Park on level ground. The reading is most accurate after about 20 miles of driving, or after the car has sat parked on level ground for 5 minutes with the engine off.", "Put the ignition in mode II without starting the engine.", "Roll the thumb wheel on the left steering-wheel stalk until Oil level appears.", "Read the level. If oil is needed, add a little at a time, of the same type and viscosity as already in the engine (Volvo's manual). Volvo's documents differ on which oil: the manual and the hood label say 5W-30 A5/B5, a later US bulletin says Castrol Edge Professional V 0W-20.", "Log it in Records under Oil watch, with the odometer and any quarts added. Over months that becomes your consumption rate."],
         see: "A level within range. 'Not available' is not a fault. It means the car needs to be level or settled longer. 'Oil service required' can also mean the oil is overfilled.",
         safety: "Do not overfill. Too much oil can foam and damage the engine. Add a little, wait, and check again." },
-      { id: "m-fluids", type: "learn", title: "Name that fluid", xp: 30, min: 4,
+      { id: "m-fluids", type: "learn", title: "Identify a fluid", xp: 30, min: 4,
         body: ["Fluids tell you a lot. Engine oil is amber when new and darkens to brown or black with use. Coolant is colored, and Volvo coolant is commonly blue-green. Check your tank, and never mix types. Brake fluid is clear to amber and darkens with age. Washer fluid is usually blue.",
           "A puddle under the car has a meaning too. Clear water under the front passenger side on a hot day is usually just air-conditioning condensation, which is normal. Colored or oily drips are not."],
         quiz: [{ q: "A clear, water-like puddle under the front passenger side after running the A/C. Concern?", o: ["Usually normal condensation", "Brake fluid leak, stop driving", "Coolant leak"], a: 0, why: "The A/C dehumidifies cabin air and drains water outside. That is expected." },
@@ -1172,11 +1172,11 @@
         body: ["Every interval on this page is calculated from your odometer. Read it from the instrument cluster and enter it."] },
       { id: "m-hist", type: "log", title: "Service history hunt", xp: 50, min: 15, go: "tab:records",
         body: ["Find what has been done to the car: receipts, the glovebox service booklet, emails from shops, or a vehicle history report. Log the last oil change, brake work, spark plugs, coolant and brake fluid in Records. Unknown is a fine answer, and then those items count as due."],
-        steps: ["Gather receipts and records.", "Log each item in the Records tab with date and mileage.", "Mark this mission complete when you have logged what you can find."] },
-      { id: "m-belt", type: "field", title: "Timing belt detective", xp: 60, min: 15, need: "Hood open, flashlight, your purchase paperwork",
+        steps: ["Gather receipts and records.", "Log each item in the Service log with date and mileage.", "Mark this step complete when you have logged what you can find."] },
+      { id: "m-belt", type: "field", title: "Timing belt history", xp: 60, min: 15, need: "Hood open, flashlight, your purchase paperwork",
         body: ["Your car was bought as-is from an independent lot at about 84,500 miles, so whether the timing belt was ever replaced is unknown. On this engine that is the single most expensive unknown, because a snapped belt usually ruins the engine."],
         steps: ["Look under the hood for a sticker on the timing cover, the strut tower, the radiator support or the underside of the hood. Many shops leave one with a date and mileage when they replace a timing belt.", "Go through every paper from the purchase: the Buyers Guide, any vehicle history report, and receipts left in the glovebox.", "Call any Volvo dealer with your VIN and ask whether a timing belt service shows in Volvo's service history.", "Optionally buy a vehicle history report by VIN. These sometimes list service visits from reporting shops.", "Record what you found in the notes. 'No evidence' is a real answer, and it means you should plan the job."],
-        see: "Proof of a belt change with date and mileage, or a clear 'no evidence', which goes straight to the shop visit mission." },
+        see: "Proof of a belt change with date and mileage, or a clear 'no evidence', which goes straight to the shop visit step." },
       { id: "m-ppi", type: "log", title: "Book a baseline inspection at a Volvo specialist", xp: 80, min: 10, go: "tab:records",
         body: ["An as-is sale means the dealer promised nothing, so a one-time baseline inspection by an independent Volvo specialist is the fastest way to learn what you actually own. A Volvo-focused shop has Volvo's own diagnostic software, which reads the airbag, ABS and body modules a phone adapter cannot."],
         steps: ["Find an independent Volvo specialist nearby. Check reviews and ask whether they use VIDA.", "Ask for: a full-module scan, the timing belt's condition and history, oil leaks (PCV system, oil filter housing, valve cover), coolant condition, brakes and fluid, tires, suspension bushings, and transmission fluid condition.", "Ask for a written report with photos and a quote for anything urgent.", "Log the results in Records and rate the matching parts in the Bay."],
@@ -1258,7 +1258,7 @@
           "Hesitation when accelerating: air filter, ignition coils or boost leaks are common causes on turbo engines."],
         quiz: [{ q: "The brake pedal slowly sinks to the floor at a stop. Action?", o: ["Do not drive. Get it checked", "Pump it and keep going"], a: 0, why: "A sinking pedal can mean a leak or a failing master cylinder. That means a loss of braking." },
           { q: "First thing to check when the car pulls to one side?", o: ["Tire pressures", "Spark plugs"], a: 0, why: "Uneven pressure is the most common and cheapest cause." }] },
-      { id: "m-boss", type: "learn", title: "Final exam: stop or go?", xp: 80, min: 6,
+      { id: "m-boss", type: "learn", title: "Stop or keep driving?", xp: 80, min: 6,
         body: ["Six real situations. Decide whether you can keep driving carefully or must stop. Pass with five of six."],
         pass: 5,
         quiz: [{ q: "Steady check-engine light, car drives normally.", o: ["Keep driving, get it read within days", "Stop immediately"], a: 0, why: "Steady means recorded fault, not an emergency, unless other symptoms appear." },
@@ -1326,22 +1326,22 @@
     var badges = CHAPTERS.map(function (c) { var full = chapterDone(c) === c.missions.length; return '<span class="badge' + (full ? " on" : "") + '" title="' + esc(c.title) + '">' + esc(c.badge) + "</span>"; }).join("") +
       '<span class="badge' + (JOBS.every(function (j) { return acad().jobs[j.id]; }) ? " on" : "") + '">Career</span>';
     var html = '<section class="player"><div class="badges">' + badges + "</div>" +
-      (nm ? '<div class="row"><button type="button" data-mission="' + nm.id + '">Next mission: ' + esc(nm.title) + "</button></div>" : '<p>Every unlocked mission is complete.</p>') + "</section>";
-    html += '<p class="lede">Self-paced. Nothing expires and there are no streaks. Field missions happen at the real car, and what you record there fills in the Bay, Records and Health tabs. Chapters unlock when you finish half of the one before.</p>';
+      (nm ? '<div class="row"><button type="button" data-mission="' + nm.id + '">Next step: ' + esc(nm.title) + "</button></div>" : '<p>Every unlocked step is done.</p>') + "</section>";
+    html += '<p class="lede">Self-paced. Nothing expires and there are no streaks. Checks at the real car are done in person, and what you record there fills in the Service log and Home. Chapters unlock when you finish half of the one before.</p>';
     CHAPTERS.forEach(function (c, i) {
       var un = chapterUnlocked(i), d = chapterDone(c);
       html += '<section class="chap' + (un ? "" : " locked") + '"><div class="chap-h"><div><div class="eyebrow">Chapter ' + (i + 1) + (un ? "" : " · locked") + '</div><h3>' + esc(c.title) + '</h3></div><span class="status">' + d + " / " + c.missions.length + '</span></div><p class="lede">' + esc(c.blurb) + "</p>";
       if (un) html += '<ul class="mlist">' + c.missions.map(function (m) {
         var st = acad().done[m.id], q = acad().quiz[m.id];
-        return '<li><button type="button" class="mbtn" data-mission="' + m.id + '"><span class="pill ' + (st ? (st.outcome === "skip" ? "info" : "ok") : "none") + '">' + (st ? (st.outcome === "skip" ? "Later" : "Done") : ({ learn: "Learn", field: "Field", log: "Log" })[m.type]) + '</span><span class="mt">' + esc(m.title) + (q && q.perfect ? " ★" : "") + '</span><span class="status">' + m.min + " min</span></button></li>";
+        return '<li><button type="button" class="mbtn" data-mission="' + m.id + '"><span class="pill ' + (st ? (st.outcome === "skip" ? "info" : "ok") : "none") + '">' + (st ? (st.outcome === "skip" ? "Later" : "Done") : ({ learn: "Learn", field: "At the car", log: "Log" })[m.type]) + '</span><span class="mt">' + esc(m.title) + (q && q.perfect ? " ★" : "") + '</span><span class="status">' + m.min + " min</span></button></li>";
       }).join("") + "</ul>";
-      else html += '<p class="status">Finish ' + Math.ceil(prereq(i).missions.length / 2) + " missions in " + esc(prereq(i).title) + " to unlock.</p>";
+      else html += '<p class="status">Finish ' + Math.ceil(prereq(i).missions.length / 2) + " steps in " + esc(prereq(i).title) + " to unlock.</p>";
       html += "</section>";
     });
     var cu = careerUnlocked();
     if (!window.V60_GATE || window.V60_GATE.feature("career")) html += '<section class="chap' + (cu ? "" : " locked") + '"><div class="chap-h"><div><div class="eyebrow">Career mode' + (cu ? "" : " · locked") + '</div><h3>Shop jobs</h3></div><span class="status">' + JOBS.filter(function (j) { return acad().jobs[j.id]; }).length + " / " + JOBS.length + '</span></div><p class="lede">A customer brings in a car with a complaint. Choose what to inspect, where every check costs shop time, then make the call. Fewer minutes with the right answer is the goal. The cases are realistic, but they are practice, not your car\'s diagnosis.</p>' +
       (cu ? '<ul class="mlist">' + JOBS.map(function (j) { var r2 = acad().jobs[j.id]; return '<li><button type="button" class="mbtn" data-job="' + j.id + '"><span class="pill ' + (r2 ? (r2.correct ? "ok" : "watch") : "none") + '">' + (r2 ? (r2.correct ? "Solved" : "Missed") : "Job") + '</span><span class="mt">' + esc(j.title) + '</span><span class="status">' + (r2 ? (r2.correct ? "solved" : "missed") : "open") + "</span></button></li>"; }).join("") + "</ul>"
-        : '<p class="status">Unlocks after two missions in Plug in or Sixth sense.</p>') + "</section>";
+        : '<p class="status">Unlocks after two steps in Plug in or Sixth sense.</p>') + "</section>";
     $("acadBody").innerHTML = html;
   }
 
@@ -1365,7 +1365,7 @@
     var A = acad(), st = A.done[m.id], q = A.quiz[m.id];
     var fc = window.V60_FROMCASE;
     var inline = aui.root !== "acadBody";
-    var html = inline ? '<p class="status">' + ({ learn: "Lesson", field: "Field mission", log: "Log" })[m.type] + " · about " + m.min + " min</p>" : '<div class="row">' + (fc ? '<button type="button" data-jump="case:' + esc(fc.id) + '">Back to the case: ' + esc(fc.t) + "</button>" : '<button type="button" class="quiet" data-acad="home">All training</button>') + '<span class="status">' + (fc ? "Training for " + esc(fc.t) + " · " : "") + ({ learn: "Lesson", field: "Field mission", log: "Log" })[m.type] + " · about " + m.min + " min</span></div>";
+    var html = inline ? '<p class="status">' + ({ learn: "Lesson", field: "Check at the car", log: "Log" })[m.type] + " · about " + m.min + " min</p>" : '<div class="row">' + (fc ? '<button type="button" data-jump="case:' + esc(fc.id) + '">Back to the case: ' + esc(fc.t) + "</button>" : '<button type="button" class="quiet" data-acad="home">All lessons</button>') + '<span class="status">' + (fc ? "Lesson for " + esc(fc.t) + " · " : "") + ({ learn: "Lesson", field: "Check at the car", log: "Log" })[m.type] + " · about " + m.min + " min</span></div>";
     if (!inline) html += "<h2>" + esc(m.title) + "</h2>";
     if (m.need) html += '<p><b>You need:</b> ' + esc(m.need) + "</p>";
     (m.body || []).forEach(function (p) { html += "<p>" + esc(p) + "</p>"; });
@@ -1374,7 +1374,7 @@
     if (m.input) html += inputHTML(m);
     if (m.see) html += '<div class="note calm"><b>What you should see.</b> ' + esc(m.see) + "</div>";
     if (m.link) html += '<p><a href="' + m.link[0] + '" target="_blank" rel="noopener">' + esc(m.link[1]) + "</a></p>";
-    if (m.go) html += '<div class="row"><button type="button" class="quiet" data-jump="' + m.go + '">Open the ' + esc(m.go.split(":")[1]) + " tab</button></div>";
+    if (m.go) html += '<div class="row"><button type="button" class="quiet" data-jump="' + m.go + '">Open ' + esc({ records: "Maintenance", diag: "Fix & diagnose", lab: "Data lab", unlocks: "Adapters and tools", live: "Link", engine: "Engine bay", bay: "Whole car", my: "This car", academy: "Lessons" }[m.go.split(":")[1]] || m.go.split(":")[1]) + "</button></div>";
     if (m.quiz) {
       html += '<div class="quiz"><h4>Check yourself' + (q ? " · best " + q.best + " / " + m.quiz.length : "") + "</h4>" + m.quiz.map(function (qq, i) {
         return '<fieldset><legend>' + (i + 1) + ". " + esc(qq.q) + "</legend>" + qq.o.map(function (o, j) { return '<label><input type="radio" name="q' + i + '" value="' + j + '"> ' + esc(o) + "</label>"; }).join("") + '<div class="why" id="why' + i + '" hidden></div></fieldset>';
@@ -1436,7 +1436,7 @@
     if (!j) { aui.view = "home"; return renderAcademy(); }
     var picks = aui.jobPicks[j.id] || {}, spent = 0, res = acad().jobs[j.id];
     j.checks.forEach(function (c, i) { if (picks[i]) spent += c[1]; });
-    var html = '<div class="row"><button type="button" class="quiet" data-acad="home">All training</button><span class="status">Shop job</span></div><h2>' + esc(j.title) + "</h2>";
+    var html = '<div class="row"><button type="button" class="quiet" data-acad="home">All lessons</button><span class="status">Shop job</span></div><h2>' + esc(j.title) + "</h2>";
     html += '<div class="note calm"><b>Customer says:</b> ' + esc(j.complaint) + "</div>";
     html += '<h4>Inspect</h4><p class="lede">Each check costs shop time. Clock: <b>' + spent + " min</b>. Par is " + j.best + " minutes.</p>";
     html += '<ul class="mlist">' + j.checks.map(function (c, i) { return "<li>" + (picks[i] ? '<div class="found"><b>' + esc(c[0]) + '</b><span class="status"> · ' + c[1] + " min</span><p>" + esc(c[2]) + "</p></div>" : '<button type="button" class="mbtn" data-check="' + j.id + ":" + i + '"><span class="pill none">' + c[1] + ' min</span><span class="mt">' + esc(c[0]) + "</span></button>") + "</li>"; }).join("") + "</ul>";
@@ -2150,7 +2150,7 @@
      and lives under "car" as hidden-unless-active so the bar still shows where you are. tab entries: [id, label, order, hidden-unless-active] */
   /* 2026-11-26 (Kyle chose the status board): five roots, Home · Maintain · Fix · Glovebox · Link. */
   var SECTIONS = [
-    { id: "car", n: "Home", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "My V60", 30, true], ["academy", "Training", 90, true], ["learn", "Reference", 95, true], ["unlocks", "Unlocks", 96, true]] },
+    { id: "car", n: "Home", tabs: [["engine", "Engine bay", 10, true], ["bay", "Whole car", 20, true], ["my", "My V60", 30, true], ["academy", "Lessons", 90, true], ["learn", "Reference", 95, true], ["unlocks", "Adapters and tools", 96, true]] },
     { id: "maint", n: "Maintain", tabs: [["health", "Health", 40, true], ["records", "Service log", 50, true]] },
     { id: "trouble", n: "Fix", tabs: [["diag", "Diagnose", 60, true], ["lab", "Data lab", 70, true], ["sim", "Simulator", 80, true]] },
     { id: "glove", n: "Glovebox", tabs: [] },

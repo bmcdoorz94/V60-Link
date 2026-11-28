@@ -47,7 +47,7 @@
       var head = left ? "still need " + left + (sum ? " · about $" + Math.round(sum) : "") + (nop ? (sum ? " + " : " · ") + nop + " unpriced" : "") : "all set";
       return '<section class="ttier"><h4>' + esc(tr.n) + ' <span class="status">' + head + '</span></h4><p class="status">' + esc(tr.d) + '</p><div class="tools">' + rows + "</div></section>";
     }).join("");
-    $("gbToolStat").textContent = owned + " of " + TOOLS.length + " owned" + (needLo ? " · about $" + Math.round(needLo) + " to finish" : "");
+    $("gbToolStat").textContent = owned + " of " + TOOLS.length + " tools on your list" + (needLo ? "; about $" + Math.round(needLo) + " for the rest" : "");
   }
   function render(api) {
     var $ = api.$, esc = api.esc, d = data(api), D = d.docs, C = d.contract;

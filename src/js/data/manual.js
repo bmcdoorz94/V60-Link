@@ -56,7 +56,7 @@ window.V60_MANUAL_DATA = (function () {
       spec: [["Timing drive", "Belt"], ["History", "Unknown"], ["Limit", "About 10 years (see the article)"]],
       chapters: [
         { tier: "K", t: "Know it", d: "Why the timing belt is this car's biggest unknown, and what happens on this engine if it snaps.", steps: [{ kb: "a-belt" }, { bay: "belt", t: "Find the belt end on the map", why: "Under a cover at the end of the engine. Nothing to see without removing it." }] },
-        { tier: "C", t: "Check it", d: "Detective work: shop stickers, the lot's paperwork, a call to the dealer with the VIN, a specialist's inspection.", steps: [{ mission: "m-belt" }, { mission: "m-ppi" }] },
+        { tier: "C", t: "Check it", d: "Where to look for proof: shop stickers, the lot's paperwork, a call to the dealer with the VIN, a specialist inspection.", steps: [{ mission: "m-belt" }, { mission: "m-ppi" }] },
         { tier: "S", t: "Service it", d: "A shop job. What a timing belt kit is, what it costs, and getting it on record.", steps: [{ record: "timingbelt", t: "Log a timing belt replacement", why: "From a receipt, a sticker you trust, or the job you have done. This closes The Belt.", go: "tab:records" }] }
       ] },
     { id: "filters", view: "bay", num: "1.5", n: "Air & cabin filters", d: "The engine air filter in the box under the hood; the cabin filter behind the glovebox.", bay: "airbox", part: "airfilter", record: "airfilter", tags: ["Maintenance"], at: [250, 130],
