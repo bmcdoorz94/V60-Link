@@ -1333,7 +1333,7 @@
       html += '<section class="chap' + (un ? "" : " locked") + '"><div class="chap-h"><div><div class="eyebrow">Chapter ' + (i + 1) + (un ? "" : " · locked") + '</div><h3>' + esc(c.title) + '</h3></div><span class="status">' + d + " / " + c.missions.length + '</span></div><p class="lede">' + esc(c.blurb) + "</p>";
       if (un) html += '<ul class="mlist">' + c.missions.map(function (m) {
         var st = acad().done[m.id], q = acad().quiz[m.id];
-        return '<li><button type="button" class="mbtn" data-mission="' + m.id + '"><span class="pill ' + (st ? (st.outcome === "skip" ? "info" : "ok") : "none") + '">' + (st ? (st.outcome === "skip" ? "Later" : "Done") : ({ learn: "Learn", field: "At the car", log: "Log" })[m.type]) + '</span><span class="mt">' + esc(m.title) + (q && q.perfect ? " ★" : "") + '</span><span class="status">' + m.min + " min</span></button></li>";
+        return '<li><button type="button" class="mbtn" data-mission="' + m.id + '"><span class="pill ' + (st && m.type !== "learn" ? (st.outcome === "skip" ? "info" : "ok") : "none") + '">' + (st && m.type !== "learn" ? (st.outcome === "skip" ? "Later" : "Done") : ({ learn: "Learn", field: "At the car", log: "Log" })[m.type]) + '</span><span class="mt">' + esc(m.title) + '</span><span class="status">' + m.min + " min</span></button></li>";
       }).join("") + "</ul>";
       else html += '<p class="status">Finish ' + Math.ceil(prereq(i).missions.length / 2) + " steps in " + esc(prereq(i).title) + " to unlock.</p>";
       html += "</section>";
@@ -1376,9 +1376,9 @@
     if (m.link) html += '<p><a href="' + m.link[0] + '" target="_blank" rel="noopener">' + esc(m.link[1]) + "</a></p>";
     if (m.go) html += '<div class="row"><button type="button" class="quiet" data-jump="' + m.go + '">Open ' + esc({ records: "Maintenance", diag: "Fix & diagnose", lab: "Data lab", unlocks: "Adapters and tools", live: "Link", engine: "Engine bay", bay: "Whole car", my: "This car", academy: "Lessons" }[m.go.split(":")[1]] || m.go.split(":")[1]) + "</button></div>";
     if (m.quiz) {
-      html += '<div class="quiz"><h4>Check yourself' + (q ? " · best " + q.best + " / " + m.quiz.length : "") + "</h4>" + m.quiz.map(function (qq, i) {
+      html += '<details class="quiz"><summary><b>Check yourself</b></summary>' + m.quiz.map(function (qq, i) {
         return '<fieldset><legend>' + (i + 1) + ". " + esc(qq.q) + "</legend>" + qq.o.map(function (o, j) { return '<label><input type="radio" name="q' + i + '" value="' + j + '"> ' + esc(o) + "</label>"; }).join("") + '<div class="why" id="why' + i + '" hidden></div></fieldset>';
-      }).join("") + '<div class="row"><button type="button" id="quizGo">Check answers</button><span class="status" id="quizRes"></span></div></div>';
+      }).join("") + '<div class="row"><button type="button" id="quizGo">Check answers</button><span class="status" id="quizRes"></span></div></details>';
     } else {
       var outs = m.type === "field" ? [["good", "Done, looked right"], ["off", "Done, something looked off"], ["skip", "Could not do it yet"]] : [["good", "Mark complete"]];
       html += '<div class="field" style="max-width:40em"><label for="mNote">Notes (optional)</label><input id="mNote" type="text" maxlength="200" class="wide" value="' + esc(st && st.note || "") + '"></div>';
@@ -1429,7 +1429,7 @@
     if (passed && !A.done[m.id]) A.done[m.id] = { date: todayStr(), outcome: "good", note: "" };
     save(); renderHealth();
     var after = rankFor(xpTotal()); hud();
-    $("quizRes").textContent = right + " / " + m.quiz.length + ". " + (passed ? "Passed." : "Need " + need + " to pass. Read the explanations and try again.");
+    $("quizRes").textContent = "Each answer is explained above. Change an answer and check again if you like.";
   }
 
   function renderJob(j) {

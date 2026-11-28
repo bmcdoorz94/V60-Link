@@ -24,7 +24,10 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   ok(await st('0') === 'open', 'opening a chapter leaves no marker');
   ok(await p.evaluate(() => !document.querySelector('#p-item').hidden && !!document.querySelector('#mnItem #ch-0 details.mn-stepx[open] .mn-train .mission')), 'the chapter is a section on the part page and the lesson renders inside the open step');
   await p.evaluate(() => { const m = V60.CHAPTERS[0].missions.filter(x => x.id === 'm-sys')[0]; m.quiz.forEach((q, i) => { document.querySelector('#mnItem input[name="q' + i + '"][value="' + q.a + '"]').checked = true; }); });
+  await p.evaluate(() => { document.querySelector('#mnItem details.quiz').open = true; });
+  ok(await p.evaluate(() => !!document.querySelector('#mnItem details.quiz summary') && !/best|Passed|pass|★/.test(document.querySelector('#mnItem .mn-train').textContent)), 'Check yourself is a fold with no best score, star or pass mark');
   await p.click('#mnItem #ch-0 details.mn-stepx[open] #quizGo'); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => !/Passed|Need \d|\d \/ \d/.test(document.querySelector('#mnItem .mn-train').textContent)), 'checking answers shows no score or pass line');
   ok(await p.evaluate(() => { const x = V60.acad().done['m-sys']; return !!(x && x.outcome === 'good') && !document.querySelector('#mnItem details.mn-stepx[data-k="0:0"] .mn-tick, #mnItem details.mn-stepx[data-k="0:0"].done'); }), 'finishing a lesson in place saves it but shows no tick (reading and lessons carry no ticks)');
   ok(await p.evaluate(() => document.querySelector('#p-academy').hidden), 'Training stayed on the part page');
   await p.evaluate(() => { const A = V60.acad(); ['m-sys', 'm-safe', 'm-hood', 'm-five'].forEach(m => { A.done[m] = { date: V60.todayStr(), outcome: 'good' }; }); V60.save(); V60_MANUAL.bust(); __v60.go('car'); });
