@@ -86,7 +86,7 @@
       var s = typeof e.f.src === "string" ? (window.V60_SOURCES || {})[e.f.src] : e.f.src;
       return '<article class="ans sr-fact"><h3>' + esc(e.f.q) + '</h3><p class="ans-a">' + esc(e.f.a) + "</p>" + (s ? '<p class="status">Source: <a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a></p>" : "") + "</article>";
     }
-    if (e.g === "code") return '<button type="button" class="mn-ix tr-row" data-sr-code="' + esc(e.code) + '"><span class="b"><span class="t mono">' + esc(e.code) + '</span><span class="d">' + esc(e.d) + (e.more ? " " + esc(e.more) : "") + '</span></span><span class="st">Open</span></button>';
+    if (e.g === "code") return '<button type="button" class="mn-ix tr-row" data-sr-code="' + esc(e.code) + '"><span class="b"><span class="t mono">' + esc(e.code) + '</span><span class="d">' + esc(e.d) + (e.more ? ". " + esc(e.more) : "") + '</span></span><span class="st">Open</span></button>';
     return '<button type="button" class="mn-ix tr-row" data-jump="' + esc(e.jump) + '"><span class="b"><span class="t">' + esc(e.t) + "</span>" + (e.d ? '<span class="d">' + esc(e.d.slice(0, 160)) + "</span>" : "") + "</span></button>";
   }
   function resultsHtml(api, res) {
