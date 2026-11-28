@@ -1,6 +1,6 @@
-# V60 Garage: how the game worked (retired 2026-11-26)
+# V60 Garage: how the game worked (history; retired 2026-11-26, code deleted 2026-11-28)
 
-Since 2026-11-26 the app is an owner's reference: everything is open, the home is a status board, and the path, story, guide and certification gating below are out of sight (their code and saved data are kept). See ROADMAP, "Reference redesign". This file records how the game worked.
+**This file is history.** Nothing in it describes the app as it is now. The game was put out of sight on 2026-11-26 and its code was deleted on 2026-11-28 (the path, the story cases and scenes, the guided walkthrough, Today's notes, Achievements, flashcards, XP, ranks, career jobs, the lessons home, the bay game, the simulator). The files and functions named below no longer exist, apart from small stubs that keep old saved data loading (`story.js`, `guide.js`, `today.js`, `extras.js`, `cards.js`). The optional G1 study shelf is the one part still in the app. For the app today see CLAUDE.md, "Navigation", and ROADMAP, "One tree redesign".
 
 ## The path (2026-10-15): one line, one step at a time
 Kyle's brief: "one seed planted of info turns into a tree of knowledge but potentially more linear", without so many ways in that it overwhelms. His answers: strict (later steps stay locked), in the order a beginner learns a car, and the home cut down to the car, one next step and a progress bar.

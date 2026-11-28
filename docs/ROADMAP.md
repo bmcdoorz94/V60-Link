@@ -5,6 +5,49 @@ Living tracker. Update it at the end of every work session: move finished items 
 ## Status (2026-10-14)
 The car is the menu (manual shell), Live link works on the real car in Bluefy, Glovebox documents intake shipped. Work now also happens in Claude Code on Kyle's Windows PC (docs/LOCAL_SETUP.md). `npm test` runs all 12 test files in Chromium and in iPhone WebKit (Bluefy's engine): 24 of 24 pass.
 
+## One tree redesign (2026-11-28): status on top, four branches
+Kyle said the reference app still felt scattered: one question answered on many pages, pages with no parent, and the car described twice (Know your car and Plan & shop). He answered eight questions on a decision page with mock-ups (his answers are under Decisions, 2026-11-28). Built the same day on the `redesign` branch (worktree `.claude/worktrees/redesign`), commits `ec95366` to the final review. **Not yet merged to `main` or pushed; Kyle has not seen it on his phone.**
+
+What the app is now
+- **Home**: the car's name and odometer, a search box, On the car now, lines from recorded drives, Claude's top three, Coming due (top three), the car drawing with five areas to tap, a "Something's wrong" link, then four branch cards and the Index link. No tiles.
+- **Bar**: Home · Care · Fix · The car · Papers. Each branch has its own muted colour (olive, plum, steel blue, slate violet; light and dark) on its bar button, a stripe at the top of the screen and the parent line.
+- **Three levels**: Home, a branch page, then a part page or one full page. A branch page is a short list of folds that open in place. Every page but Home has a Back arrow and a parent line such as "↑ The car · Engine bay"; a part page's parent is always its area of the car.
+- **Care** ("Look after it"): Due now and soon, Plan & shop (by section, by need, your plan, how-to jobs, upgrades last), Claude's suggestions as their own labelled list, and Fuel, costs and drives. Maintenance (schedule, service log, oil watch, reminders) and Volvo's 2016 schedule are full pages under it.
+- **Fix** ("Something's wrong"): one "What is happening?" list of eight rows (a warning light, a noise, a smell or steam, a leak, won't start, a code, a recall or bulletin, something else), then Read the car (Link, Data lab).
+- **The car**: the drawing, five areas that open their parts in place, This car, the Library and How it works.
+- **Papers**: Glovebox, Documents, Adapters and tools, Settings, and the optional G1 study.
+- **One page per part**: Plan & shop items sit on the part page (status, sourced price, the four ways). The page opens on Plan & shop from Care, Diagnose from Fix and Know from The car.
+- **Search**: a box on Home and a button on every page; offline results grouped by kind, and Ask Claude underneath.
+- **No game left**: no progress bars, counts, stamps, scores, stars or pass marks. Ticks only on how-to jobs and checks done at the car. Lesson questions sit under a "Check yourself" fold with answers explained. The game code is deleted; old saved data loads untouched (`tests/olddata.js`).
+
+How it was built (packages, in order)
+1. Wording sweep (`ec95366`): game words out of visible text.
+2. Completion markers removed (`ffc031d`).
+3. Lessons without scores; the last door into the old lessons home closed (`4cbeba5`).
+4. One tree: `TREE` in manual.js, the new bar, top line and branch colours (`5fd38be`).
+5. New Home and the four branch pages (`febde20`); structure review (`0c2dad7`).
+6. Care merges "what does my car need" (`bbf33d4`).
+7. One front door on Fix (`c3fc8e2`).
+8. One page per part (`4ab660d`).
+9. Search with Ask Claude (`3a7b46f`).
+10. The car drawing as the map (`89638a1`).
+11. Header and visual pass (`82149f7`).
+12. Game code deleted, saved data carried through (`00325fb`).
+13. Full suite in both engines: 54 of 54. Final review (`edad802`) and these docs.
+
+Left open
+- [ ] Kyle to look at it on his phone, then merge `redesign` into `main` and push (pull with rebase first), and republish the Claude artifact.
+- [ ] The PC side of the search question: `/drives/ask` must accept `kind: "search"` (the bridge session owns it). Until then Ask Claude from search shows the question to copy.
+- [ ] Not tested on real hardware: Home's Link row with a real adapter and inside the iPhone app; Ask Claude answering inside the Claude artifact.
+- [ ] Link's own heading still reads "Live link" (the tree and bar say Link); it lives in files the Link session owns.
+- [ ] The service log as a timeline (done above, planned below) was not built; Maintenance still shows the schedule, then the log.
+- [ ] Home's status rows keep the existing finding text; the four-part wording (what, how serious, keep driving?, next step) needs data the findings do not carry.
+- [ ] "Know your car" still exists as a page with its own copy of the drawing (reached from a link under The car's drawing and the Index). Merge it into The car or retire it.
+- [ ] The G1 shelf keeps its "ASE G1 readiness" heading and readiness meters; Kyle to say whether the shelf stays as it is.
+- [ ] The Home drawing sits under Coming due. If Kyle wants it as the first thing he sees, move `#hmDraw` up in home.js.
+- [ ] The header's Health gauge and pulse strip are hidden by CSS, not removed; a save error on an inner page would not show.
+- [ ] Wide desktop layout was not re-checked by eye after the header change.
+
 ## Page cleanup (2026-11-27, Kyle: "Yes, all of it"; built the same day, see tidy.js)
 Kyle: leftover pages "like the engine pictures"; one page per job. Canvas: https://claude.ai/artifact/QtDuvWWwRPnwHXBTm2VSCw (inventory board + after screens for Home, Maintain, Engine bay, Fix). 29 pages in the Index now, 19 after plus 2 on a tools shelf; no saved data deleted (merged pages bring their data, retired pages keep theirs in storage).
 - Merge: Engine bay map (`engine`) into Know your car > 1 Engine bay (photo and pins; find-the-part game retired). The bay (`bay`) ratings onto each part page (heat map retired). Health (`health`) into Home (findings already there; 12-month list = Plan & shop > By need; Backup already in Settings). Service log (`records`: log, oil watch, calendar reminders) into Maintenance (its duplicate What's due goes). Diagnose (`diag`: code lookup, code log) into Fix (symptom list retired).
@@ -99,6 +142,16 @@ Build (2026-11-26, commit eaaecf5): done. Home, the five-button bar, Know your c
   - Contents of TJ30087
 
 ## Decisions
+- 2026-11-28 (one tree redesign, Kyle's eight answers on the decision page):
+  1. Shape: status on top, then four branches: Care ("Look after it"), Fix ("Something's wrong"), The car, Papers. Three levels at most (his 2026-10-15 rule): Home, a branch page, a part page or one full page. Branch pages show their children as folds that open in place, five or fewer, never more than two deep. Every road ends on the same part page.
+  2. Bottom bar: Home · Care · Fix · The car · Papers. Link moves under Fix, with a shortcut on Home while the adapter is connected.
+  3. Top line: both a small Back arrow that retraces, and a tappable parent line naming where the page lives. A part page's parent is always its area of the car.
+  4. Look: calm manual plus the car drawing. More white space, fewer boxes, hairlines; the side-view drawing on Home as the starting picture; a small "you are here" car on deeper pages. Link and the Data lab keep their dark instrument faces. Light and dark both.
+  5. Colour: one muted colour per branch (bar button, stripe, parent line), light and dark. Amber and the status colours stay out of it.
+  6. Ticks: only on how-to jobs and checks done at the car. None on reading or lessons. Saved ticks stay in storage.
+  7. Lessons keep their questions under a "Check yourself" fold with answers explained; no score, star or pass mark. The G1 study shelf stays, optional, in the Index.
+  8. Search: a box on Home and a small button on every page, plus Ask Claude from the box.
+  - Claude's suggestions stay their own labelled list, never mixed into Volvo's schedule. Saved and synced data is never dropped: a module removed from view stays registered.
 - 2026-11-26 (Kyle): Claude live replies are text only (no read-aloud). Claude may read anything; every write to the car waits for his tap on the phone. He is fine with a powered box living in the car year-round. The test version is a switch on Link that stays off until paired, instead of a second copy of the app at another address.
 - 2026-10-24 (Kyle): the ASE article is car-owner content only: no job listings, hiring companies or career advice. The repo is public.
 - 2026-10-15 (Kyle: put all the V60 chats into the project): digests in docs/chats/, personal details left out (the repo is public), and anything the app lacked added with sources: the Oct 14 scan and drive recording on 3.3, photo readings on tires, brakes and the cowl.
