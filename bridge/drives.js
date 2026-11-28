@@ -540,7 +540,7 @@ function takeResearch(R, q, ctx) {
     ? `Kyle asked a follow-up on his answer page ${id}: "${q}"`
     : `Kyle asked for a research page (id ${id}, depth ${depth}${R.page ? `, from the ${ONE(R.page, 60)} page` : ''}): "${q}"${ch ? ` His choices: ${ch}.` : ''}${R.facts ? ` What the app found: ${ONE(R.facts, 2000)}` : ''}`
   if (ctx && ctx.record) ctx.record({ k: 'ask', kind: 'research', id, depth, follow, question: q.slice(0, 300) })
-  if (ctx && ctx.wake) ctx.wake('research', text + ' Follow "Research pages" in bridge/CLAUDE.md and docs/ANSWERS.md: write or merge the page with this id in data/notes/answers.json.')
+  if (ctx && ctx.wake) ctx.wake('research', text + ' Follow "Research pages" in bridge/CLAUDE.md and docs/ANSWERS.md: write or merge the page with this id in data/notes/answers.json.', { id })
   return { ok: true, id }
 }
 function answersFeed() {

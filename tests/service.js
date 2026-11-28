@@ -17,7 +17,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const { Client } = req('@modelcontextprotocol/sdk/client/index.js');
   const { StdioClientTransport } = req('@modelcontextprotocol/sdk/client/stdio.js');
   const port = 20000 + Math.floor(Math.random() * 2000), data = fs.mkdtempSync(path.join(os.tmpdir(), 'v60svc-'));
-  const env = { ...process.env, V60_PORT: String(port), V60_DATA: data, V60_NO_CLAUDE: '1' };
+  const env = { ...process.env, V60_PORT: String(port), V60_DATA: data, V60_NO_CLAUDE: '1', V60_RESEARCH_RETRY_MS: '1500', V60_RESEARCH_CHECK_MS: '300', V60_RESEARCH_FIRST_MS: '300' };
   const svc = spawn(process.execPath, [path.join(BRIDGE, 'service.js')], { cwd: BRIDGE, env, stdio: ['ignore', 'pipe', 'pipe'] });
   let svcErr = ''; svc.stderr.on('data', (d) => { svcErr += d; });
   const until = async (f, ms = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { const v = f(); if (v) return v; await sleep(100); } return null; };
@@ -95,6 +95,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     fs.writeFileSync(path.join(data, 'notes', 'answers.json'), JSON.stringify([{ id: rid, q: 'Which wiper blades fit?', t: 'Wiper blades that fit', status: 'quick', short: 'Volvo lists the blades in the manual.', sec: [], src: [] }]));
     af = await (await fetch(`http://127.0.0.1:${port}/drives/summary.json`)).json();
     ok(af.answers.filter((a) => a.id === rid).length === 1 && af.answers.find((a) => a.id === rid).status === 'quick', 'Claude\'s page replaces the building one in the feed');
+    // a research page that never gets written: run again twice, then a page that says so
+    const lost = 'a-20261128200000-lost-one';
+    ok((await fetch(askUrl, { method: 'POST', headers: G, body: JSON.stringify({ kind: 'research', id: lost, question: 'Which oil?', depth: 'quick' }) })).status === 200, 'another research question is accepted');
+    const fallback = await until(() => { try { return JSON.parse(fs.readFileSync(path.join(data, 'notes', 'answers.json'), 'utf8')).find((a) => a.id === lost); } catch { return null; } }, 15000);
+    const tries = log().filter((r) => r.k === 'claude_run' && (r.prompt || '').includes(lost)).length;
+    ok(tries === 3 && log().filter((r) => r.k === 'research_retry' && r.id === lost).length === 2, 'a research page that is never written is run again twice: ' + tries + ' runs');
+    ok(fallback && fallback.status === 'quick' && /could not finish/.test(fallback.short) && JSON.parse(fs.readFileSync(path.join(data, 'notes', 'answers.json'), 'utf8')).some((a) => a.id === rid), 'then a page says it could not be finished, and the other pages are kept');
+    await sleep(2000);
+    ok(log().filter((r) => r.k === 'claude_run' && (r.prompt || '').includes(lost)).length === 3, 'and it is not run again after that');
     ok(run3 && (run3.prompt.match(/<channel /g) || []).length === (run3.prompt.match(/<\/channel>/g) || []).length && /&lt;\/channel>/.test(run3.prompt), 'text that tries to close the event wrapper is defused');
 
     // headless Claude's side: tools.js over MCP, the way `claude -p --mcp-config` starts it
@@ -129,6 +138,28 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     for (let i = 0; i < 5; i++) await closeCode('000000' === code ? '111111' : '000000');
     ok(await closeCode(code) === 4002, 'after five wrong codes even the right one is refused for now');
     ws.close();
+
+    // a restart in the middle of a Claude run runs the batch again; a stale hello is dropped
+    const dataB = fs.mkdtempSync(path.join(os.tmpdir(), 'v60svc-')), portB = port + 1;
+    const envB = { ...env, V60_DATA: dataB, V60_PORT: String(portB), V60_FAKE_RUN_MS: '4000' };
+    const startB = () => { const p = spawn(process.execPath, [path.join(BRIDGE, 'service.js')], { cwd: BRIDGE, env: envB, stdio: ['ignore', 'pipe', 'pipe'] }); p.err = ''; p.stderr.on('data', (d) => { p.err += d; }); return p; };
+    const logB = () => { try { return fs.readFileSync(path.join(dataB, 'logs', fs.readdirSync(path.join(dataB, 'logs'))[0]), 'utf8').trim().split('\n').map((l) => JSON.parse(l)); } catch { return []; } };
+    const qB = () => { try { return JSON.parse(fs.readFileSync(path.join(dataB, 'queue.json'), 'utf8')); } catch { return {}; } };
+    let b = startB();
+    try {
+      await until(() => /listening on/.test(b.err));
+      ok((await fetch(`http://127.0.0.1:${portB}/drives/ask`, { method: 'POST', headers: G, body: JSON.stringify({ kind: 'search', question: 'Cut off mid-run?' }) })).status === 200, 'a question reaches the second service');
+      ok(await until(() => qB().running && qB().running.batch.some((e) => e.event === 'ask'), 6000), 'the running batch is kept on disk (queue.json)');
+      b.kill(); await sleep(300);
+      const q = qB(); q.pending = [...(q.pending || []), { event: 'adapter_on', content: 'old hello', at: 'x', t: Date.now() - 2 * 3600000 }];
+      fs.writeFileSync(path.join(dataB, 'queue.json'), JSON.stringify(q));
+      ok(!logB().some((r) => r.k === 'claude_run'), 'the run was cut off before it finished');
+      b = startB();
+      const again = await until(() => logB().find((r) => r.k === 'claude_run' && r.events.includes('ask')), 10000);
+      ok(again && /Cut off mid-run/.test(again.prompt) && /interrupted by a restart/.test(again.prompt), 'after the restart the cut-off question runs again, marked as interrupted');
+      ok(logB().some((r) => r.k === 'requeued' && !r.events.includes('adapter_on')) && !(again && again.events.includes('adapter_on')), 'a two-hour-old hello is not run again');
+      ok(await until(() => qB().running === null && !(qB().pending || []).length, 6000), 'the queue is empty afterwards');
+    } finally { b.kill(); await sleep(300); try { fs.rmSync(dataB, { recursive: true, force: true }); } catch {} }
   } finally {
     svc.kill();
     await sleep(300);

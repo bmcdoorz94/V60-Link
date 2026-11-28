@@ -5,6 +5,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -39,7 +40,19 @@ function start() {
     setTimeout(start, Math.min(5000 * 2 ** fails, 300000))
   })
 }
+// A Claude run in progress (service.js keeps it in data/queue.json): a restart waits for it, up to 16 minutes (a run is
+// stopped at 15), so a code update never cuts off an answer Kyle is waiting for.
+function claudeBusy() {
+  try { const q = JSON.parse(fs.readFileSync(path.join(DATA, 'queue.json'), 'utf8')); return !!(q.running && Date.now() - q.running.at < 16 * 60000) } catch { return false }
+}
+let waitingSince = 0
 function restart(why) {
+  if (child && claudeBusy() && (!waitingSince || Date.now() - waitingSince < 16 * 60000)) {
+    if (!waitingSince) { waitingSince = Date.now(); log(`${why}; waiting for the Claude run to finish before restarting`) }
+    clearTimeout(timer); timer = setTimeout(() => restart(why), 5000)
+    return
+  }
+  waitingSince = 0
   log(`restarting: ${why}`)
   if (!child) return start()
   restarting = true
@@ -47,11 +60,22 @@ function restart(why) {
 }
 
 let timer = null
+// Only a real change counts: git (a pull, a checkout in another session) can touch a file without changing it.
+const SKIP = ['check.js', 'phone.js', 'wda.js', 'notify.js', 'pair.js', 'drives.js', 'run.js']
+const hashOf = (f) => { try { return crypto.createHash('sha1').update(fs.readFileSync(path.join(HERE, f))).digest('hex') } catch { return null } }
+const seen = {}
+for (const f of fs.readdirSync(HERE)) if (/\.js$/.test(f)) seen[f] = hashOf(f)
+let changed = new Set()
 fs.watch(HERE, (ev, f) => {
   // drives.js reloads by itself (hub.js); check.js, phone.js and pair.js are not part of the service
-  if (!f || !/\.js$/.test(f) || ['check.js', 'phone.js', 'wda.js', 'notify.js', 'pair.js', 'drives.js', 'run.js'].includes(f)) return
+  if (!f || !/\.js$/.test(f) || SKIP.includes(f)) return
+  changed.add(f)
   clearTimeout(timer)
-  timer = setTimeout(() => restart(`${f} changed`), 3000)
+  timer = setTimeout(() => {
+    const real = [...changed].filter((x) => { const h = hashOf(x); if (h === seen[x]) return false; seen[x] = h; return true })
+    changed = new Set()
+    if (real.length) restart(`${real.join(', ')} changed`)
+  }, 3000)
 })
 process.on('exit', () => { try { if (Number(fs.readFileSync(LOCK, 'utf8')) === process.pid) fs.rmSync(LOCK) } catch {} })
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { if (child) child.kill(); process.exit(0) })
