@@ -105,7 +105,7 @@ body.inner .cockpit .strip { flex-wrap: nowrap; min-height: 34px; }
 
 /* the branch's stripe sits at the very top of every page in that branch; the top line under the header carries the parent */
 body[data-branch]::before { content: ""; position: fixed; top: 0; left: 0; right: 0; height: 4px; background: var(--b); z-index: 30; }
-.crumb { border-top: 0; margin-top: 0; }
+.crumb { border-top: 0; margin-top: 0; background: var(--bg); }
 
 /* the calm manual look: more air, fewer boxes, one hairline per section, title then subtitle then body */
 main { gap: 26px; }
