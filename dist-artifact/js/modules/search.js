@@ -30,6 +30,7 @@
     ["Tire pressure light", "tree:tpms", "tire tyre pressure tpms warning light monitor", "Always on, flashing, or after a fill-up."],
     ["Oil warning or message", "tree:oil", "oil level pressure service required message warning light", "Low oil message, or adding oil between changes."],
     ["Start/stop message", "tree:ss", "start stop auto engine message warning light", "Why the engine is not stopping at lights."],
+    ["A message on the dash", "tab:dashmsg", "message text display dash driver information instrument panel", "What a message on the driver display means, from Volvo's manual."],
     ["High temperature warning", "tree:hot", "temperature overheat coolant steam hot warning light", "Stop safely if the temperature warning is red."],
     ["Brake warning", "tree:brakes", "brake warning light pedal noise", "Soft pedal, grinding, squeal or pulsing."]
   ];
@@ -41,7 +42,7 @@
     WARN.forEach(function (w) { out.push({ g: "warn", t: w[0], k: w[2], d: w[3], jump: w[1] }); });
     D.items.forEach(function (it) { out.push({ g: "part", t: it.n, k: (it.tags || []).join(" "), d: (area[it.view] || "") + ". " + (it.d || ""), sub: area[it.view] || "", jump: "item:" + it.id }); });
     D.views.forEach(function (v) { out.push({ g: "part", t: v.n, k: "area", d: v.d || "", sub: "Area of the car", jump: "view:" + v.id }); });
-    (window.V60_DIY || []).forEach(function (j) { out.push({ g: "job", t: j.t, k: "", d: (j.cost ? j.cost + ". " : "") + (j.min ? j.min + " min" : ""), jump: "diy:" + j.id }); });
+    (window.V60_DIY || []).forEach(function (j) { out.push({ g: "job", t: j.t, k: j.kw || "", d: (j.cost ? j.cost + ". " : "") + (j.min ? j.min + " min" : ""), jump: "diy:" + j.id }); });
     var TR = window.V60_TREES || {};
     Object.keys(TR).forEach(function (id) { out.push({ g: "guide", t: TR[id].t, k: "", d: "A yes-or-no guide.", jump: "tree:" + id }); });
     if (window.V60_SHOP && window.V60_SHOP.list) window.V60_SHOP.list(api).forEach(function (x) { out.push({ g: "shop", t: x.t, k: "", d: x.why || "", jump: "shop:" + x.id }); });
@@ -49,10 +50,10 @@
     Object.keys(T).forEach(function (k) { var n = T[k]; if (/:/.test(k) || !n.p || k === "search") return; out.push({ g: "page", t: n.n, k: "", d: n.d || "", jump: n.jump || "tab:" + k }); });
     cache = out; return out;
   }
-  var GROUPS = [["warn", "Warning lights"], ["code", "Trouble codes"], ["part", "Parts of the car"], ["art", "Articles"], ["fact", "Facts"], ["job", "How-to jobs"], ["shop", "Plan & shop items"], ["guide", "Guides"], ["page", "Pages"]];
+  var GROUPS = [["warn", "Warning lights"], ["msg", "Dash messages"], ["code", "Trouble codes"], ["part", "Parts of the car"], ["art", "Articles"], ["fact", "Facts"], ["job", "How-to jobs"], ["shop", "Plan & shop items"], ["guide", "Guides"], ["page", "Pages"]];
 
   function run(api, q) {
-    var toks = qtoks(q), res = { warn: [], code: [], part: [], art: [], fact: [], job: [], shop: [], guide: [], page: [] };
+    var toks = qtoks(q), res = { warn: [], msg: [], code: [], part: [], art: [], fact: [], job: [], shop: [], guide: [], page: [] };
     if (!toks.length) return res;
     var seen = {}, all = entries(api);
     ["warn", "part", "job", "shop", "guide", "page"].forEach(function (g) {
@@ -61,6 +62,8 @@
       if (!m.length && toks.length > 1) m = list.map(function (e) { return { e: e, s: scoreOf(e, toks, false) }; }).filter(function (x) { return x.s > 0; });
       m.sort(function (a, b) { return b.s - a.s; }).forEach(function (x) { if (seen[x.e.jump]) return; seen[x.e.jump] = 1; res[g].push(x.e); });
     });
+    /* messages on the driver display (data/dashmsg.js), worst first; the row opens the message on its page */
+    if (window.V60_DASH) window.V60_DASH.find(toks.join(" ")).forEach(function (x) { res.msg.push({ g: "msg", t: x.m, d: window.V60_DASH.sysName(x) + ". Volvo's manual p. " + x.pg + ".", sev: x.sev, jump: "msg:" + x.id }); });
     var CODES = api.CODES || {}, cm = /\b([pcbu][0-3][0-9a-f]{3})\b/i.exec(q);
     if (cm) { var d = api.decodeCode(cm[1]); if (d.valid) res.code.push({ g: "code", code: d.code, t: d.code, d: d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".", more: d.known ? "Common causes: " + d.known.c : "" }); }
     else Object.keys(CODES).forEach(function (c) { var e = { t: c + " " + CODES[c].t, k: CODES[c].c, d: "" }; if (scoreOf(e, toks, true) > 0) res.code.push({ g: "code", code: c, t: c, d: CODES[c].t, more: "Common causes: " + CODES[c].c }); });
@@ -87,7 +90,8 @@
       return '<article class="ans sr-fact"><h3>' + esc(e.f.q) + '</h3><p class="ans-a">' + esc(e.f.a) + "</p>" + (s ? '<p class="status">Source: <a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a></p>" : "") + "</article>";
     }
     if (e.g === "code") return '<button type="button" class="mn-ix tr-row" data-sr-code="' + esc(e.code) + '"><span class="b"><span class="t mono">' + esc(e.code) + '</span><span class="d">' + esc(e.d) + (e.more ? ". " + esc(e.more) : "") + '</span></span><span class="st">Open</span></button>';
-    return '<button type="button" class="mn-ix tr-row" data-jump="' + esc(e.jump) + '"><span class="b"><span class="t">' + esc(e.t) + "</span>" + (e.d ? '<span class="d">' + esc(e.d.slice(0, 160)) + "</span>" : "") + "</span></button>";
+    var pill = e.g === "msg" ? ({ stop: '<span class="st"><span class="pill bad">Stop</span></span>', soon: '<span class="st"><span class="pill watch">Soon</span></span>' })[e.sev] || "" : "";
+    return '<button type="button" class="mn-ix tr-row" data-jump="' + esc(e.jump) + '"><span class="b"><span class="t">' + esc(e.t) + "</span>" + (e.d ? '<span class="d">' + esc(e.d.slice(0, 160)) + "</span>" : "") + "</span>" + pill + "</button>";
   }
   function resultsHtml(api, res) {
     var h = "", n = 0;
@@ -107,7 +111,7 @@
   function render(api) {
     var inp = $("srIn"), body = $("srBody"); if (!inp || !body) return;
     if (inp.value !== sr.q) inp.value = sr.q;
-    if (!sr.q.trim()) { body.innerHTML = '<p class="status">Type a word or a code. Searching covers parts, articles, facts, trouble codes, warning lights, how-to jobs, guides and Plan &amp; shop items, with no connection needed.</p>'; sr.facts = ""; return; }
+    if (!sr.q.trim()) { body.innerHTML = '<p class="status">Type a word or a code. Searching covers parts, articles, facts, trouble codes, warning lights, messages on the dash, how-to jobs, guides and Plan &amp; shop items, with no connection needed.</p>'; sr.facts = ""; return; }
     var res = run(api, sr.q); sr.facts = factsText(res);
     body.innerHTML = resultsHtml(api, res) + askHtml(api);
   }

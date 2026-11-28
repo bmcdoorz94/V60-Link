@@ -171,6 +171,7 @@
       ["Tire pressure light", "tree:tpms", "Always on, flashing, or after a fill-up."],
       ["Oil warning or message", "tree:oil", "Low oil message, or adding oil between changes."],
       ["Start/stop message", "tree:ss", "Why the engine is not stopping at lights."]] },
+    { t: "A message on the dash", d: "Coolant level low, Service required, BLIS: what Volvo's manual says each one means.", go: "tab:dashmsg" },
     { t: "A noise", d: "Brakes, a belt, a clunk or a rattle.", r: [
       ["Brakes feel or sound wrong", "tree:brakes", "Soft pedal, grinding, squeal or pulsing."],
       ["Belt squeal or chirp", "tree:belt", "Pitch, when it happens, what it points to."],
@@ -274,6 +275,7 @@
     reco: { n: "Claude's suggestions", b: "care", p: "care", g: "Claude's suggestions", o: 30, d: "Claude's own list, each marked likely or unconfirmed. Not Volvo's schedule." },
     fuel: { n: "Fuel & costs", b: "care", p: "care", g: "Fuel, costs and drives", o: 40, d: "Fill-ups, real mileage and what the car costs to own." },
     trouble: { n: "What is happening?", b: "fix", p: "fix", g: "What is happening?", o: 10, d: "Pick what the car is doing. Yes-or-no guides narrow it down." },
+    dashmsg: { n: "A message on the dash", b: "fix", p: "fix", g: "What is happening?", o: 10.5, d: "What a message on the driver display means and what to do, from Volvo's manual." },
     codes: { n: "Look up a code", b: "fix", p: "fix", g: "What is happening?", o: 11, jump: "tab:diag", d: "What a trouble code means, and your code log." },
     cases: { n: "Problem cases", b: "fix", p: "fix", g: "Describe it or send a photo", o: 20, d: "Noises, vibration, pulling, brakes, leaks: describe it or send a photo." },
     bulletins: { n: "Bulletins & recalls", b: "fix", p: "fix", g: "Recalls and bulletins", o: 30, d: "Volvo's repair bulletins and recalls for this car." },

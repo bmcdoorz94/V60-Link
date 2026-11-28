@@ -12,6 +12,19 @@
   var WHERE = ["Front", "Rear", "Left", "Right", "Under the car", "Not sure"];
   var PHOTO = ["Tire tread and edges", "Brake pad or rotor", "Leak or drip under the car", "Axle boot (CV boot)", "Suspension or steering part", "Something else"];
   var sel = { when: {}, where: {} };
+  /* a report started from another page (A message on the dash: "It keeps coming back"): {what, text, when: [...]},
+     filled into the form the next time this page is drawn; nothing is saved */
+  var want = null;
+  function applyPrefill() {
+    var o = want, ta = $("csText"); if (!o || !ta) return; want = null;
+    var w = $("csWhat"); if (o.what && w && WHAT.indexOf(o.what) >= 0) w.value = o.what;
+    if (Array.isArray(o.when)) {
+      sel.when = {};
+      Array.prototype.forEach.call(document.querySelectorAll('#csWhen button[data-csv]'), function (b) { var on = o.when.indexOf(b.getAttribute("data-csv")) >= 0; b.setAttribute("aria-pressed", on ? "true" : "false"); if (on) sel.when[b.getAttribute("data-csv")] = true; });
+    }
+    if (typeof o.text === "string") ta.value = o.text.slice(0, 1500);
+    if (ta.scrollIntoView) try { ta.scrollIntoView({ block: "center" }); } catch (e) {}
+  }
 
   function esc(s) { return API ? API.esc(s) : String(s); }
   function host() { return window.V60_DRIVES && window.V60_DRIVES.host ? window.V60_DRIVES.host() : null; }
@@ -45,6 +58,7 @@
     var pc = host();
     $("csPc").textContent = pc ? "" : "Claude live is not set up on this device (Link > Claude live), so reports cannot reach your PC yet.";
     $("csSend").disabled = !pc; $("csPhotoBtn").disabled = !pc;
+    applyPrefill();
   }
 
   function post(body) {
@@ -131,4 +145,5 @@
       });
     }
   });
+  window.V60_CASES = { prefill: function (o) { want = o && typeof o === "object" ? o : null; } };
 })();
