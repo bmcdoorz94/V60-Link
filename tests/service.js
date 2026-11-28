@@ -84,6 +84,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     ok(await until(() => log().filter((r) => r.k === 'claude_run').some((r) => /search box \(on the Home page\): "How often do I change the oil\?" What the app found: Engine oil/.test(r.prompt || '')), 6000), 'Claude gets the search question with what the app found');
     const run3 = await until(() => log().filter((r) => r.k === 'claude_run').find((r) => r.events.includes('ask')), 6000);
     ok(run3, 'Claude is woken for the questions: ' + (run3 && run3.events));
+
+    // Answers: a research question becomes a page; until Claude writes it the feed shows it as building
+    const rid = 'a-20261128190512-wiper-blades';
+    ok((await fetch(askUrl, { method: 'POST', headers: G, body: JSON.stringify({ kind: 'research', id: rid, question: 'Which wiper blades fit?', depth: 'quick', facts: 'Wiper blades: replace when they streak.', page: 'search' }) })).status === 200, 'a research question is accepted');
+    ok((await fetch(askUrl, { method: 'POST', headers: G, body: JSON.stringify({ kind: 'research', id: '../x', question: 'x' }) })).status === 400, 'a research question with a bad id is refused');
+    ok(await until(() => log().filter((r) => r.k === 'claude_run').some((r) => r.events.includes('research') && r.prompt.includes(rid) && /Research pages/.test(r.prompt)), 6000), 'Claude is woken for the research page with its id');
+    let af = await (await fetch(`http://127.0.0.1:${port}/drives/summary.json`)).json();
+    ok(Array.isArray(af.answers) && af.answers.some((a) => a.id === rid && a.status === 'building'), 'the page shows as building until Claude writes it');
+    fs.writeFileSync(path.join(data, 'notes', 'answers.json'), JSON.stringify([{ id: rid, q: 'Which wiper blades fit?', t: 'Wiper blades that fit', status: 'quick', short: 'Volvo lists the blades in the manual.', sec: [], src: [] }]));
+    af = await (await fetch(`http://127.0.0.1:${port}/drives/summary.json`)).json();
+    ok(af.answers.filter((a) => a.id === rid).length === 1 && af.answers.find((a) => a.id === rid).status === 'quick', 'Claude\'s page replaces the building one in the feed');
     ok(run3 && (run3.prompt.match(/<channel /g) || []).length === (run3.prompt.match(/<\/channel>/g) || []).length && /&lt;\/channel>/.test(run3.prompt), 'text that tries to close the event wrapper is defused');
 
     // headless Claude's side: tools.js over MCP, the way `claude -p --mcp-config` starts it

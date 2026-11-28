@@ -501,9 +501,10 @@ async function takeCase(req, ctx) {
    with the app's own matching results as text. Claude answers Kyle the usual way (bridge/CLAUDE.md, "Questions from Plan & shop and the search box"). */
 async function takeAsk(req, ctx) {
   const R = JSON.parse(await readBody(req, 64 * 1024))
-  if (!R || !['item', 'plan', 'search'].includes(R.kind)) throw new Error('not a question')
+  if (!R || !['item', 'plan', 'search', 'research'].includes(R.kind)) throw new Error('not a question')
   const q = ONE(R.question, 1500)
   if (!q.trim()) throw new Error('no question')
+  if (R.kind === 'research') return takeResearch(R, q, ctx)
   let text
   if (R.kind === 'item') {
     text = `Kyle asked from the Garage's Plan & shop page about ${ONE(R.item, 120) || 'one item'}${R.section ? ` (${ONE(R.section, 60)})` : ''}: "${q}"${R.facts ? ` What the page shows him: ${ONE(R.facts, 2000)}` : ''}`
@@ -517,6 +518,47 @@ async function takeAsk(req, ctx) {
   if (ctx && ctx.record) ctx.record({ k: 'ask', kind: R.kind, question: q.slice(0, 300) })
   if (ctx && ctx.wake) ctx.wake('ask', text + ' Follow "Questions from Plan & shop and the search box" in bridge/CLAUDE.md.')
   return { ok: true }
+}
+/* Answers (2026-11-28, docs/ANSWERS.md): "Research this" in the Garage's Search sends a question that becomes one page.
+   Each request is kept in data/answers/; Claude writes the page into data/notes/answers.json (bridge/CLAUDE.md,
+   "Research pages"). Until Claude has written it, the feed shows the page as "building". */
+const ANSWERS = path.join(DATA, 'answers')
+const NOTE_ANSWERS = path.join(DATA, 'notes', 'answers.json')
+function takeResearch(R, q, ctx) {
+  const id = String(R.id || '')
+  if (!/^a-[\w-]{1,60}$/.test(id)) throw new Error('not a valid answer id')
+  const depth = R.depth === 'deep' ? 'deep' : 'quick', follow = R.follow === true
+  const choices = {}
+  if (R.choices && typeof R.choices === 'object' && !Array.isArray(R.choices)) {
+    for (const [k, v] of Object.entries(R.choices).slice(0, 8)) if (/^[\w-]{1,30}$/.test(k)) choices[k] = ONE(v, 80)
+  }
+  const at = new Date().toISOString()
+  fs.mkdirSync(ANSWERS, { recursive: true })
+  fs.appendFileSync(path.join(ANSWERS, id + '.jsonl'), JSON.stringify({ at, id, question: q, depth, follow, choices, facts: ONE(R.facts, 2000), page: ONE(R.page, 60) }) + '\n')
+  const ch = Object.entries(choices).map(([k, v]) => `${k} = ${v}`).join(', ')
+  const text = follow
+    ? `Kyle asked a follow-up on his answer page ${id}: "${q}"`
+    : `Kyle asked for a research page (id ${id}, depth ${depth}${R.page ? `, from the ${ONE(R.page, 60)} page` : ''}): "${q}"${ch ? ` His choices: ${ch}.` : ''}${R.facts ? ` What the app found: ${ONE(R.facts, 2000)}` : ''}`
+  if (ctx && ctx.record) ctx.record({ k: 'ask', kind: 'research', id, depth, follow, question: q.slice(0, 300) })
+  if (ctx && ctx.wake) ctx.wake('research', text + ' Follow "Research pages" in bridge/CLAUDE.md and docs/ANSWERS.md: write or merge the page with this id in data/notes/answers.json.')
+  return { ok: true, id }
+}
+function answersFeed() {
+  let a; try { a = JSON.parse(fs.readFileSync(NOTE_ANSWERS, 'utf8')) } catch { a = [] }
+  const list = (Array.isArray(a) ? a : Array.isArray(a && a.answers) ? a.answers : []).filter((x) => x && typeof x === 'object').slice(0, 60)
+  const have = new Set(list.map((x) => x.id))
+  // questions taken in the last day that Claude has not written yet
+  let files = []; try { files = fs.readdirSync(ANSWERS).filter((f) => f.endsWith('.jsonl')) } catch {}
+  const building = []
+  for (const f of files) {
+    const id = f.slice(0, -6)
+    if (have.has(id)) continue
+    let first; try { first = JSON.parse(fs.readFileSync(path.join(ANSWERS, f), 'utf8').split('\n')[0]) } catch { continue }
+    if (!first || first.follow || Date.now() - Date.parse(first.at) > 864e5) continue
+    building.push({ id, q: first.question, t: String(first.question).slice(0, 120), topic: '', parts: [], date: first.at, by: 'claude', status: 'building', short: '', sw: [], ask: [], sec: [], src: [], follow: [] })
+  }
+  building.sort((x, y) => (x.date < y.date ? 1 : -1))
+  return [...building, ...list].slice(0, 60)
 }
 // Claude's recommendations (maintenance, repair, performance, cosmetic), data/notes/recommendations.json
 function recoFeed() {
@@ -612,7 +654,7 @@ export function route(req, res, ctx) {
     const ds = list().map(brief)
     const base = baseUrl()
     send(200, JSON.stringify({ updated: new Date().toISOString(), drives: ds, totals: { drives: ds.length, miles: +ds.reduce((a, d) => a + (d.miles || 0), 0).toFixed(1), first: ds.length ? ds.at(-1).start : null },
-      links: { all: base + '/drives', week: base + '/drives/week', trends: base + '/drives/trends' }, car: carFeed(), claude: lastClaude(), cases: casesFeed(), recommendations: recoFeed() }), 'application/json; charset=utf-8')
+      links: { all: base + '/drives', week: base + '/drives/week', trends: base + '/drives/trends' }, car: carFeed(), claude: lastClaude(), cases: casesFeed(), recommendations: recoFeed(), answers: answersFeed() }), 'application/json; charset=utf-8')
     return true
   }
   if (ID.test(id)) {
