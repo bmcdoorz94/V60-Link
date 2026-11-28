@@ -3,12 +3,12 @@
   var T = window.V60_TREES = {
     cel: { t: "Check-engine light is on", start: "a", n: {
       a: { q: "Is the light flashing?", y: "flash", n: "b" },
-      flash: { r: "A flashing check-engine light means an active misfire bad enough to damage the catalytic converter. Ease off, avoid hard acceleration and hills, and get the car checked today. If it shakes badly, pull over.", sev: "stop", cost: "Often coils or spark plugs: $150–$600", go: [["Read codes with V60 Link", "tab:live"], ["Misfire in the simulator", "tab:sim"]] },
+      flash: { r: "A flashing check-engine light means an active misfire bad enough to damage the catalytic converter. Ease off, avoid hard acceleration and hills, and get the car checked today. If it shakes badly, pull over.", sev: "stop", cost: "Often coils or spark plugs: $150–$600", go: [["Read codes with V60 Link", "tab:live"]] },
       b: { q: "Did it come on right after refueling?", y: "cap", n: "c" },
       cap: { r: "Volvo's manual lists a loose fuel cap or refueling with the engine running as triggers. Make sure the cap clicks, then drive normally for a few days. If it stays on, read the code.", sev: "watch", cost: "Free", go: [["Read codes", "tab:live"]] },
       c: { q: "Does the car drive differently: shaking, low power or rough idle?", y: "drive", n: "read" },
       drive: { r: "A steady light with symptoms needs a code read soon. Common on this engine: ignition coils, spark plugs, a vacuum or PCV leak (lean codes like P0171), or boost leaks.", sev: "act", cost: "$100–$600 depending on cause", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] },
-      read: { r: "Not urgent, but read the code within days so a small problem stays small. Look it up in Diagnose before buying anything.", sev: "watch", cost: "Free with your adapter", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] } } },
+      read: { r: "Not urgent, but read the code within days so a small problem stays small. Look it up under Look up a code before buying anything.", sev: "watch", cost: "Free with your adapter", go: [["Read codes", "tab:live"], ["Look up a code", "tab:diag"]] } } },
     tpms: { t: "Tire pressure light", start: "a", n: {
       a: { q: "When you start the car, does the light flash for about a minute and then stay on?", y: "fault", n: "b" },
       fault: { q: "Is the ABS or stability light also on?", y: "abs", n: "sys" },
@@ -29,7 +29,7 @@
       a: { q: "Is there a red temperature or 'Coolant level low' message?", y: "stop", n: "b" },
       stop: { r: "Stop safely and switch off. Let it cool fully before checking the coolant. Driving on can warp the cylinder head.", sev: "stop", cost: "Varies", go: [["Fluids check", "diy:j-fluids"]] },
       b: { q: "Does it only climb in traffic or at idle, and come back down at speed?", y: "fan", n: "c" },
-      fan: { r: "Classic cooling-fan failure: at speed, air through the grille cools the radiator. Check whether the fan runs with the A/C on at idle.", sev: "act", cost: "Fan or module about $300–$800", go: [["See it in the simulator", "tab:sim"]] },
+      fan: { r: "Classic cooling-fan failure: at speed, air through the grille cools the radiator. Check whether the fan runs with the A/C on at idle.", sev: "act", cost: "Fan or module about $300–$800", go: [] },
       c: { q: "Is the coolant below MIN when cold?", y: "leak", n: "shop" },
       leak: { r: "Look for drips, crusty residue on hoses and a sweet smell. Top up only with Volvo coolant 50/50 and get the leak found.", sev: "act", cost: "Hose $100–$300, more for a water pump", go: [] },
       shop: { r: "Coolant is full but it runs hot: thermostat, water pump or a blockage. Get it checked before a long drive.", sev: "act", cost: "Varies", go: [] } } },
@@ -89,7 +89,7 @@
   }
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "trees",
-    tabs: [{ id: "trouble", section: "check", label: "Troubleshoot", order: 25, html: '<section><h2>Fix &amp; diagnose</h2><p class="lede">Pick what is happening. Answer yes or no and the guide narrows it down to a likely cause, how urgent it is, and what it usually costs. A guide is not a diagnosis.</p></section><div id="trBox"></div>' }],
+    tabs: [{ id: "trouble", section: "check", label: "Troubleshoot", order: 25, html: '<section><h2>What is happening?</h2><p class="lede">Pick what is happening. Answer yes or no and the guide narrows it down to a likely cause, how urgent it is, and what it usually costs. A guide is not a diagnosis.</p></section><div id="trBox"></div>' }],
     render: function (api) { render(api); },
     init: function (api) {
       api.$("trBox").addEventListener("click", function (e) {

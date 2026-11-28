@@ -7,7 +7,10 @@
    if the PC does not take it, the question is shown to copy).
    Tab "plan": what Kyle added, as DIY or shop jobs, with a priced-so-far total, a shop-quote text, and a Log it button.
    Items come from src/js/data/shop.js, which points at data the app already has (core ITEMS and COSTS, Volvo's printed
-   schedule rows in home.js, V60_UPGRADES, V60_DIY, the manual's chapters). Saved: mod "shop" {plan: {id: "diy"|"shop"}}. */
+   schedule rows in home.js, V60_UPGRADES, V60_DIY, the manual's chapters). Saved: mod "shop" {plan: {id: "diy"|"shop"}}.
+   One page per part (Kyle, 2026-11-28): an item whose part has a page in the manual (e.part) opens there, in the part
+   page's Plan & shop section (partRows, drawn by manual.js); shop:<id> lands on it with that item open. Only items with no
+   part page (whole-car upgrades such as CarPlay, a dash camera, the modem) keep their own view here, under Care. */
 (function () {
   var API = null, ui = { mode: "section", sec: null, filter: "all", item: null, ask: {} };
   var GROUPS = [["need", "NEEDED", "due on Volvo's schedule"], ["rec", "RECOMMENDED", "no record yet, or worth doing"], ["opt", "ONLY IF NEEDED", "after a check says so"], ["up", "UPGRADES", "your choice"]];
@@ -19,6 +22,13 @@
   function views() { return man().views; }
   function viewName(id) { var v = views().filter(function (x) { return x.id === id; })[0]; return v ? v.n : id; }
   function part(id) { return man().items.filter(function (x) { return x.id === id; })[0] || null; }
+  /* the part page an item lives on, or null when it has none (it then keeps its own view on this page) */
+  function partOf(id) { var e = data().items.filter(function (x) { return x.id === id; })[0]; return e && e.part && part(e.part) && window.V60_MANUAL ? e.part : null; }
+  /* open an item: on its part page when it has one, else here */
+  function openItem(api, id) {
+    if (id && partOf(id)) { ui.item = null; window.V60_MANUAL.go("spart", id); return; }
+    ui.item = id || null; api.go("shop"); window.scrollTo(0, 0);
+  }
   function chapter(cid) {
     var p = String(cid || "").split("."), num = p[0] + "." + p[1], it = man().items.filter(function (x) { return x.num === num; })[0];
     return it ? it.chapters[+p[2] - 1] || null : null;
@@ -86,7 +96,9 @@
   function groupsHtml(list, showSec) {
     var h = GROUPS.map(function (g) {
       var l = list.filter(function (x) { return x.k === g[0] && (ui.filter === "all" || ui.filter === g[0]); });
-      return l.length ? '<section class="hm-sec"><div class="mn-kick"><span>' + g[1] + "</span><span>" + esc(g[2]) + "</span></div>" + l.map(function (x) { return rowHtml(x, showSec); }).join("") + "</section>" : "";
+      /* upgrades are the last group; the Upgrades page ranks them with its is-it-worth-it questions */
+      return l.length ? '<section class="hm-sec"><div class="mn-kick"><span>' + g[1] + "</span><span>" + esc(g[2]) + "</span></div>" + l.map(function (x) { return rowHtml(x, showSec); }).join("") +
+        (g[0] === "up" ? '<button type="button" class="mn-link hm-more" data-jump="tab:upgrades">Upgrades ranked for this car, with is-it-worth-it questions</button>' : "") + "</section>" : "";
     }).join("");
     var ok = list.filter(function (x) { return x.k === "ok"; });
     if (ok.length && (ui.filter === "all")) h += '<details class="sp-ok"><summary>' + ok.length + " on track</summary>" + ok.map(function (x) { return rowHtml(x, showSec); }).join("") + "</details>";
@@ -103,6 +115,7 @@
     var h = '<div class="seg sp-mode" role="group" aria-label="Show"><button type="button" data-sp-mode="section" aria-pressed="' + (ui.mode === "section") + '">By section</button><button type="button" data-sp-mode="need" aria-pressed="' + (ui.mode === "need") + '">By need</button></div>';
     h += planBar(all);
     if (ui.mode === "need") {
+      if (ui.filter !== "all") h += '<button type="button" class="mn-link sp-back" data-sp-filter="all">← Every group</button>';
       h += '<div class="mn-chips sp-chips">' + [["all", "Whole car"]].concat(views().map(function (v) { return [v.id, v.n]; })).map(function (c) { var on = (ui.sec || "all") === c[0]; return '<button type="button" class="mn-chip" data-sp-sec="' + c[0] + '" aria-pressed="' + on + '">' + esc(c[1]) + "</button>"; }).join("") + "</div>";
       return h + groupsHtml(ui.sec ? all.filter(function (x) { return x.sec === ui.sec; }) : all, !ui.sec);
     }
@@ -123,7 +136,7 @@
     var reco = window.V60_DRIVES && window.V60_DRIVES.data && window.V60_DRIVES.data(), rn = reco && reco.recommendations && reco.recommendations.items ? reco.recommendations.items.length : 0;
     if (rn) h += '<p class="status">Claude has ' + rn + ' pick' + (rn === 1 ? "" : "s") + ' for your car this week. <button type="button" class="mn-link" data-jump="tab:reco">See them</button></p>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>SOMETHING WRONG RIGHT NOW?</span></div><div class="mn-chips">' + data().symptoms.map(function (y) { return '<button type="button" class="mn-chip" data-jump="' + esc(y[1]) + '">' + esc(y[0]) + "</button>"; }).join("") + "</div></section>";
-    h += '<p class="status">Prices appear only where a source gives one, and are estimates. Also: <button type="button" class="mn-link" data-jump="tab:upgrades">Upgrades, with is-it-worth-it questions</button> · <button type="button" class="mn-link" data-jump="tab:diy">How-to jobs</button>.</p>';
+    h += '<p class="status">Prices appear only where a source gives one, and are estimates.</p>';
     return h;
   }
 
@@ -150,12 +163,15 @@
     var oe = api.odoEst ? api.odoEst() : { miles: api.state.odo }, mi = oe && oe.miles != null ? "about " + fmt(oe.miles) + " mi" : "mileage not entered";
     return "My 2016 Volvo V60 T5 Drive-E (2.0 L turbo, B4204T11), " + mi + ": " + x.t + ". " + (x.why ? x.why + " " : "") + "What should I know before I do this myself or take it to a shop? Please give sources.";
   }
-  function itemHtml(api, x) {
-    var e = x.e, T = x.tiers, h = "", vr = x.it && window.V60_HOME ? window.V60_HOME.vrow(x.it.key) : null, p = part(e.part), inP = plan()[x.id];
-    h += '<button type="button" class="mn-link sp-back" data-sp-back="1">← ' + esc(ui.mode === "need" ? "By need" : viewName(x.sec)) + "</button>";
-    h += '<div class="mn-kick"><span>' + esc(viewName(x.sec) + (p ? " · " + p.num + " " + p.n : "")) + "</span></div>";
-    h += '<h3 class="sp-h">' + esc(x.t) + "</h3>";
-    h += '<p><span class="pill ' + KIND[x.k][0] + '">' + esc(x.s ? x.s.label : KIND[x.k][1]) + "</span> " + esc(x.price) + "</p>";
+  /* onPart: drawn inside the part page's Plan & shop section, where the row above already names it, its group and price */
+  function itemHtml(api, x, onPart) {
+    var e = x.e, T = x.tiers, h = "", vr = x.it && window.V60_HOME ? window.V60_HOME.vrow(x.it.key) : null, p = part(e.part), inP = plan()[x.id], pre = onPart ? "mnSp" : "sp";
+    if (!onPart) {
+      h += '<button type="button" class="mn-link sp-back" data-sp-back="1">← ' + esc(ui.mode === "need" ? "By need" : viewName(x.sec)) + "</button>";
+      h += '<div class="mn-kick"><span>' + esc(viewName(x.sec) + (p ? " · " + p.num + " " + p.n : "")) + "</span></div>";
+      h += '<h3 class="sp-h">' + esc(x.t) + "</h3>";
+      h += '<p><span class="pill ' + KIND[x.k][0] + '">' + esc(x.s ? x.s.label : KIND[x.k][1]) + "</span> " + esc(x.price) + "</p>";
+    }
     if (x.why) h += "<p>" + esc(x.why) + "</p>";
     if (vr) h += '<p class="status">Volvo\'s schedule: ' + esc(vr.quote) + ' <button type="button" class="mn-link" data-jump="tab:vsched">See the rows</button></p>';
     if (x.u) h += "<p>" + esc(x.u.what) + "</p><p>" + esc(x.u.why) + "</p>";
@@ -183,19 +199,33 @@
     /* 4 ask Claude */
     var q = ui.ask[x.id] != null ? ui.ask[x.id] : question(api, x);
     var hasPc = !!(window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host());
+    var qid = pre + "Q", mid = pre + "AskMsg";
     var c4 = tierHtml(4, "Ask Claude", hasPc ? "Claude live" : "Copy", "info", hasPc ? "Sends this to Claude on your PC. The answer comes back as a notification, with sources." : "Claude live isn't set up on this device, so copy the question and ask it in Claude.", null, null,
-      '<label class="sp-ql" for="spQ">Your question</label><textarea id="spQ" class="sp-q" rows="5">' + esc(q) + '</textarea><div class="row">' + (hasPc ? '<button type="button" data-sp-ask="' + esc(x.id) + '">Send to Claude</button>' : "") + '<button type="button" class="quiet" data-sp-copy="spQ">Copy</button></div><p class="status" id="spAskMsg" role="status"></p>');
+      '<label class="sp-ql" for="' + qid + '">Your question</label><textarea id="' + qid + '" class="sp-q" data-sp-q="' + esc(x.id) + '" rows="5">' + esc(q) + '</textarea><div class="row">' + (hasPc ? '<button type="button" data-sp-ask="' + esc(x.id) + '" data-sp-qid="' + qid + '" data-sp-msg="' + mid + '">Send to Claude</button>' : "") + '<button type="button" class="quiet" data-sp-copy="' + qid + '" data-sp-msg="' + mid + '">Copy</button></div><p class="status" id="' + mid + '" role="status"></p>');
     h += '<div class="mn-kick sp-four"><span>FOUR WAYS TO DEAL WITH IT</span></div>' + c1 + c2 + c3 + c4;
     var srcs = [];
     if (x.u && x.u.src) srcs = srcs.concat(x.u.src);
     if (srcs.length) h += '<p class="status">Sources: ' + srcs.map(function (s) { return '<a href="' + esc(s[1]) + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a>"; }).join(" · ") + "</p>";
-    if (p) h += '<p class="status">More on this part: <button type="button" class="mn-link" data-jump="ch:' + esc(p.num) + '.1">' + esc(p.num + " " + p.n) + "</button>" + (e.tree ? ' · <button type="button" class="mn-link" data-jump="tree:' + esc(e.tree) + '">Noise troubleshooter</button>' : "") + "</p>";
+    if (p && !onPart) h += '<p class="status">More on this part: <button type="button" class="mn-link" data-jump="ch:' + esc(p.num) + '.1">' + esc(p.num + " " + p.n) + "</button>" + (e.tree ? ' · <button type="button" class="mn-link" data-jump="tree:' + esc(e.tree) + '">Noise troubleshooter</button>' : "") + "</p>";
+    else if (onPart && e.tree) h += '<p class="status"><button type="button" class="mn-link" data-jump="tree:' + esc(e.tree) + '">Noise troubleshooter</button></p>';
+    if (onPart && inP) h += '<p class="status">In your plan as ' + (inP === "diy" ? "a DIY job" : "a shop job") + '. <button type="button" class="mn-link" data-jump="tab:plan">Your plan</button></p>';
     return h;
+  }
+  /* ---------- the part page's Plan & shop section: one row per item on that part, each opening to its four ways ---------- */
+  function partList(api, pid) { return build(api).filter(function (x) { return x.e.part === pid; }); }
+  function partRows(api, pid, openId) {
+    API = api;
+    return partList(api, pid).map(function (x, i) {
+      var open = openId === x.id, inP = plan()[x.id], kind = [x.who ? x.who.toUpperCase() : "", inP ? "IN YOUR PLAN" : ""].filter(Boolean).join(" · ");
+      return '<details class="mn-stepx sp-px" data-spx="' + esc(x.id) + '"' + (open ? " open" : "") + '><summary><span class="n">' + (i + 1) + '</span><span class="b"><span class="t">' + esc(x.t) + ' <span class="pill ' + KIND[x.k][0] + '">' + esc(x.s ? x.s.label : KIND[x.k][1]) + "</span></span>" +
+        '<span class="sp-price mono">' + esc(x.price) + "</span>" + (kind ? '<span class="kind">' + esc(kind) + "</span>" : "") + "</span></summary>" +
+        '<div class="mn-stepb sp-ways">' + (open ? itemHtml(api, x, true) : "") + "</div></details>";
+    }).join("");
   }
 
   function render(api) {
     API = api; var el = api.$("spBody"); if (!el) return;
-    var all = build(api), x = ui.item ? byId(all, ui.item) : null;
+    var all = build(api), x = ui.item && !partOf(ui.item) ? byId(all, ui.item) : null;
     el.innerHTML = x ? itemHtml(api, x) : listHtml(api, all);
   }
 
@@ -233,9 +263,26 @@
     var hasPc = !!(window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host());
     h += '<section class="hm-sec"><div class="mn-kick"><span>ASK CLAUDE</span></div><p class="status">' + (hasPc ? "Claude on your PC looks over the whole plan: what to do together, what to do first, what the prices leave out." : "Claude live isn't set up on this device; copy the shop-quote text and ask in Claude instead.") + "</p>" +
       (hasPc ? '<div class="row"><button type="button" data-sp-askplan="1">Ask Claude to check this plan</button></div>' : "") + '<p class="status" id="plAskMsg" role="status"></p></section>';
-    h += '<p class="status">Prices are low and high estimates from the sources on each item, not quotes. Log it done puts the job on your service log, so Maintain stops showing it as due.</p>';
+    h += '<p class="status">Prices are low and high estimates from the sources on each item, not quotes. Log it done puts the job on your service log, so Care stops showing it as due.</p>';
     el.innerHTML = h;
   }
+
+  /* ---------- Care's "Plan & shop" fold (Kyle, 2026-11-28): the catalog's groups by need, opened in place ----------
+     Only the catalog's own groups (sourced data). Claude's suggestions (reco.js) are a separate fold, never counted here. */
+  var FOLD_GROUPS = [["need", "Needed", "Due on Volvo's schedule."], ["rec", "Recommended", "No record yet, or worth doing."], ["opt", "Only if needed", "After a check says so."]];
+  function foldParts(api) {
+    API = api;
+    var all = build(api), p = plan(), n = Object.keys(p).filter(function (id) { return byId(all, id); }).length, up = count(all, "up");
+    var rows = FOLD_GROUPS.map(function (g) {
+      var c = count(all, g[0]);
+      return '<button type="button" class="mn-ix tr-row sub" data-jump="shopneed:' + g[0] + '"><span class="b"><span class="t">' + esc(g[1]) + '</span><span class="d">' + esc(g[2]) + '</span></span><span class="st">' + c + " item" + (c === 1 ? "" : "s") + "</span></button>";
+    }).join("");
+    return { after: { shop: '<div class="mn-kick tr-kick"><span>BY NEED, WHOLE CAR</span></div>' + rows }, lb: { shop: ["Every item, by section of the car", "The five sections, each with what it needs, and the ways to get it done."] }, st: { plan: n ? n + " job" + (n === 1 ? "" : "s") : "", upgrades: up ? up + " upgrade" + (up === 1 ? "" : "s") : "" } };
+  }
+  window.V60_SHOP = { fold: foldParts, counts: function (api) { API = api; var all = build(api); return { need: count(all, "need"), rec: count(all, "rec"), opt: count(all, "opt"), up: count(all, "up") }; },
+    /* for the part page: which items sit on a part, its rows, and which part an item lives on */
+    list: function (api) { API = api; return build(api).map(function (x) { return { id: x.id, t: x.t, why: x.why }; }); },
+    ids: function (api, pid) { API = api; return partList(api, pid).map(function (x) { return x.id; }); }, partRows: partRows, partOf: partOf };
 
   /* ---------- sending to Claude on the PC ---------- */
   function post(body) {
@@ -260,23 +307,23 @@
       { id: "plan", section: "maint", label: "Your plan", order: 4, hidden: true, html: '<section><h2>Your plan</h2><p class="lede">What you picked in Plan &amp; shop, as jobs for yourself and for a shop.</p><div id="plBody"></div></section>' }],
     init: function (api) {
       API = api;
-      document.addEventListener("input", function (e) { if (e.target && e.target.id === "spQ" && ui.item) ui.ask[ui.item] = e.target.value; });
+      document.addEventListener("input", function (e) { var t = e.target; if (t && t.getAttribute && t.getAttribute("data-sp-q")) ui.ask[t.getAttribute("data-sp-q")] = t.value; });
       document.addEventListener("click", function (e) {
         var b = e.target.closest && e.target.closest("[data-sp-item],[data-sp-add],[data-sp-addas],[data-sp-sec],[data-sp-filter],[data-sp-mode],[data-sp-back],[data-sp-ask],[data-sp-askplan],[data-sp-copy],[data-sp-share],[data-sp-log]");
         if (!b) return;
         var a = function (n) { return b.getAttribute(n); }, top = false;
-        if (b.hasAttribute("data-sp-item")) { ui.item = a("data-sp-item"); top = true; api.go("shop"); }
+        if (b.hasAttribute("data-sp-item")) { openItem(api, a("data-sp-item")); return; }
         else if (b.hasAttribute("data-sp-add")) { var p = plan(), id = a("data-sp-add"); if (p[id]) delete p[id]; else { var x = byId(build(api), id); p[id] = x ? x.how : "shop"; } setPlan(p); }
         else if (b.hasAttribute("data-sp-addas")) { var q = a("data-sp-addas").split(":"), pl = plan(); pl[q[0]] = q[1]; setPlan(pl); }
-        else if (b.hasAttribute("data-sp-sec")) { ui.sec = a("data-sp-sec") === "all" ? null : (a("data-sp-sec") || null); ui.filter = "all"; ui.item = null; top = true; }
+        else if (b.hasAttribute("data-sp-sec")) { ui.sec = a("data-sp-sec") === "all" ? null : (a("data-sp-sec") || null); if (ui.mode !== "need") ui.filter = "all"; ui.item = null; top = true; }
         else if (b.hasAttribute("data-sp-filter")) ui.filter = a("data-sp-filter");
         else if (b.hasAttribute("data-sp-mode")) { ui.mode = a("data-sp-mode"); ui.sec = null; ui.filter = "all"; ui.item = null; }
         else if (b.hasAttribute("data-sp-back")) { ui.item = null; top = true; }
-        else if (b.hasAttribute("data-sp-copy")) { copy(a("data-sp-copy"), a("data-sp-copy") === "spQ" ? "spAskMsg" : "plAskMsg"); return; }
+        else if (b.hasAttribute("data-sp-copy")) { copy(a("data-sp-copy"), a("data-sp-msg") || (a("data-sp-copy") === "spQ" ? "spAskMsg" : "plAskMsg")); return; }
         else if (b.hasAttribute("data-sp-share")) { var qt = document.getElementById("plQuote"); if (qt && window.V60_FILE) window.V60_FILE.save("v60-shop-quote.txt", qt.value, "text/plain"); return; }
         else if (b.hasAttribute("data-sp-log")) { api.go("maint"); var lg = document.getElementById("log"); if (lg && lg.scrollIntoView) lg.scrollIntoView({ block: "start" }); var sel = document.getElementById("logItem"); if (sel) sel.value = a("data-sp-log"); var mi = document.getElementById("logMiles"); if (mi && mi.focus) mi.focus(); return; }
         else if (b.hasAttribute("data-sp-ask")) {
-          var all = build(api), xi = byId(all, a("data-sp-ask")), qa = document.getElementById("spQ"), msg = document.getElementById("spAskMsg");
+          var all = build(api), xi = byId(all, a("data-sp-ask")), qa = document.getElementById(a("data-sp-qid") || "spQ"), msg = document.getElementById(a("data-sp-msg") || "spAskMsg");
           if (!xi || !qa) return;
           b.disabled = true; if (msg) msg.textContent = "Sending…";
           post({ kind: "item", item: xi.t, section: viewName(xi.sec), question: qa.value.slice(0, 2000), facts: [xi.why, xi.price].filter(Boolean).join(" · ").slice(0, 600) })
@@ -296,12 +343,16 @@
           return;
         }
         render(api); if (api.$("plBody") && !api.$("p-plan").hidden) renderPlan(api);
+        if (window.V60_MANUAL && window.V60_MANUAL.redrawShop) window.V60_MANUAL.redrawShop();
         if (top) window.scrollTo(0, 0);
       });
     },
     render: function (api, tab) { API = api; if (tab === "shop") render(api); else if (tab === "plan") renderPlan(api); },
     jump: function (api, kind, id) {
-      if (kind === "shop") { ui.item = id || null; api.go("shop"); window.scrollTo(0, 0); return true; }
+      /* shop:<id>: the item on its part page (the Plan & shop section, that item open), or here when it has no part page */
+      if (kind === "shop") { openItem(api, id); return true; }
+      /* shopneed:<group>: the whole car by need, showing one group (need, rec, opt, up) or every group (all) */
+      if (kind === "shopneed") { ui.mode = "need"; ui.sec = null; ui.item = null; ui.filter = ["need", "rec", "opt", "up"].indexOf(id) >= 0 ? id : "all"; api.go("shop"); window.scrollTo(0, 0); return true; }
       return false;
     },
     clean: function (v) {

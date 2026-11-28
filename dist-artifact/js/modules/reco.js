@@ -63,6 +63,18 @@
     }).join("") + '<button type="button" class="mn-link hm-more" data-jump="tab:reco">All recommendations</button></section>';
   }
 
+  /* Care's "Claude's suggestions" fold (Kyle, 2026-11-28): the same top three, each with how sure Claude is, kept as
+     Claude's own list apart from Volvo's schedule and the Plan & shop catalog. Done and Not interested live on the page. */
+  var CONF = { confirmed: "confirmed", likely: "likely", unconfirmed: "unconfirmed" };
+  function foldHtml(api) {
+    API = api;
+    var all = sorted(open()), list = all.slice(0, 3); if (!list.length) return "";
+    return list.map(function (r) {
+      var w = WHEN[r.when] || WHEN.later;
+      return '<button type="button" class="hm-row" data-jump="tab:reco"><span class="hm-b"><span class="hm-t">' + esc(r.title) + '</span><span class="hm-s">' + esc([KIND[r.kind] || "", "Claude: " + (CONF[r.confidence] || "likely")].filter(Boolean).join(" · ") + (r.why ? ". " + r.why : "")) + '</span></span><span class="pill ' + w[0] + '">' + w[1] + "</span></button>";
+    }).join("") + (all.length > list.length ? '<p class="status">' + (all.length - list.length) + " more on the page.</p>" : "");
+  }
+
   function ask() {
     var h = window.V60_DRIVES && window.V60_DRIVES.host && window.V60_DRIVES.host(); if (!h) return;
     $("rcAsk").disabled = true; $("rcMsg").textContent = "Asking…";
@@ -72,11 +84,11 @@
       .then(function () { $("rcAsk").disabled = false; });
   }
 
-  window.V60_RECO = { homeHtml: homeHtml };
+  window.V60_RECO = { homeHtml: homeHtml, foldHtml: foldHtml };
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "reco",
     tabs: [{ id: "reco", section: "maint", label: "Recommended", order: 45, html:
-      '<section><h2>Recommended for your car</h2><p class="lede">Maintenance, repairs, performance and looks, picked by Claude from what your car reports, your drives and problem cases, and Volvo\'s schedule and bulletins. Each one says why, how soon, DIY or shop, and its sources. Prices appear only when a source gives one. Nothing that changes emissions.</p>' +
+      '<section><h2>Claude\'s suggestions</h2><p class="lede">Maintenance, repairs, performance and looks, picked by Claude from what your car reports, your drives and problem cases, and Volvo\'s schedule and bulletins. Each one says why, how soon, DIY or shop, and its sources. Prices appear only when a source gives one. Nothing that changes emissions.</p>' +
       '<p class="status" id="rcWhen"></p></section>' +
       '<div class="seg" id="rcFilter" role="group" aria-label="Kind"><button type="button" data-rcf="all">All</button><button type="button" data-rcf="maintenance">Maintenance</button><button type="button" data-rcf="repair">Repair</button><button type="button" data-rcf="performance">Performance</button><button type="button" data-rcf="cosmetic">Cosmetic</button></div>' +
       '<section class="card"><div id="rcList"></div></section><div id="rcHidden"></div>' +

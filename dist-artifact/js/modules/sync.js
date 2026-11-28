@@ -105,12 +105,12 @@
     chip();
     var box = document.getElementById("syncBox"); if (!box || !API) return;
     var m = meta(), esc = API.esc;
-    if (!API.localMode()) { box.innerHTML = '<p class="status">This copy (inside Claude) saves to your Claude account and can\'t reach GitHub, so it can\'t join sync. Use the Home Screen app for synced progress.</p>'; return; }
+    if (!API.localMode()) { box.innerHTML = '<p class="status">This copy (inside Claude) saves to your Claude account and can\'t reach GitHub, so it can\'t join sync. Use the Home Screen app for synced data.</p>'; return; }
     if (m.token && m.repo) {
       box.innerHTML = '<p><b>Sync is on</b> · ' + esc(m.repo) + '</p><p class="status" id="syncStatus">' + esc(lastMsg || (m.ok ? "Last synced " + new Date(m.ok).toLocaleString() : "Not synced yet")) + '</p><div class="row"><button type="button" class="quiet" id="syncNow">Sync now</button><button type="button" class="quiet" id="syncOff">Turn off on this device</button></div><p class="status">This device: ' + esc(device()) + ". Photos sync too.</p>";
       return;
     }
-    box.innerHTML = '<p><b>Sync across devices</b></p><p class="status">Keeps the Home Screen app, Bluefy and any computer on the same progress, using a private GitHub repository only you can see. One-time setup on each device: paste the same repository name and token.</p>' +
+    box.innerHTML = '<p><b>Sync across devices</b></p><p class="status">Keeps the Home Screen app, Bluefy and any computer on the same data, using a private GitHub repository only you can see. One-time setup on each device: paste the same repository name and token.</p>' +
       '<ol class="plain syncsteps"><li>On github.com, create a <b>private</b> repository named <span class="mono">v60-garage-data</span>.</li><li>Settings → Developer settings → Fine-grained tokens → Generate. Repository access: only <span class="mono">v60-garage-data</span>. Permissions: Contents, Read and write.</li><li>Paste the repository and token here.</li></ol>' +
       '<div class="field"><label for="syncRepo">Repository (owner/name)</label><input id="syncRepo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="' + esc(m.repo || "bmcdoorz94/v60-garage-data") + '"></div><div class="field"><label for="syncTok">Token</label><input id="syncTok" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div><div class="row"><button type="button" id="syncGo">Turn on sync</button><span class="status" id="syncStatus">' + esc(lastMsg) + "</span></div>";
   }

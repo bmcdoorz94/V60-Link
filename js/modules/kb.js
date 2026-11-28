@@ -46,7 +46,7 @@
     }
     if (kb.view === "results") {
       var r = search(kb.q), code = /\b([pcbu][0-3][0-9a-f]{3})\b/i.exec(kb.q), html = "";
-      if (code) { var d = api.decodeCode(code[1]); if (d.valid) html += '<article class="ans best"><p class="ans-k">Trouble code</p><h3>' + esc(d.code) + "</h3><p class=\"ans-a\">" + esc(d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".") + "</p>" + (d.known ? '<p class="status">Common causes: ' + esc(d.known.c) + "</p>" : "") + '<button type="button" class="quiet" data-jump="tab:diag">Open Diagnose</button></article>'; }
+      if (code) { var d = api.decodeCode(code[1]); if (d.valid) html += '<article class="ans best"><p class="ans-k">Trouble code</p><h3>' + esc(d.code) + "</h3><p class=\"ans-a\">" + esc(d.known ? d.known.t : "Not in the built-in list. " + d.prefix + ", " + d.scope + ".") + "</p>" + (d.known ? '<p class="status">Common causes: ' + esc(d.known.c) + "</p>" : "") + '<button type="button" class="quiet" data-jump="tab:diag">Open the code lookup</button></article>'; }
       if (K) r.facts.slice(0, 3).forEach(function (x) { K.discover("f", x.f.id); });
       if (r.facts.length) html += factCard(api, r.facts[0].f, !code);
       if (r.facts.length > 1) html += '<h3 class="kbh">Related answers</h3><div class="anslist">' + r.facts.slice(1, 5).map(function (x) { return factCard(api, x.f, false); }).join("") + "</div>";
@@ -91,10 +91,6 @@
       if (kind === "kb") { kb.art = window.V60_ARTICLES.filter(function (a) { return a.id === id; })[0] || null; kb.view = kb.art ? "art" : "home"; api.go("kb"); return true; }
       return false;
     },
-    today: function (api) {
-      var F = window.V60_FACTS, f = F[Math.floor(Date.now() / 864e5) % F.length];
-      return [{ order: 40, html: '<article class="tcard"><h3>Know your car</h3><p class="status">' + api.esc(f.q) + '</p><p class="bigline sm">' + api.esc(f.a) + '</p><button type="button" class="quiet" data-jump="tab:kb">Open the library</button></article>' }];
-    }
   });
   window.V60_KB.search = search; window.V60_KB.toks = toks;
 })();

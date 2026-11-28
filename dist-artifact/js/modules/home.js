@@ -1,6 +1,8 @@
-/* Home and Maintain (2026-11-26, Kyle chose the "status board" mock-up): the app as an owner's reference.
-   Home: what is wrong with the car now, what is coming due on Volvo's schedule, then every section.
-   Maintain (tab "maint", a root on the bar): every scheduled item against the service log.
+/* Home and Maintenance (2026-11-26, Kyle chose the "status board" mock-up): the app as an owner's reference.
+   Home: what is wrong with the car now, the top of what is coming due on Volvo's schedule, then the four branches.
+   Maintenance (tab "maint", a page under Care): every scheduled item against the service log, with the log itself.
+   Care's "Due now and soon" fold (manual.js) draws the whole due list with window.V60_HOME.due(api); Home draws its
+   top rows with the same function, so the two never differ.
    manual.js owns the "car" tab and asks window.V60_HOME.html(api) for its content. */
 (function () {
   var API = null;
@@ -47,34 +49,51 @@
   function row(jump, title, line, pill, label) {
     return '<button type="button" class="hm-row" data-jump="' + esc(jump) + '"><span class="hm-b"><span class="hm-t">' + esc(title) + "</span>" + (line ? '<span class="hm-s">' + esc(line) + "</span>" : "") + '</span><span class="pill ' + pill + '">' + esc(label) + "</span></button>";
   }
-  var TILES = [
-    ["tab:maint", "Maintenance", function () { return "Schedule, service log, fuel"; }],
-    ["tab:shop", "Plan & shop", function () { return "Everything by section, how-tos, upgrades"; }],
-    ["tab:know", "Know your car", function () { return "Specs, fluids, every part"; }],
-    ["tab:trouble", "Fix & diagnose", function () { return "Warning lights, sounds, codes"; }],
-    ["tab:bulletins", "Bulletins & recalls", function () { return "Volvo's known fixes for this car"; }],
-    ["tab:glove", "Glovebox", function () { return "Papers, receipts, tools"; }],
-    ["tab:fuel", "Fuel & costs", function () { return "Fill-ups and mileage"; }],
-    ["tab:kb", "Library", function () { return "Articles, with sources"; }]
-  ];
+  /* the four branches as cards (Kyle, 2026-11-28): name, one plain line, same names and colours as the bar */
+  var CARDS = [["care", "Care", "tab:care"], ["fix", "Fix", "tab:fix"], ["car", "The car", "tab:thecar"], ["papers", "Papers", "tab:papers"]];
+  function cardsHtml() {
+    var T = window.V60_TREE, root = { care: "care", fix: "fix", car: "thecar", papers: "papers" };
+    return '<nav class="hm-brs" aria-label="Sections of the app">' + CARDS.map(function (c) {
+      var n = T && T.node ? T.node(root[c[0]]) : null;
+      return '<button type="button" class="hm-br" data-br="' + c[0] + '" data-jump="' + c[2] + '"><span class="hm-brn">' + esc(c[1]) + '</span><span class="hm-brd">' + esc(n && n.d ? n.d : "") + '</span><span class="hm-bra" aria-hidden="true">→</span></button>';
+    }).join("") + "</nav>";
+  }
+  var NOW_SHOWN = 4, DUE_SHOWN = 3;
+  function nowRow(a) { return row(a.jump || "tab:maint", a.text, "", a.sev >= 80 ? "bad" : "watch", a.sev >= 80 ? "Look into" : "Watch"); }
+  /* what is coming due (Kyle, 2026-11-28): one list, Volvo's schedule against the log. Care's "Due now and soon" fold shows
+     all of it; Home shows its top rows. A row opens the item in Plan & shop (check it, do it, have it done, ask Claude)
+     where the catalog has one, else Maintenance. */
+  function dueList(api) { return sched(api).filter(function (r) { return r.rank < 4; }); }
+  function dueJump(r) {
+    var e = ((window.V60_SHOP_DATA || {}).items || []).filter(function (x) { return x.sched === r.it.key; })[0];
+    return e ? "shop:" + e.id : "tab:maint";
+  }
+  function dueHtml(api, limit) {
+    var all = dueList(api), due = limit ? all.slice(0, limit) : all, h = "";
+    if (api.state.odo == null) h += row("tab:maint", "Enter your odometer", "Type the miles in the box at the top so intervals can be checked.", "watch", "Needed");
+    h += due.length ? due.map(function (r) { return row(dueJump(r), r.it.name, r.interval + ". " + (r.last ? lastLine(api, r.last) + ". " : "") + r.line, r.pill, r.label); }).join("") : '<p class="hm-empty">Everything on Volvo\'s schedule is on track.</p>';
+    var oe = api.odoEst ? api.odoEst() : null;
+    if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, estimated from recorded drives since your last reading.</p>";
+    return h;
+  }
   function homeHtml(api) {
-    var now = nowList(api), due = sched(api).filter(function (r) { return r.rank < 4; }).slice(0, 4), h = '<div class="hm">';
+    var now = nowList(api).sort(function (a, b) { return b.sev - a.sev; }), all = dueList(api), h = '<div class="hm">';
+    h += '<!--hm-link--><div id="hmSearch" class="hm-slot" data-slot="search"></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>ON THE CAR NOW</span></div>';
-    if (now.length) h += now.map(function (a) { return row(a.jump || "tab:maint", a.text, "", a.sev >= 80 ? "bad" : "watch", a.sev >= 80 ? "Look into" : "Watch"); }).join("");
-    else h += '<p class="hm-empty">Nothing urgent on record. A health check on Link reads the car\'s codes and warning lights.</p>';
+    if (now.length) {
+      h += now.slice(0, NOW_SHOWN).map(nowRow).join("");
+      if (now.length > NOW_SHOWN) h += '<details class="hm-rest"><summary>' + (now.length - NOW_SHOWN) + " more</summary>" + now.slice(NOW_SHOWN).map(nowRow).join("") + "</details>";
+    } else h += '<p class="hm-empty">Nothing urgent on record. A health check on Link reads the car\'s codes and warning lights.</p>';
     h += "</section>";
     if (window.V60_DRIVES && window.V60_DRIVES.homeHtml) h += window.V60_DRIVES.homeHtml(api);
     if (window.V60_RECO) h += window.V60_RECO.homeHtml(api);
-    h += '<section class="hm-sec"><div class="mn-kick"><span>COMING DUE</span><span>VOLVO 2016 SCHEDULE</span></div>';
-    if (api.state.odo == null) h += row("tab:maint", "Enter your odometer", "Type the miles in the box at the top so intervals can be checked.", "watch", "Needed");
-    h += due.length ? due.map(function (r) { return row("tab:maint", r.it.name, r.interval + ". " + (r.last ? lastLine(api, r.last) + ". " : "") + r.line, r.pill, r.label); }).join("") : '<p class="hm-empty">Everything on Volvo\'s schedule is on track.</p>';
-    var oe = api.odoEst ? api.odoEst() : null;
-    if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, estimated from recorded drives since your last reading.</p>";
-    h += '<div class="row hm-two"><button type="button" class="quiet" data-jump="tab:maint">Schedule and service log</button><button type="button" class="quiet" data-jump="tab:shop">Plan &amp; shop by section</button></div></section>';
-    h += '<section class="hm-sec"><div class="mn-kick"><span>EVERYTHING</span></div><div class="hm-tiles">' +
-      TILES.map(function (t) { return '<button type="button" class="hm-tile" data-jump="' + t[0] + '"><b>' + esc(t[1]) + "</b><span>" + esc(t[2]()) + "</span></button>"; }).join("") + "</div>" +
-      '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button><button type="button" class="quiet" data-jump="tab:settings">Settings and backup</button></div>' +
-      '<p class="status">Facts come from Volvo\'s 2016 owner\'s manual, maintenance schedule and bulletins. Each page lists its sources.</p></section>';
+    h += '<section class="hm-sec" id="hmDue"><div class="mn-kick"><span>COMING DUE</span><span>VOLVO 2016 SCHEDULE</span></div>' + dueHtml(api, DUE_SHOWN);
+    h += '<button type="button" class="mn-link hm-more" data-jump="fold:due">' + (all.length > DUE_SHOWN ? "See all " + all.length + " in Care" : "Schedule and service log in Care") + "</button></section>";
+    h += '<div id="hmDraw" class="hm-slot" data-slot="drawing"></div>';
+    h += '<button type="button" class="hm-sos" data-jump="tab:fix"><span class="mn-sosi" aria-hidden="true"></span><span class="hm-b"><span class="hm-t">Something\'s wrong with the car</span><span class="hm-s">Warning lights, noises, codes. Red lights first: Volvo\'s manual says stop for those.</span></span></button>';
+    h += cardsHtml();
+    h += '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button></div>' +
+      '<p class="status">Facts come from Volvo\'s 2016 owner\'s manual, maintenance schedule and bulletins. Each page lists its sources.</p>';
     return h + "</div>";
   }
 
@@ -83,8 +102,7 @@
     var el = api.$("mtBody"); if (!el) return;
     var rows = sched(api), st = api.state, oe = api.odoEst ? api.odoEst() : { est: false }, h = "";
     h += '<p class="status">' + (st.odo != null ? (oe.est ? "At about <b class=\"mono\">" + fmt(oe.miles) + " mi</b>, estimated from recorded drives. " : "At <b class=\"mono\">" + fmt(st.odo) + " mi</b>. ") : "No odometer reading yet. ") + "The car came with no service history, so anything not on your log shows as No record.</p>";
-    h += '<div class="row"><button type="button" data-jump="tab:records">Log a service</button><button type="button" class="quiet" data-jump="tab:glove">Add a receipt</button><button type="button" class="quiet" data-jump="tab:shop">Plan &amp; shop</button></div>';
-    if (window.V60_DRIVES) h += window.V60_DRIVES.html(api);
+    h += '<div class="row"><button type="button" data-jump="tab:records">Log a service</button><button type="button" class="quiet" data-jump="tab:glove">Add a receipt</button></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>REPLACE ON SCHEDULE</span></div>' + rows.map(function (r) {
       return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.it.name) + (r.it.verify ? ' <span class="tag verify">verify</span>' : "") + '</span><span class="hm-i mono">' + esc(r.interval) + "</span>" +
         '<span class="hm-s">' + esc([lastLine(api, r.last), r.line].filter(Boolean).join(". ")) + "</span>" +
@@ -96,8 +114,6 @@
       '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">Automatic transmission fluid</span><span class="hm-s">' + esc((trans ? lastLine(api, trans) + ". " : "") + "Volvo AW1. Volvo publishes no fixed interval for normal driving.") + '</span></span><span class="pill none">Check</span></div>' +
       row("tab:records", "Oil level", (st.oil || []).length ? (st.oil.length + " check" + (st.oil.length === 1 ? "" : "s") + " logged. The level is read in the driver display; there is no dipstick.") : "No checks logged yet. The level is read in the driver display; there is no dipstick.", "none", "Log") +
       "</section>";
-    h += '<section class="hm-sec"><div class="mn-kick"><span>MORE</span></div><div class="mn-chips">' +
-      [["tab:shop", "Plan & shop"], ["tab:fuel", "Fuel & costs"], ["tab:diy", "How-to jobs"], ["tab:glove", "Receipts"]].map(function (c) { return '<button type="button" class="mn-chip" data-jump="' + c[0] + '">' + esc(c[1]) + "</button>"; }).join("") + "</div></section>";
     h += '<p class="status">Source: <button type="button" class="mn-link" data-jump="tab:vsched">Volvo 2016 US maintenance schedule</button>; Volvo 2016 V60 owner\'s manual (coolant, transmission fluid).</p>';
     el.innerHTML = h;
   }
@@ -148,13 +164,14 @@
     var el = api.$("setBody"); if (!el) return;
     var dp = (api.mod("story") || {}).depth || "det";
     el.innerHTML = '<div id="syncBox" class="syncbox"></div>' +
-      '<section class="card"><h3>Detail level</h3><p class="status">How much each Training lesson and explanation says.</p><div class="seg" role="group" aria-label="Detail level">' +
+      '<section class="card"><h3>Detail level</h3><p class="status">How much each lesson and explanation says.</p><div class="seg" role="group" aria-label="Detail level">' +
       DEPTH.map(function (x) { return '<button type="button" data-sdepth="' + x[0] + '" aria-pressed="' + (dp === x[0]) + '">' + x[1] + "</button>"; }).join("") + "</div></section>" +
       '<p class="status">Your data is saved on this device in this browser. Sync keeps every device the same.</p>';
     if (window.V60_SYNC && window.V60_SYNC.renderBox) window.V60_SYNC.renderBox();
   }
 
-  window.V60_HOME = { html: function (api) { API = api; return homeHtml(api); }, schedule: function (api) { return sched(api); }, vrow: function (k) { var r = vrow(k); return r ? { row: r.row, at: r.at, page: r.page, fn: r.fn ? VFN[r.fn] : null, quote: vquote(r) } : null; } };
+  window.V60_HOME = { html: function (api) { API = api; return homeHtml(api); }, schedule: function (api) { return sched(api); },
+    due: function (api, limit) { API = api; return dueHtml(api, limit); }, dueCount: function (api) { return dueList(api).length; }, vrow: function (k) { var r = vrow(k); return r ? { row: r.row, at: r.at, page: r.page, fn: r.fn ? VFN[r.fn] : null, quote: vquote(r) } : null; } };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "home",

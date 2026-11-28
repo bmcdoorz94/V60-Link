@@ -3,7 +3,7 @@
    This module reads that summary and gives the rest of the app:
    - window.V60_DRIVES.since(iso): miles from drives that started after a time. core's odoEst() adds them to the last
      odometer reading entered, so service intervals stay current. The entered reading is never changed.
-   - a "Recorded drives" card on Maintain (last drive, this week, estimated mpg, links to the PC's reports)
+   - a "Recorded drives" card on Care, in the "Fuel, costs and drives" fold (last drive, this week, estimated mpg, links to the PC's reports)
    - emissions readiness from the newest drive that read it (Glovebox, next to the inspection date; Health when it would fail)
    The PC address: window.V60_NATIVE.pc inside the iPhone app, else the Claude live pairing (localStorage v60-claude).
    No address, or no answer: nothing is shown. The summary is cached on this device (localStorage v60-drives), never synced. */
@@ -138,7 +138,7 @@
   }
   var CFR = "https://www.customsmobile.com/regulations/title40_chapterI-i24_part85_subpartW_section85.2222";
 
-  /* ---------- the Maintain card ---------- */
+  /* ---------- the Recorded drives card, in Care's "Fuel, costs and drives" fold (manual.js) ---------- */
   function link(href, text) { return href ? '<a class="mn-chip" href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(text) + "</a>" : ""; }
   function row(title, line, pill, label, href) {
     var inner = '<span class="hm-b"><span class="hm-t">' + title + "</span>" + (line ? '<span class="hm-s">' + line + "</span>" : "") + "</span>" + (label ? '<span class="pill ' + pill + '">' + esc(label) + "</span>" : "");
@@ -210,7 +210,7 @@
       }
       var r = readiness(); if (!r) return;
       if (r.mil) list.push({ sev: 80, text: "Check-engine light on in the last drive that read it (" + day(r.drive.start) + "). The emissions test fails with it lit.", jump: "tab:diag" });
-      else if (r.notReady.length > 1) list.push({ sev: 45, text: r.notReady.length + " emissions self-tests not ready (" + day(r.drive.start) + "). The test allows one.", jump: "tab:maint" });
+      else if (r.notReady.length > 1) list.push({ sev: 45, text: r.notReady.length + " emissions self-tests not ready (" + day(r.drive.start) + "). The test allows one.", jump: "fold:fuel" });
     }
   });
 })();
