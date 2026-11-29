@@ -106,7 +106,7 @@
     h += '<section class="hm-sec"><div class="mn-kick"><span>REPLACE ON SCHEDULE</span></div>' + rows.map(function (r) {
       return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.it.name) + (r.it.verify ? ' <span class="tag verify">verify</span>' : "") + '</span><span class="hm-i mono">' + esc(r.interval) + "</span>" +
         '<span class="hm-s">' + esc([lastLine(api, r.last), r.line].filter(Boolean).join(". ")) + "</span>" +
-        '<details class="hm-note"><summary>Volvo\'s note</summary><p>' + esc(r.it.note) + "</p>" + (vrow(r.it.key) ? "<p>Volvo\'s schedule: " + esc(vquote(vrow(r.it.key))) + ' <button type="button" class="mn-link" data-jump="tab:vsched">See the rows</button></p>' : "") + "</details></span>" + '<span class="pill ' + r.pill + '">' + esc(r.label) + "</span></div>";
+        '<details class="hm-note"><summary>Volvo\'s note</summary><p>' + esc(r.it.note) + "</p>" + (vrow(r.it.key) ? "<p>Volvo\'s schedule: " + esc(vquote(vrow(r.it.key))) + ' <button type="button" class="mn-link" data-jump="tab:vsched">See the rows</button></p>' : "") + (mechFor(r.it.key) ? "<p>Your mechanic (" + esc(MECH_DATE) + "): " + esc(mechFor(r.it.key).shop) + "</p>" : "") + "</details></span>" + '<span class="pill ' + r.pill + '">' + esc(r.label) + "</span></div>";
     }).join("") + "</section>";
     var trans = api.lastFor("trans"), cool = api.ITEMS.filter(function (i) { return !i.mi && !i.mo; });
     h += '<section class="hm-sec"><div class="mn-kick"><span>CHECK ONLY</span></div>' +
@@ -133,15 +133,36 @@
     { key: "cabin", row: "Cabin air filter, replace", at: "20,000 · 40,000 · 60,000 · 80,000 · 100,000 · 120,000 · 140,000 mi", page: 18, fn: "H" },
     { key: "brakefluid", row: "Brake fluid, replace", at: "40,000 · 80,000 · 120,000 mi", page: 18, fn: "I" },
     { key: "brakes", row: "Brake pads/discs, check", at: EVERY, page: 18 },
-    { key: "trans", row: "Automatic transmission fluid level check/adjust", at: "", page: 17, fn: "F" }
+    { key: "trans", row: "Automatic transmission fluid level, check/adjust", at: "50,000 · 100,000 · 150,000 mi", page: 17, fn: "F" }
   ];
   var VFN = {
     B: "May be necessary to change more frequently when driving in dusty/dirty areas.",
-    D: "Replace at 150 000 miles/240 000 kilometers or 10 years, whichever comes first.",
+    D: "Replace at 150,000 miles/240,000 kilometers or 10 years, whichever comes first.",
     F: "Check automatic transmission fluid level only if an external leak is identified. Volvo recommends changing transmission fluid every 50,000 miles/80,000 kilometers, only on vehicles used for towing, or when a message appears in the instrument panel text window.",
     H: "Recommended to replace at least once a year or more often in heavy traffic or dirty/dusty areas.",
-    I: "Recommended to replace every 3 years or 40 000 miles (if driven in mountainous areas or humid climates \u2013 every one year) at owner's request."
+    I: "Recommended to replace every 3 years or 40,000 miles (if driven in mountainous areas or humid climates \u2013 every one year) at owner's request."
   };
+  /* ---------- your mechanic's advice (Kyle's notes from the shop, 2026-11-28), next to Volvo's schedule ----------
+     Kyle asked for it in Care beside Volvo's rows. The shop's words are Kyle's shorthand; "volvo" is the printed row. The
+     shop's name is kept off this public repo. A row with key also shows in that item's note in Maintenance. */
+  var MECH_DATE = "28 Nov 2026";
+  var MECH = [
+    { key: "oil", t: "Engine oil first", shop: "With no service records, start with an oil change, then keep up with maintenance.", volvo: "Oil and filter every 10,000 mi (schedule p. 15).", v: ["ok", "Agrees"] },
+    { key: "plugs", t: "Spark plugs", shop: "Every 30,000 mi.", volvo: "At 60,000 and 120,000 mi (schedule p. 15).", v: ["info", "Twice as often"] },
+    { key: "trans", t: "Transmission fluid", shop: "Drain and fill every 30,000 mi. The Aisin automatic runs really well.", volvo: "No change in normal driving. Every 50,000 mi only if you tow, or when a message asks (schedule p. 17).", v: ["info", "More than Volvo"] },
+    { key: "brakefluid", t: "Brakes", shop: "Every 3 years or 35,000 mi.", volvo: "Brake fluid every 3 years or 40,000 mi, every year in humid climates or mountains; pads and discs checked every 10,000 mi (schedule p. 18).", v: ["ok", "About the same"] },
+    { key: null, t: "Fluids", shop: "Factory-spec (OE) fluids only, to avoid carbon and sludge. Don't use quick-lube chains.", volvo: "The owner's manual names each fluid's specification (pp. 383–385).", v: ["ok", "Agrees"] },
+    { key: null, t: "Inspection, PCV valve, borescope", shop: "A post-purchase inspection, the PCV valve, and a borescope (a small camera inside the engine).", volvo: "Not on Volvo's schedule. The PCV valve fits the lead for your check-engine codes (P0171, P0507); a lead, not a diagnosis.", v: ["none", "Extra"] },
+    { key: "timingbelt", t: "Timing belt (the shop didn't mention it)", shop: "Not in your notes.", volvo: "Replace at 150,000 mi or 10 years, whichever comes first (schedule p. 16). A 2016 car reaches 10 years in 2026, and its history is unknown. Ask them to quote it.", v: ["watch", "Ask them"] }
+  ];
+  function mechFor(key) { return MECH.filter(function (m) { return m.key === key; })[0] || null; }
+  function mechHtml() {
+    return '<section class="hm-sec hm-mech"><div class="mn-kick"><span>YOUR MECHANIC SAYS</span><span>' + esc(MECH_DATE.toUpperCase()) + "</span></div>" +
+      MECH.map(function (m) {
+        return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(m.t) + '</span><span class="hm-s"><b>Mechanic:</b> ' + esc(m.shop) + '</span><span class="hm-s"><b>Volvo:</b> ' + esc(m.volvo) + '</span></span><span class="pill ' + m.v[0] + '">' + esc(m.v[1]) + "</span></div>";
+      }).join("") +
+      '<p class="status">From your notes after talking to the shop. Doing something more often than Volvo asks does no harm; it costs more. Volvo\'s schedule is the minimum. <button type="button" class="mn-link" data-jump="tab:vsched">Volvo\'s rows</button></p></section>';
+  }
   function vrow(key) { return VROWS.filter(function (r) { return r.key === key; })[0] || null; }
   function vquote(r) { return "\u201c" + r.row + "\u201d" + (r.fn ? ", footnote " + r.fn + ": \u201c" + VFN[r.fn] + "\u201d" : "") + " (page " + r.page + (r.fn ? ", footnote on page 19" : "") + ")"; }
   function renderVsched(api) {
@@ -171,7 +192,7 @@
   }
 
   window.V60_HOME = { html: function (api) { API = api; return homeHtml(api); }, schedule: function (api) { return sched(api); },
-    due: function (api, limit) { API = api; return dueHtml(api, limit); }, dueCount: function (api) { return dueList(api).length; }, vrow: function (k) { var r = vrow(k); return r ? { row: r.row, at: r.at, page: r.page, fn: r.fn ? VFN[r.fn] : null, quote: vquote(r) } : null; } };
+    due: function (api, limit) { API = api; return dueHtml(api, limit); }, dueCount: function (api) { return dueList(api).length; }, mech: function (api) { API = api; return mechHtml(); }, vrow: function (k) { var r = vrow(k); return r ? { row: r.row, at: r.at, page: r.page, fn: r.fn ? VFN[r.fn] : null, quote: vquote(r) } : null; } };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "home",
