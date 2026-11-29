@@ -3,6 +3,9 @@
    reshape the page (no hose / hose, satin / gloss, which fluid) without asking again. These four are the questions Kyle has
    already asked; new ones are written by Claude on his PC (bridge/data/notes/answers.json, carried in summary.json) in the
    same format, documented in docs/ANSWERS.md.
+   2026-11-29 (Kyle: "verify it's the correct information ... simplify it more"): every line re-checked against the 2016
+   owner's manual (printed page numbers), Volvo's 2016 schedule (rows pp. 15-18, footnotes p. 19), Volvo bulletins and the
+   cited reviews; shorter sentences, one product per job, nothing claimed that a source doesn't say.
 
    An answer: { id, q (the question as asked), t (title), topic, parts: [manual item ids], date, by: "app"|"claude",
      status: "ready"|"quick"|"questions"|"building"|"waiting", short (the short answer),
@@ -16,149 +19,149 @@
 (function () {
   var OM = "Volvo 2016 V60 owner's manual";
   var MS = "Volvo 2016 maintenance schedule";
+  var OMURL = "https://ldgsvccassets.blob.core.windows.net/pdfs/610e4b1a5665ac4d99bd89bd1971f063df1c7284/V60_OwnersManual_MY16_en-US_TP20238.pdf";
+  var MSURL = "https://www.volvocars.com/images/cs/v3/assets/bltccbab8edae0354cd/bltd8992f59bb25d587/684189d0f08427b79f2c3893/2016-Volvo-Maintenance-Schedule-v1.pdf?branch=prod_alias";
   window.V60_ANSWERS_BUILTIN = [
-    { id: "a-fluids", q: "Fluids: how do I know what is enough, what kind, and if it's needed?", t: "Fluids: what kind, how much, when", topic: "fluids", parts: ["oil", "coolant", "bfluid", "washer", "trans"], date: "2026-11-28", by: "app", status: "ready",
-      short: "Your car has five fluids you look after: engine oil (read in the driver display; no dipstick), coolant, brake fluid, washer fluid and transmission fluid. Check oil at each fill-up and the others monthly, cold, between MIN and MAX. Pick a fluid to see its type, amount, how to tell and what to do.",
+    { id: "a-fluids", q: "Fluids: how do I know what is enough, what kind, and if it's needed?", t: "Fluids: what kind, how much, when", topic: "fluids", parts: ["oil", "coolant", "bfluid", "washer", "trans"], date: "2026-11-29", by: "app", status: "ready",
+      short: "Check the engine oil each time you fill up: it shows on the dash screen (there is no dipstick). Once a month, with the engine cold, look at coolant, brake fluid and washer fluid. Pick a fluid below.",
       sw: [{ id: "f", t: "Which fluid", opts: [["oil", "Engine oil"], ["coolant", "Coolant"], ["brake", "Brake fluid"], ["washer", "Washer fluid"], ["trans", "Transmission"]], def: "coolant" }],
       sec: [
-        { k: "car", t: "What your car needs", items: [
-          { when: { f: "oil" }, table: { head: ["", "Volvo"], rows: [["Type", "Full synthetic, ACEA A5/B5, SAE 5W-30 (0W-30 for extreme driving; Volvo's 0W-20 VCC RBS0-2AE also listed for 4-cylinder engines)"], ["Amount", "About 6.2 US qt (5.9 L) with the filter"], ["Change", "Every 10,000 mi or 1 year (Volvo's schedule)"], ["Additives", "None: Volvo says not to use oil additives"]] } },
-          { when: { f: "oil" }, from: OM + " pp. 335–337, 383–384; " + MS + " p. 15" },
-          { when: { f: "coolant" }, table: { head: ["", "Volvo"], rows: [["Type", "Volvo Genuine Coolant/Antifreeze, a 50/50 mix with water. Don't mix types; never water alone; no chlorinated tap water"], ["Amount", "About 8.7 US qt (8.3 L) in the whole system"], ["Change", "Normally never: Volvo says the coolant does not need changing; top up only"], ["Where", "The expansion tank, passenger side of the engine bay"]] } },
+        { k: "car", t: "What your car takes", items: [
+          { when: { f: "oil" }, table: { head: ["", "Volvo says"], rows: [["Type", "Full synthetic 5W-30 that says ACEA A5/B5 on the bottle"], ["Amount", "About 6.2 US qt (5.9 L) at a change, with the filter"], ["Change", "Every 10,000 mi"], ["Extras", "No oil additives"]] } },
+          { when: { f: "oil" }, from: OM + " pp. 335, 383–384; " + MS + " p. 15" },
+          { when: { f: "coolant" }, table: { head: ["", "Volvo says"], rows: [["Type", "Volvo Genuine Coolant/Antifreeze, 50/50 with water. Don't mix types. Never plain water"], ["Amount", "About 8.7 US qt (8.3 L) in the whole system"], ["Change", "Normally never. Top up only"], ["Where", "The see-through tank on the passenger side of the engine bay"]] } },
           { when: { f: "coolant" }, from: OM + " pp. 337–338, 385" },
-          { when: { f: "brake" }, table: { head: ["", "Volvo"], rows: [["Type", "DOT 4 (boiling point over 536 °F). Never mix with another type"], ["Amount", "About 0.63 US qt (0.6 L)"], ["Change", "By a technician, every 40,000 mi or 3 years per Volvo's schedule (yearly in mountains or humid climates)"], ["Where", "Under the round cover at the rear of the engine bay"]] } },
-          { when: { f: "brake" }, from: OM + " pp. 338–339, 385; " + MS + " p. 18, footnote I" },
-          { when: { f: "washer" }, table: { head: ["", "Volvo"], rows: [["Type", "Volvo washer fluid or an equivalent with pH 6–8; with antifreeze in cold weather"], ["Where", "Driver's side of the engine bay; the windshield and headlight washers share it"], ["Change", "Top up whenever it's low"]] } },
+          { when: { f: "brake" }, table: { head: ["", "Volvo says"], rows: [["Type", "DOT 4. Never mix with another type"], ["Amount", "About 0.63 US qt (0.6 L)"], ["Change", "Every 3 years or 40,000 mi; every year in humid climates or mountains. Done by a technician"], ["Where", "Under the round cover at the back of the engine bay"]] } },
+          { when: { f: "brake" }, from: OM + " pp. 338–339, 385; " + MS + " p. 18 (footnote I, p. 19)" },
+          { when: { f: "washer" }, table: { head: ["", "Volvo says"], rows: [["Type", "Volvo washer fluid or one with pH 6–8; one with antifreeze in cold weather"], ["Where", "Driver's side of the engine bay. It also feeds the headlight washers"], ["Change", "Top up when low"]] } },
           { when: { f: "washer" }, from: OM + " p. 350" },
-          { when: { f: "trans" }, table: { head: ["", "Volvo"], rows: [["Type", "Transmission fluid AW1 (your Aisin TG-81SC)"], ["Amount", "About 7 US qt (6.6 L)"], ["Change", "Not in normal driving. Volvo's schedule: every 50,000 mi only when towing, or when a message asks"], ["Check", "Only if you see a leak"]] } },
-          { when: { f: "trans" }, from: OM + " p. 385 and footnote; " + MS + " p. 17, footnote F" }
+          { when: { f: "trans" }, table: { head: ["", "Volvo says"], rows: [["Type", "Transmission fluid AW1"], ["Amount", "About 7 US qt (6.6 L)"], ["Change", "Not needed in normal driving. Every 50,000 mi if you tow, or if a message asks"], ["Check", "Only if you see a leak"]] } },
+          { when: { f: "trans" }, from: OM + " p. 385; " + MS + " p. 17 (footnote F, p. 19)" }
         ] },
-        { k: "tell", t: "How to tell if it needs some", items: [
-          { when: { f: "oil" }, ul: ["Ignition on (mode II), thumb wheel on the left stalk to Oil level: the bar between min and max.", "Read it after about 20 miles of driving or 5 minutes parked level with the engine off; 'No values available' only means not yet.", "A low-level message: top up with the amount shown, same oil as in the engine.", "'Oil service required' can mean too much oil: Volvo says see a workshop."] },
-          { when: { f: "coolant" }, ul: ["Engine cold: the level in the expansion tank sits between MIN and MAX.", "The dash shows 'Coolant level low, Stop safely'.", "A drip under the front of the car (see Leaks & drips under The car)."] },
-          { when: { f: "brake" }, ul: ["Look without opening the cap: the level is between MIN and MAX.", "A slow drop over months is the pads wearing.", "Below MIN, or a brake message on the dash: Volvo says do not drive; have it towed."] },
-          { when: { f: "washer" }, ul: ["Look at the reservoir on the driver's side of the engine bay and top up when it's low."] },
-          { when: { f: "trans" }, ul: ["A transmission message on the dash.", "Volvo gives no owner level check: its schedule says check the level only if a leak is found."] }
+        { k: "tell", t: "How to tell if it's low", items: [
+          { when: { f: "oil" }, ul: ["Ignition on. Turn the thumb wheel on the left stalk to Oil level.", "It reads after about 20 miles of driving, or after 5 minutes parked level with the engine off. 'No values available' just means wait.", "Low: the dash tells you, and shows how much to add.", "'Oil service required' can mean too much oil. Volvo says see a workshop."] },
+          { when: { f: "coolant" }, ul: ["Engine cold: the level sits between MIN and MAX on the tank.", "The dash shows 'Coolant level low'."] },
+          { when: { f: "brake" }, ul: ["Look without opening the cap: the level sits between MIN and MAX.", "Below MIN, or a brake message on the dash: Volvo says don't drive. Have it towed."] },
+          { when: { f: "washer" }, ul: ["Look at the tank on the driver's side and top up when it's low."] },
+          { when: { f: "trans" }, ul: ["A transmission message on the dash, or a leak.", "There is no owner check for this one."] }
         ] },
-        { k: "how", t: "Check and top up", items: [
+        { k: "how", t: "Do it", items: [
           { when: { f: "oil" }, go: ["Step by step: Check the oil level", "diy:j-oilcheck"] },
           { when: { f: "coolant" }, go: ["Step by step: Check coolant, brake and washer fluid", "diy:j-fluids"] },
           { when: { f: "brake" }, go: ["Step by step: Check coolant, brake and washer fluid", "diy:j-fluids"] },
           { when: { f: "washer" }, go: ["Step by step: Check coolant, brake and washer fluid", "diy:j-fluids"] },
           { when: { f: "trans" }, go: ["The Transmission part page", "item:trans"] },
-          { when: { f: "coolant" }, note: "Never open the expansion tank cap while the engine is warm. If you must, unscrew it slowly so the pressure escapes (Volvo, p. 338)." },
-          { when: { f: "oil" }, note: "Never above max: Volvo says overfilling can raise oil use. Keep oil off the hot exhaust." }
-        ] },
-        { k: "yours", t: "Your car", items: [
-          { when: { f: "coolant" }, p: "You've seen the low-coolant message when you brake harder. The app's reading, not Volvo's: the level may sit near the sensor's limit and the coolant moves when the car slows. A level that keeps dropping between checks points to a leak to find." },
-          { when: { f: "coolant" }, go: ["The coolant messages", "msg:coolant-low"] },
-          { when: { f: "coolant" }, go: ["Log it as a problem case", "tab:cases"] },
-          { when: { f: "oil" }, p: "2015–2016 Drive-E engines are known for burning oil (Volvo bulletins). A run of logged readings shows whether yours does." },
-          { when: { f: "oil" }, go: ["Oil watch in Maintenance", "tab:maint"] },
-          { p: "No record of any fluid service came with the car (bought without history), so the schedule shows 'No record' until you log one." }
+          { when: { f: "coolant" }, note: "Never open the coolant cap with the engine warm (Volvo, p. 338)." },
+          { when: { f: "oil" }, note: "Never fill above MAX: it can make the engine use more oil (Volvo, p. 335)." }
         ] },
         { k: "buy", t: "What to buy", items: [
-          { when: { f: "coolant" }, p: "Volvo Genuine Coolant/Antifreeze, the only coolant the manual names for topping up. Get it from a Volvo dealer's parts counter (ask for the premixed 50/50). Price not checked yet." },
-          { when: { f: "coolant" }, note: "'Universal' or 'all makes' coolants are not Volvo's; Volvo says types must not be mixed." },
-          { when: { f: "oil" }, p: "A full-synthetic 5W-30 that lists ACEA A5/B5 on the label, or Volvo's own oil from a dealer. Buy about 1 US qt for topping up between changes. Price not checked yet." },
-          { when: { f: "brake" }, p: "Nothing to buy for yourself: Volvo says brake fluid changes are for a technician. Low fluid means find out why, not just top up." },
-          { when: { f: "washer" }, p: "Any washer fluid with antifreeze for the season, pH 6–8 (Volvo's own or an equivalent). Price not checked yet." },
-          { when: { f: "trans" }, p: "Nothing for normal driving." }
+          { when: { f: "oil" }, p: "A quart of full-synthetic 5W-30 with ACEA A5/B5 on the label, for topping up. Use the same oil that's in the engine. Price not checked." },
+          { when: { f: "coolant" }, p: "Volvo Genuine Coolant/Antifreeze from a Volvo dealer's parts counter. It's the only coolant the manual names. Price not checked." },
+          { when: { f: "brake" }, p: "Nothing, usually. If it's low, have a technician find out why." },
+          { when: { f: "washer" }, p: "Any washer fluid with pH 6–8, with antifreeze in winter. Price not checked." },
+          { when: { f: "trans" }, p: "Nothing in normal driving." }
+        ] },
+        { k: "yours", t: "Your car", items: [
+          { when: { f: "coolant" }, p: "You've seen 'Coolant level low' when you brake harder. The app's reading, not Volvo's: the level may be close to the sensor, and the coolant moves when the car slows. If the level keeps dropping between checks, look for a leak." },
+          { when: { f: "coolant" }, go: ["The coolant messages", "msg:coolant-low"] },
+          { when: { f: "oil" }, p: "Drive-E engines built from late 2013 to January 2016 can use oil (Volvo bulletin TJ31216). Logging the level now and then shows whether yours does." },
+          { when: { f: "oil" }, go: ["Oil watch in Maintenance", "tab:maint"] },
+          { when: { f: "trans" }, p: "Your mechanic suggests a drain and fill every 30,000 mi. That's more often than Volvo asks; it does no harm, it just costs more." },
+          { p: "The car came with no service records, so no fluid change is on record yet." }
         ] }
       ],
-      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", "https://ldgsvccassets.blob.core.windows.net/pdfs/610e4b1a5665ac4d99bd89bd1971f063df1c7284/V60_OwnersManual_MY16_en-US_TP20238.pdf#page=337"], ["Volvo 2016 Maintenance Schedule (US/Canada)", "https://www.volvocars.com/images/cs/v3/assets/bltccbab8edae0354cd/bltd8992f59bb25d587/684189d0f08427b79f2c3893/2016-Volvo-Maintenance-Schedule-v1.pdf?branch=prod_alias"]] },
+      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=337"], ["Volvo 2016 Maintenance Schedule (US/Canada)", MSURL], ["Volvo TJ31216: oil consumption, Drive-E engines", "https://static.nhtsa.gov/odi/tsbs/2019/MC-10169029-9999.pdf"]] },
 
-    { id: "a-clean", q: "What should I get to clean brake dust off my wheels, the wheels in general, the tires (darken them), the body, and the interior fabric, dash and plastic? With reviews and where to buy.", t: "Clean the car: wheels, tires, body, inside", topic: "cleaning", parts: ["tires", "paint", "seats", "glass"], date: "2026-11-28", by: "app", status: "ready",
-      short: "No hose: a rinseless wash (Optimum No Rinse) with a bucket and 8–12 towels; an acid-free wheel cleaner (Meguiar's Ultimate All Wheel) rinsed at a self-serve bay; a low-sheen tire dressing; a spray wax; ammonia-free glass cleaner; carpet foam; a matte dash protectant; and Volvo's or a well-reviewed leather kit. About $138–163 for the lot (prices read 28 Nov 2026).",
+    { id: "a-clean", q: "What should I get to clean brake dust off my wheels, the wheels in general, the tires (darken them), the body, and the interior fabric, dash and plastic? With reviews and where to buy.", t: "Clean the car: wheels, tires, body, inside", topic: "cleaning", parts: ["tires", "paint", "seats", "glass"], date: "2026-11-29", by: "app", status: "ready",
+      short: "No hose: wash the body at home with a rinseless wash, a bucket and towels, and do the wheels at a self-serve car wash bay. Eight products cover everything, about $90 plus a leather kit ($31–56). Work in the shade.",
       sw: [{ id: "w", t: "Where you wash", opts: [["nohose", "No hose"], ["hose", "Hose at home"], ["bay", "Self-serve bay"]], def: "nohose" }, { id: "tire", t: "Tire look", opts: [["satin", "Satin"], ["gloss", "Glossy"]], def: "satin" }],
       sec: [
-        { k: "car", t: "Volvo's rules for this car", items: [
-          { ul: ["Wash out of direct sun; soften the dirt first; a soft sponge and plenty of suds.", "Pressure washer no closer than 13 in (30 cm), never into the locks.", "No aggressive wheel cleaners on chrome wheels; brake gently after washing to dry the brakes.", "No solvents on plastic, rubber or chrome trim; don't wax those. No long-life paint coatings.", "Inside: cleaner on a cloth, never sprayed onto buttons; no high-alcohol cleaners on the instrument glass; leather 2–4 times a year."] },
-          { from: OM + " pp. 329, 367–370" }
-        ] },
-        { k: "ways", t: "Ways to wash, compared", items: [
-          { when: { w: "nohose" }, table: { head: ["Way", "For", "Note"], rows: [["Rinseless: bucket and towels", "Light to medium dirt", "ONR, about 1 oz in 2 gal (check the label)"], ["Waterless spray", "Dust only", "Spreads grit on a dirty car (AutoGuide)"], ["Self-serve bay", "Mud, wheels", "Rinse the wheel cleaner here"]], pick: 0 } },
-          { when: { w: "hose" }, table: { head: ["Way", "For", "Note"], rows: [["Bucket wash with a mitt", "Any dirt", "Volvo: lukewarm water, soft sponge, lots of suds"], ["Rinseless", "Light dirt", "Saves water"], ["Pressure washer", "Heavy dirt", "13 in from the paint (Volvo)"]], pick: 0 } },
-          { when: { w: "bay" }, table: { head: ["Way", "For", "Note"], rows: [["Bay rinse plus your own mitt", "Any dirt", "Skip the bay's foam brush; it can scratch"], ["Bay only", "Quick", "The foam brush holds grit from other cars"], ["Rinseless at home after", "Finish", "Dry and wax at home"]], pick: 0 } }
+        { k: "buy", t: "Your shopping list", items: [
+          { table: { head: ["Job", "Get", "Price"], rows: [["Body, no hose", "Optimum No Rinse", "$19.29"], ["Wheels", "Meguiar's Ultimate All Wheel Cleaner", "$9.85"], ["Wheel brush", "Wheel woolies", "$11.88"], ["Tires (satin)", "Chemical Guys Natural Shine", "$12.99"], ["Paint", "Meguiar's Ultimate Quik Wax", "$8.70"], ["Glass", "Invisible Glass", "$4.48"], ["Carpet, cargo fabric", "Meguiar's Carpet & Upholstery Cleaner", "$6.57"], ["Dash, door plastic", "303 Aerospace Protectant", "$16.72"], ["Leather", "Volvo's kit or Chemical Guys' kit", "$56.11 / $30.99"]] } },
+          { p: "Also: a 5-gallon bucket, about 12 soft microfiber towels and a spray bottle (not priced)." },
+          { from: "Prices seen on the store pages on 28 Nov 2026 (Walmart unless noted below); they change." }
         ] },
         { k: "how", t: "Your steps", items: [
-          { when: { w: "nohose" }, ol: ["Shade, cool car. Mix the rinseless wash in a 5-gallon bucket; drop in 8–12 plush towels.", "Spray one panel with the same mix to soften the dirt. Keep it out of the locks.", "Wring a towel, wipe lightly one way, flip to a clean side each pass.", "Never put a used towel back in the bucket; take a fresh one.", "Dry each panel at once with a dry towel. Lowest, dirtiest parts last.", "Very muddy: rinse at a self-serve bay first."] },
-          { when: { w: "hose" }, ol: ["Shade. Rinse to soften the dirt.", "Wheels first: cleaner on, brush, rinse well.", "Wash top-down with a mitt; rinse the mitt in a second bucket.", "Rinse, dry with a clean chamois; clear the drain holes in the doors and sills.", "Drive off and brake gently a few times to dry the brakes."] },
-          { when: { w: "bay" }, ol: ["Wheels: spray the wheel cleaner, brush, rinse with the wand before it dries.", "Rinse the car with the wand, 13 in from the paint.", "Wash with your own mitt and bucket, not the bay's brush.", "Rinse, then dry with towels before water spots form."] },
-          { from: "Rag Company rinseless guide; Autogeek forum; Volvo p. 367" },
-          { go: ["Step by step: Wash the car the Volvo way", "diy:j-wash"] },
-          { go: ["Step by step: Clean the wheels and tires", "diy:j-wheels"] }
+          { when: { w: "nohose" }, ol: ["Shade, cool car. Mix about 1 oz of No Rinse in 2 gallons of water in the bucket. Drop in the towels.", "Spray a panel with the same mix to soften the dirt.", "Wring out a towel. Wipe lightly in one direction. Turn to a clean side each pass.", "Don't put a used towel back in the bucket. Take a fresh one.", "Dry the panel right away with a dry towel. Do the lowest, dirtiest parts last.", "Wheels: at a self-serve bay. Spray the wheel cleaner, brush, rinse with the wand.", "Very muddy car: rinse it at the bay first."] },
+          { when: { w: "hose" }, ol: ["Shade. Rinse to soften the dirt.", "Wheels first: cleaner on, brush, rinse well.", "Wash from the top down with a mitt and lots of suds.", "Rinse, then dry with a clean towel.", "Drive off and brake gently a few times, parking brake too, to dry the brakes."] },
+          { when: { w: "bay" }, ol: ["Wheels: spray the wheel cleaner, brush, rinse with the wand before it dries.", "Rinse the car with the wand, at least 13 in from the paint.", "Wash with your own mitt and bucket, not the bay's foam brush (it holds grit from other cars).", "Rinse, then dry with towels before water spots form."] },
+          { p: "Tires: a little dressing on a pad, wiped on, then wipe off the extra." },
+          { p: "Wax: thin coat, then buff it all off, or it streaks. Not in direct sun." },
+          { p: "Inside: spray the cloth, never the buttons or screens. Carpet: foam, brush, blot. Leather: 2–4 times a year." },
+          { go: ["Step by step: Wash the car", "diy:j-wash"] },
+          { go: ["Step by step: Clean the wheels and tires", "diy:j-wheels"] },
+          { go: ["Step by step: Clean the interior", "diy:j-interior"] }
         ] },
-        { k: "buy", t: "What to buy", items: [
-          { when: { w: "nohose" }, buy: { name: "Optimum No Rinse Wash & Shine V6, 32 oz", price: "Walmart $19.29 (28 Nov 2026)", why: "A plain rinseless wash with no wax or coating; top group in a 17-product rinseless test (Autogeek forum, 2023).", links: [["Walmart", "https://www.walmart.com/ip/OPTIMUM-No-Rinse-Wash-Shine-V6-Blue-ONR-32oz/17618314451"]] } },
-          { buy: { name: "Meguiar's Ultimate All Wheel Cleaner, 24 oz", price: "Walmart $9.85 (28 Nov 2026)", why: "Acid-free, pH-balanced gel; 4.6/5 in Automoblog's wheel-cleaner test; on AutoGuide's brake-dust list. Needs a rinse.", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Ultimate-All-Wheel-Cleaner-G180124-24-oz-Spray/408141552"]], caveat: "Acid-free per tests and store listings; Meguiar's own page blocked automated reading." } },
-          { buy: { name: "Wheel woolies, 2-pack", price: "Walmart $11.88 (28 Nov 2026)", why: "Soft brushes for between the spokes and inside the barrel (Adam's wheel guide).", links: [["Walmart", "https://www.walmart.com/ip/Auto-Drive-Soft-Wheel-Cleaning-Woolies-Brush-Rim-Cleaning-2-Pack/5039706095"]] } },
-          { when: { tire: "satin" }, buy: { name: "Chemical Guys Natural Shine, 16 oz", price: "$12.99 at Chemical Guys and AutoZone (28 Nov 2026)", why: "The maker: 'low-sheen', 'dry-to-the-touch' for tires and trim; AutoZone reviewers 4.7/5 (135) for its natural look.", links: [["Chemical Guys", "https://www.chemicalguys.com/products/natural-shine-new-look-shine-plastic-rubber-vinyl-dressing"], ["AutoZone", "https://www.autozone.com/p/chemical-guys-detail-dressing-tvd20116/1205128"]], caveat: "Chemical Guys doesn't say it's water-based, which BFGoodrich advises. Griot's Ceramic Tire Dressing is water-based (satin to low gloss per Griot's); price not confirmed." } },
-          { when: { tire: "gloss" }, p: "Glossy tires: BFGoodrich advises a water-based dressing used sparingly, and nothing solvent- or petroleum-based. A glossy pick that meets that hasn't been researched yet: ask for it with Research this." },
-          { buy: { name: "Meguiar's Ultimate Quik Wax, 24 oz", price: "Walmart $8.70 · Target $9.99 (28 Nov 2026)", why: "An ordinary spray wax, not a long-life coating; Car and Driver's wax test: it 'worked well'. Keep it off black trim.", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Ultimate-Quik-Wax-G200924-24oz/382422282"], ["Target", "https://www.target.com/p/meguiars-24oz-ultimate-quick-car-wax/-/A-13794560"]] } },
-          { buy: { name: "Invisible Glass, 22 oz", price: "Walmart $4.48 · Target $4.49 (28 Nov 2026)", why: "Ammonia-free, labelled tint-safe; AutoGuide editor's pick, The Drive's best overall.", links: [["Walmart", "https://www.walmart.com/ip/Invisible-Glass-92164-Premium-Glass-Cleaner-Spray-Automotive-and-Home-Window-Cleaner-Ammonia-Free-Tint-Safe-22-fl-oz-Pack-of-1/16879959"], ["Target", "https://www.target.com/p/stoner-invisible-glass-premium-glass-cleaner-22-oz/-/A-13793586"]], caveat: "Your side windows have peeling tint: spray the towel, not the glass, and stay off the peeling edges." } },
-          { buy: { name: "Meguiar's Carpet & Upholstery Cleaner, 19 oz", price: "Walmart $6.57 (28 Nov 2026)", why: "Foam for carpet, mats and the cargo-area fabric: spray, brush, blot. Walmart 4.3/5 (418).", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Carpet-Upholstery-Cleaner-G191419-19-Oz-Foam-Spray/104343541"]] } },
-          { buy: { name: "303 Aerospace Protectant, 16 oz", price: "Walmart $16.72 (28 Nov 2026)", why: "Matte, non-greasy UV protection for the dash and door plastic. On a cloth; keep it off screens, the steering wheel and the pedals.", links: [["Walmart", "https://www.walmart.com/ip/Aerospace-Protectant-Automotive-Cleaners-16-oz/45626471"]], caveat: "No independent test of this exact product found." } },
-          { buy: { name: "Leather: Volvo's kit, or Chemical Guys' kit", price: "$56.11 (FCP Euro, Volvo 32447169) · $30.99 (Chemical Guys)", why: "The manual names Volvo kit 951 0251, which no longer shows up for sale; ask a Volvo parts counter whether 32447169 replaces it. Chemical Guys' kit: Bob Vila's best all-purpose, The Drive's best creme.", links: [["FCP Euro", "https://www.fcpeuro.com/Volvo-parts/V60/Car-Care-and-Detailing/"], ["Chemical Guys", "https://www.chemicalguys.com/products/leather-cleaner-conditioner-complete-leather-care-kit"]] } },
-          { from: "Prices from the store pages on 28 Nov 2026; they change. H-E-B and Meguiar's sites blocked automated checks." }
+        { k: "car", t: "Volvo's rules", items: [
+          { ul: ["Not in direct sun. Don't wax a panel hotter than 113 °F.", "A pressure washer no closer than 13 in, and never at the locks.", "No harsh wheel cleaner on chrome wheels.", "No solvents or wax on the black plastic, rubber or chrome trim.", "No long-life paint coatings.", "Inside: cleaner on the cloth, never sprayed on buttons. Screens: a soft cloth only.", "Volvo says to use products it recommends. Only the Volvo leather kit here is Volvo's own."] },
+          { from: OM + " pp. 329, 367–371" }
         ] },
-        { k: "more", t: "Headliner, screens and the cargo area", items: [
-          { p: "Headliner and door cloth: almost no liquid. Cleaner on a microfiber, blot from the edge in, never rub, leave sagging areas alone (Chemical Guys and Jalopnik guides)." },
-          { p: "Screens: a dry or barely damp microfiber kept for them; no ammonia, wet wipes or paper towels (Volvo p. 329; Jalopnik)." },
-          { go: ["Step by step: Clean the interior the Volvo way", "diy:j-interior"] }
+        { k: "more", t: "Why these products", items: [
+          { when: { w: "nohose" }, buy: { name: "Optimum No Rinse Wash & Shine, 32 oz", price: "Walmart $19.29 (28 Nov 2026)", why: "The best-known rinseless wash. 1 oz in 2 gallons for a rinseless wash (the maker's directions). Rated in the second group of 17 in a 2023 forum comparison.", links: [["Walmart", "https://www.walmart.com/ip/OPTIMUM-No-Rinse-Wash-Shine-V6-Blue-ONR-32oz/17618314451"]] } },
+          { buy: { name: "Meguiar's Ultimate All Wheel Cleaner, 24 oz", price: "Walmart $9.85 (28 Nov 2026)", why: "Acid-free and pH-balanced, so it's safe on your wheels. 4.6/5 in Automoblog's hands-on test. Needs a rinse.", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Ultimate-All-Wheel-Cleaner-G180124-24-oz-Spray/408141552"]] } },
+          { buy: { name: "Wheel woolies, 2-pack", price: "Walmart $11.88 (28 Nov 2026)", why: "Soft brushes for behind the spokes and inside the wheel (Adam's wheel guide).", links: [["Walmart", "https://www.walmart.com/ip/Auto-Drive-Soft-Wheel-Cleaning-Woolies-Brush-Rim-Cleaning-2-Pack/5039706095"]] } },
+          { when: { tire: "satin" }, buy: { name: "Chemical Guys Natural Shine, 16 oz", price: "Chemical Guys and AutoZone $12.99 (28 Nov 2026)", why: "The maker calls it low-sheen and dry to the touch: a satin, like-new look. AutoZone reviewers 4.7/5.", links: [["Chemical Guys", "https://www.chemicalguys.com/products/natural-shine-new-look-shine-plastic-rubber-vinyl-dressing"], ["AutoZone", "https://www.autozone.com/p/chemical-guys-detail-dressing-tvd20116/1205128"]], caveat: "BFGoodrich advises a little dressing and nothing solvent-based. The maker doesn't say what it's based on." } },
+          { when: { tire: "gloss" }, p: "Glossy tires: BFGoodrich says use a product made for tires, sparingly, and nothing solvent-based. A glossy pick hasn't been checked yet: ask with Research this." },
+          { buy: { name: "Meguiar's Ultimate Quik Wax, 24 oz", price: "Walmart $8.70 · Target $9.99 (28 Nov 2026)", why: "A plain spray wax, not a long-life coating. The Drive lists it as an honorable mention; buff it fully or it streaks. Keep it off the black trim.", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Ultimate-Quik-Wax-G200924-24oz/382422282"], ["Target", "https://www.target.com/p/meguiars-24oz-ultimate-quick-car-wax/-/A-13794560"]] } },
+          { buy: { name: "Invisible Glass, 22 oz", price: "Walmart $4.48 · Target $4.49 (28 Nov 2026)", why: "Ammonia-free and tint-safe; AutoGuide's editor's pick.", links: [["Walmart", "https://www.walmart.com/ip/Invisible-Glass-92164-Premium-Glass-Cleaner-Spray-Automotive-and-Home-Window-Cleaner-Ammonia-Free-Tint-Safe-22-fl-oz-Pack-of-1/16879959"], ["Target", "https://www.target.com/p/stoner-invisible-glass-premium-glass-cleaner-22-oz/-/A-13793586"]], caveat: "Your side windows have peeling tint: spray the towel, not the glass, and stay off the peeling edges." } },
+          { buy: { name: "Meguiar's Carpet & Upholstery Cleaner, 19 oz", price: "Walmart $6.57 (28 Nov 2026)", why: "A foam for carpet, mats and the cargo-area fabric: spray, brush, blot. Walmart reviewers 4.3/5.", links: [["Walmart", "https://www.walmart.com/ip/Meguiar-s-Carpet-Upholstery-Cleaner-G191419-19-Oz-Foam-Spray/104343541"]] } },
+          { buy: { name: "303 Aerospace Protectant, 16 oz", price: "Walmart $16.72 (28 Nov 2026)", why: "Dries matte, not greasy, with UV protection, for the dash and door plastic. No independent test found.", links: [["Walmart", "https://www.walmart.com/ip/Aerospace-Protectant-Automotive-Cleaners-16-oz/45626471"]], caveat: "On a cloth. Keep it off the instrument cluster, screens, headlights, steering wheel and pedals (303's own directions)." } },
+          { buy: { name: "Leather: Volvo's kit, or Chemical Guys' kit", price: "FCP Euro $56.11 (Volvo 32447169) · Chemical Guys $30.99 (28 Nov 2026)", why: "The manual names Volvo kit 951 0251, which is no longer sold under that number. Ask a Volvo parts counter which kit replaces it for a 2016 V60. Chemical Guys' kit: The Drive's best creme formula.", links: [["FCP Euro", "https://www.fcpeuro.com/Volvo-parts/V60/Car-Care-and-Detailing/"], ["Chemical Guys", "https://www.chemicalguys.com/products/leather-cleaner-conditioner-complete-leather-care-kit"]] } },
+          { p: "Headliner and door cloth: almost no liquid. Cleaner on a microfiber, blot, don't rub; too much liquid makes the headliner sag (Jalopnik)." },
+          { p: "Screens and the instrument cluster: a soft dry cloth (Volvo p. 329). No wet wipes or ammonia (Jalopnik)." }
         ] }
       ],
-      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", "https://ldgsvccassets.blob.core.windows.net/pdfs/610e4b1a5665ac4d99bd89bd1971f063df1c7284/V60_OwnersManual_MY16_en-US_TP20238.pdf#page=369"], ["BFGoodrich: tire care products", "https://www.bfgoodrich.ca/en/auto/learn/maintenance/tire-care-products"], ["Automoblog: wheel cleaner tests", "https://www.automoblog.com/reviews/products/wheel-cleaner/"], ["AutoGuide: wheel cleaners for brake dust", "https://www.autoguide.com/auto/roundups/the-best-wheel-cleaners-for-brake-dust-44638441"], ["Adam's: wheel and tire guide", "https://adamspolishes.com/pages/wheel-and-tire-cleaning-detailing-guide"], ["Autogeek: 17 rinseless washes reviewed", "https://autogeekonline.net/goto/post?id=1765392"], ["Rag Company: rinseless guide", "https://www.theragcompany.com/blogs/detailing-how-tos/rinseless-car-wash-guide-how-to-best-solutions-safe-techniques"], ["The Drive: spray wax", "https://www.thedrive.com/reviews/27653/best-spray-wax"], ["AutoGuide: glass cleaners", "https://www.autoguide.com/top-10-best-auto-glass-cleaners"], ["The Drive: leather conditioners", "https://www.thedrive.com/reviews/27434/best-leather-conditioner"], ["Bob Vila: leather cleaners", "https://www.bobvila.com/reviews/best-leather-cleaners-of-2025/"], ["Jalopnik: headliner", "https://jalopnik.com/1991832/clean-old-stains-car-hoodliner/"], ["Jalopnik: screens", "https://jalopnik.com/2190789/best-and-worst-ways-to-clean-car-touch-screen/"]] },
+      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=369"], ["BFGoodrich: tire care products", "https://www.bfgoodrich.ca/en/auto/learn/maintenance/tire-care-products"], ["Automoblog: wheel cleaner tests", "https://www.automoblog.com/reviews/products/wheel-cleaner/"], ["Adam's: wheel and tire guide", "https://adamspolishes.com/pages/wheel-and-tire-cleaning-detailing-guide"], ["Autogeek: 17 rinseless washes compared (forum)", "https://autogeekonline.net/goto/post?id=1765392"], ["Rag Company: rinseless guide", "https://www.theragcompany.com/blogs/detailing-how-tos/rinseless-car-wash-guide-how-to-best-solutions-safe-techniques"], ["The Drive: spray wax", "https://www.thedrive.com/reviews/27653/best-spray-wax"], ["AutoGuide: glass cleaners", "https://www.autoguide.com/top-10-best-auto-glass-cleaners"], ["The Drive: leather conditioners", "https://www.thedrive.com/reviews/27434/best-leather-conditioner"], ["Jalopnik: headliner", "https://jalopnik.com/1991832/clean-old-stains-car-hoodliner/"], ["Jalopnik: screens", "https://jalopnik.com/2190789/best-and-worst-ways-to-clean-car-touch-screen/"]] },
 
-    { id: "a-tbelt", q: "The timing belt: do I need to replace it, and what would it take?", t: "Timing belt: when, and what it takes", topic: "engine", parts: ["belts"], date: "2026-11-28", by: "app", status: "ready",
-      short: "Volvo's 2016 schedule says replace at 150,000 miles or 10 years, whichever comes first. Your car is about 10 years old and its history is unknown, so treat it as due unless a receipt shows it was done. It's a shop job on an interference engine.",
+    { id: "a-tbelt", q: "The timing belt: do I need to replace it, and what would it take?", t: "Timing belt: when, and what it takes", topic: "engine", parts: ["belts"], date: "2026-11-29", by: "app", status: "ready",
+      short: "Volvo says replace it at 150,000 miles or 10 years, whichever comes first. Your car is about 10 years old and nobody knows if it was ever done, so plan on it unless you find a receipt. It's a shop job.",
       sec: [
         { k: "car", t: "What Volvo says", items: [
-          { p: "\"Timing belt tensioner & idler pulley, replace\" at 150,000 miles; footnote D: \"Replace at 150 000 miles/240 000 kilometers or 10 years, whichever comes first.\"" },
-          { from: MS + " p. 16, footnote D" },
+          { p: "\"Timing belt tensioner & idler pulley, replace\" at 150,000 miles. Footnote D: \"Replace at 150,000 miles/240,000 kilometers or 10 years, whichever comes first.\"" },
+          { p: "The accessory belt (the outside one) has the same interval." },
+          { from: MS + " p. 16, footnote D on p. 19" },
           { go: ["Volvo's schedule rows", "tab:vsched"] }
         ] },
-        { k: "tell", t: "How to tell if it's been done", items: [
-          { ul: ["A shop sticker under the hood or on the belt cover with a date and mileage.", "Paperwork from the lot or a previous owner.", "A Volvo dealer can look up dealer service history by VIN."] },
-          { go: ["The timing belt article", "kb:a-belt"] }
+        { k: "tell", t: "Was it done already?", items: [
+          { ul: ["Look for a shop sticker under the hood with a date and mileage.", "Look through any papers from the lot.", "Ask a Volvo dealer whether Volvo's records show it. Only work done at Volvo dealers would show."] }
         ] },
-        { k: "ways", t: "Ways to get it done", items: [
-          { table: { head: ["Way", "What it means"], rows: [["Volvo dealer", "Volvo's parts and procedure; usually the highest price"], ["Independent Volvo specialist", "Ask that they use Volvo's parts list for your VIN"], ["Do it yourself", "Not advised: no owner procedure; it needs Volvo's paid workshop information"]], pick: 1 } },
-          { p: "Ask whether the water pump and the accessory belt kit (also due at 150,000 mi or 10 years) should be done at the same visit." }
+        { k: "how", t: "Getting it done", items: [
+          { ul: ["Ask your mechanic for a quote: timing belt, tensioner and idler, plus the accessory belt kit.", "Your engine is the 2.0 L four-cylinder (B4204T11). Some parts sold as '2016 V60 T5' are for the 2.5 L five-cylinder, which is a different job.", "Shops often swap the water pump with the belt. Parts sellers list your engine's pump (Volvo 31368715) as electric, not driven by the belt, so ask your mechanic whether it needs to go with it.", "While they're in there: Volvo bulletin TJ29131 covers oil leaks from plugs in the cam pulleys on many 2014–2017 cars. Ask them to look."] },
+          { note: "Not a do-it-yourself job: there's no owner procedure for it." }
         ] },
         { k: "buy", t: "What it costs", items: [
-          { p: "RepairPal's 2016 V60 estimate is $736–986 for the belt alone; tensioner, idler and water pump are extra. Get two quotes by VIN." },
-          { go: ["The timing belt kit in Plan & shop", "shop:tbelt"] },
-          { note: "Some kits sold as '2016 V60 T5' are for the 2.5 L five-cylinder. Yours is the 2.0 L four (B4204T11)." }
+          { p: "RepairPal's estimate for a 2016 V60: $736–986 for the belt alone. The tensioner and pulleys are extra. Get two quotes." },
+          { go: ["The timing belt in Plan & shop", "shop:tbelt"] }
         ] },
         { k: "yours", t: "Your car", items: [
-          { p: "Bought without service history at about 84,550 miles; no timing belt record so far. Log it when it's done and the schedule stops showing it as due." },
+          { p: "Bought with no service records at about 84,550 miles. Log it when it's done and the schedule stops showing it as due." },
           { go: ["Log a service", "tab:maint"] }
         ] }
       ],
-      src: [["Volvo 2016 Maintenance Schedule (US/Canada)", "https://www.volvocars.com/images/cs/v3/assets/bltccbab8edae0354cd/bltd8992f59bb25d587/684189d0f08427b79f2c3893/2016-Volvo-Maintenance-Schedule-v1.pdf?branch=prod_alias"], ["RepairPal: 2016 Volvo V60 timing belt (updated Sep 3, 2026)", "https://repairpal.com/estimator/volvo/v60/2016/timing-belt-replacement-cost"]] },
+      src: [["Volvo 2016 Maintenance Schedule (US/Canada)", MSURL], ["RepairPal: 2016 Volvo V60 timing belt (updated Sep 3, 2026)", "https://repairpal.com/estimator/volvo/v60/2016/timing-belt-replacement-cost"], ["Volvo TJ36858: coolant pump, engine 40 (B4204T11)", "https://static.nhtsa.gov/odi/tsbs/2024/MC-10253002-0001.pdf"], ["Volvo TJ29131: oil leak from VVT pulley plugs", "https://static.nhtsa.gov/odi/tsbs/2017/MC-10130196-9999.pdf"]] },
 
-    { id: "a-flat", q: "How do I change a tire, step by step?", t: "A flat tire: what to do", topic: "tires", parts: ["tires"], date: "2026-11-28", by: "app", status: "ready",
-      short: "First look under the cargo floor: Volvo sold the spare as an accessory, so your car may have a temporary spare, the tire sealing kit, or neither. With a spare, change the wheel and tighten to 103 lb-ft. With the kit, seal and re-inflate, then drive at most 50 mph and about 120 miles to a shop.",
-      sw: [{ id: "has", t: "Under your cargo floor", opts: [["spare", "A spare wheel"], ["kit", "The sealing kit"], ["unknown", "Don't know yet"]], def: "unknown" }],
+    { id: "a-flat", q: "How do I change a tire, step by step?", t: "A flat tire: what to do", topic: "tires", parts: ["tires"], date: "2026-11-29", by: "app", status: "ready",
+      short: "First find out what your car carries. A spare was an extra-cost accessory: it comes in a bag strapped in the cargo area. The tire sealing kit, if fitted, is under the cargo floor. Pick what you have below.",
+      sw: [{ id: "has", t: "What your car has", opts: [["spare", "A spare wheel"], ["kit", "The sealing kit"], ["unknown", "Don't know yet"]], def: "unknown" }],
       sec: [
-        { k: "car", t: "What Volvo says", items: [
-          { when: { has: "unknown" }, p: "A spare tire is an accessory for this car (p. 302); the tire sealing system is marked as fitted on some cars (p. 320). Lift the cargo floor hatch to see which yours has; if neither, call roadside assistance." },
-          { when: { has: "spare" }, ul: ["The temporary spare is for temporary use only; replace it with a normal wheel as soon as possible.", "Never more than one temporary spare at a time.", "Tighten the wheel bolts crosswise to 103 lb-ft (140 Nm).", "Its pressure is on the tire label in the driver's door opening."] },
-          { when: { has: "kit" }, ul: ["For holes in the tread only, not the sidewall; large holes or tears can't be sealed.", "Afterwards: no faster than 50 mph (80 km/h) and no farther than about 120 miles (200 km).", "Have the tire inspected as soon as possible: repair or replace.", "The sealant is harmful if swallowed; keep it from children."] },
-          { from: OM + " pp. 299–303, 320–326" }
-        ] },
         { k: "how", t: "Your steps", items: [
-          { when: { has: "spare" }, go: ["Step by step: Change a wheel (with drawings)", "diy:j-wheel"] },
-          { when: { has: "kit" }, go: ["The sealing kit, sealant and spare", "kb:a-tirekit"] },
-          { when: { has: "unknown" }, ol: ["Park safely off the road, hazard lights on, parking brake on.", "Lift the cargo floor hatch and see what's there.", "Spare: follow Change a wheel. Sealing kit: follow the kit's steps. Neither: call roadside assistance."] },
-          { note: "Never put any part of your body under a car held up by the jack (Volvo)." }
+          { when: { has: "unknown" }, ol: ["Park well off the road. Gear selector in P, parking brake on.", "Look in the cargo area for a wheel in a bag.", "Lift the cargo floor: the sealing kit, jack and tools sit there if your car has them.", "Neither, or the tire's side is cut: call for a tow."] },
+          { when: { has: "spare" }, ol: ["Park off the road, P, parking brake on. Block the wheels.", "With the car still on the ground, loosen the wheel bolts half a turn.", "Jack at the marked point near that wheel. Never put any part of you under the car.", "Swap the wheel. Lower the car, then tighten the bolts in a cross pattern to 103 lb-ft (140 Nm).", "Set the spare's pressure from the label in the driver's door opening.", "Drive gently and replace the spare with a normal wheel soon."] },
+          { when: { has: "spare" }, go: ["Step by step with drawings: Change a wheel", "diy:j-wheel"] },
+          { when: { has: "kit" }, ol: ["Park off the road, P, parking brake on. Leave any nail in the tire.", "Only for a hole in the tread, not the side of the tire.", "Engine running. Fill sealant and air to 22–44 psi within 7 minutes. Below 22 psi: don't drive.", "Put the speed sticker on the steering wheel. Drive about 2 miles, no faster than 50 mph.", "Check the pressure again. Below 19 psi: don't drive, call a tow.", "Then: no faster than 50 mph and no farther than about 120 miles. Have the tire repaired or replaced."] },
+          { when: { has: "kit" }, go: ["The sealing kit, sealant and spare", "kb:a-tirekit"] }
+        ] },
+        { k: "car", t: "What Volvo says", items: [
+          { when: { has: "spare" }, ul: ["The spare is for temporary use only.", "Never more than one temporary spare at a time.", "The jack and wheel wrench were options too; check they're in the car before you need them."] },
+          { when: { has: "kit" }, ul: ["Run the compressor no more than 10 minutes at a time.", "The sealant is harmful if swallowed; keep it away from children.", "A used sealant bottle has to be replaced by a technician."] },
+          { when: { has: "unknown" }, p: "A spare can be bought as an accessory (p. 302). The sealing kit is marked as an option (p. 320)." },
+          { from: OM + " pp. 299–303, 314, 320–326" }
         ] },
         { k: "yours", t: "Your car", items: [
-          { p: "Your tire pressure light has been on since you bought the car. It's the indirect monitor: after any tire change, set the pressures cold and recalibrate it." },
+          { p: "Your tire pressure light has been on since you bought the car. After any tire change, set the pressures cold and calibrate the monitor (Volvo, p. 314)." },
           { go: ["Step by step: Set tire pressures and calibrate the monitor", "diy:j-tires"] }
         ] }
       ],
-      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", "https://ldgsvccassets.blob.core.windows.net/pdfs/610e4b1a5665ac4d99bd89bd1971f063df1c7284/V60_OwnersManual_MY16_en-US_TP20238.pdf#page=301"]] }
+      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=301"]] }
   ];
 })();

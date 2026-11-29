@@ -26,7 +26,7 @@ function summary(newest) {
     ok(!(await p.$('#mnBr-care #drives')) && await p.evaluate(() => !!document.querySelector('#mnBr-care button.tr-go[data-fold="fuel"][data-jump="tab:fuel"]')), 'no PC address: no card on Care, and its fold is a plain link to Fuel & costs');
     await p.evaluate(() => V60.jump('tab:maint')); await p.waitForTimeout(150);
     /* Volvo's schedule PDF opens blank in some iPhone browsers: links to it open the printed rows in the app */
-    ok(await p.evaluate(() => /Volvo's schedule: .Timing belt tensioner & idler pulley, replace \(engines A2\/26\/40\/49: 4-cylinder only\).*150 000 miles\/240 000 kilometers or 10 years/.test(document.querySelector('#mtBody').textContent)), "Maintain quotes Volvo's timing belt row and footnote");
+    ok(await p.evaluate(() => /Volvo's schedule: .Timing belt tensioner & idler pulley, replace \(engines A2\/26\/40\/49: 4-cylinder only\).*150,000 miles\/240,000 kilometers or 10 years/.test(document.querySelector('#mtBody').textContent)), "Maintain quotes Volvo's timing belt row and footnote");
     await p.evaluate(() => { const a = document.createElement('a'); a.href = V60_SOURCES.ms[1]; a.target = '_blank'; a.id = 'msLink'; a.textContent = 'x'; document.querySelector('#mtBody').appendChild(a); });
     const before = ctx.pages().length; await p.click('#msLink'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => !document.querySelector('#p-vsched').hidden && /10 years, whichever comes first/.test(document.querySelector('#vs-timingbelt').textContent) && !!document.querySelector('#vsBody a[data-direct][href="' + V60_SOURCES.ms[1] + '"]')), 'a link to the schedule PDF opens the printed rows, with the PDF one tap further');

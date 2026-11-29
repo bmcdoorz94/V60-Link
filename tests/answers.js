@@ -29,7 +29,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
     let body = await txt(p, '.an-page');
     ok(/8\.7 US qt/.test(body) && !/6\.2 US qt/.test(body), 'Fluids opens on coolant: 8.7 US qt, nothing about oil');
     ok(/Owner's manual|owner's manual pp\. 337/.test(body), 'with Volvo page numbers');
-    ok(/sensor's limit/.test(body) && /app's reading, not Volvo's/.test(body), 'your coolant-on-braking note is there, marked as the app\'s reading');
+    ok(/close to the sensor/.test(body) && /app's reading, not Volvo's/.test(body), 'your coolant-on-braking note is there, marked as the app\'s reading');
     await p.click('.an-page [data-an-sw="f"][data-v="oil"]'); await p.waitForTimeout(150);
     body = await txt(p, '.an-page');
     ok(/6\.2 US qt/.test(body) && /ACEA A5\/B5/.test(body) && !/8\.7 US qt/.test(body), 'Engine oil: the page swaps to oil (6.2 US qt, ACEA A5/B5)');
@@ -42,12 +42,12 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
 
     /* cleaning: the ways table changes with where you wash */
     await p.evaluate(() => V60.jump('ans:a-clean')); await p.waitForTimeout(200);
-    ok(/Rinseless: bucket and towels/.test(await txt(p, '.an-page')), 'Cleaning opens on No hose with the rinseless way picked');
+    ok(/1 oz of No Rinse in 2 gallons/.test(await txt(p, '.an-page')) && /Your shopping list/.test(await txt(p, '.an-page')), 'Cleaning opens on No hose: the shopping list and the rinseless steps');
     await p.click('.an-page [data-an-sw="w"][data-v="bay"]'); await p.waitForTimeout(150);
     body = await txt(p, '.an-page');
-    ok(/Bay rinse plus your own mitt/.test(body) && !/Rinseless: bucket and towels/.test(body), 'Self-serve bay swaps the ways and steps');
+    ok(/not the bay's foam brush/.test(body) && !/1 oz of No Rinse in 2 gallons/.test(body), 'Self-serve bay swaps the steps');
     await p.click('.an-page [data-an-sw="tire"][data-v="gloss"]'); await p.waitForTimeout(150);
-    ok(/water-based dressing used sparingly/.test(await txt(p, '.an-page')), 'Glossy tires shows BFGoodrich\'s water-based advice instead of the satin pick');
+    ok(/sparingly, and nothing solvent-based/.test(await txt(p, '.an-page')), 'Glossy tires shows BFGoodrich\'s water-based advice instead of the satin pick');
     ok(await p.evaluate(() => [...document.querySelectorAll('.an-page .an-links a')].every(a => a.target === '_blank' && /^https:\/\//.test(a.href))), 'store links open outside, https only');
     await p.click('.an-all'); await p.waitForTimeout(150);
     ok(!!(await p.$('#anBody .an-row')), '"All answers" goes back to the list');
