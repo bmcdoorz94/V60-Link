@@ -73,6 +73,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     fs.writeFileSync(path.join(data, 'notes', 'cases.json'), JSON.stringify([{ id: 'c-1', title: 'Clunk over bumps, front left', status: 'open', safety: 'caution' }]));
     const feed = await (await fetch(`http://127.0.0.1:${port}/drives/summary.json`)).json();
     ok(feed.cases && feed.cases[0] && feed.cases[0].title === 'Clunk over bumps, front left', 'Claude\'s case file is in the Garage\'s feed');
+    ok(feed.history === null, 'no service history file: history is null');
+    fs.writeFileSync(path.join(data, 'notes', 'history.json'), JSON.stringify({ source: 'carfax', read: '2030-01-02', records: [{ date: '2030-01-01', miles: 100, shop: 'Test Lube', lines: ['Oil and filter changed'] }] }));
+    const fh = await (await fetch(`http://127.0.0.1:${port}/drives/summary.json`)).json();
+    ok(fh.history && fh.history.records.length === 1 && fh.history.records[0].shop === 'Test Lube', 'the private service history (made-up record) is in the Garage\'s feed');
 
     // Plan & shop: a question about an item or a plan wakes Claude
     const askUrl = `http://127.0.0.1:${port}/drives/ask`;

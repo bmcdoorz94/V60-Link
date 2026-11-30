@@ -5,6 +5,7 @@ window.V60_SOURCES = {
   tjoil: ["Volvo US Technical Journal TJ 34740.1.3: Castrol Edge Professional V 0W-20 for 4-cylinder Drive-E engines (2019)", "https://static.nhtsa.gov/odi/tsbs/2020/MC-10171688-9999.pdf"],
   ms: ["Volvo 2016 Maintenance Schedule (US/Canada)", "https://www.volvocars.com/images/cs/v3/assets/bltccbab8edae0354cd/bltd8992f59bb25d587/684189d0f08427b79f2c3893/2016-Volvo-Maintenance-Schedule-v1.pdf?branch=prod_alias"],
   vpic: ["NHTSA VIN decoder (vPIC) for your VIN", "https://vpic.nhtsa.dot.gov/"],
+  carfax: ["CARFAX Car Care: this car's service history (owner's account, read 2026-11-30)", "https://www.carfax.com/Service/"],
   nhtsa: ["NHTSA recalls", "https://www.nhtsa.gov/recalls"],
   tpms: ["Volvo: Tire Monitor, 2016 V60", "https://www.volvocars.com/us/support/car/v60/2016/article/c43f9d2decd9952dc0a801513772c990"],
   tsb29818: ["Volvo TSB TJ29818 (tire monitor false warnings)", "https://static.nhtsa.gov/odi/tsbs/2016/MC-10120958-9999.pdf"],

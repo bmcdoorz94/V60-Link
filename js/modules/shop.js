@@ -236,11 +236,18 @@
     var line = (priced ? money(lo, hi) + " priced" : "Nothing priced yet") + (n - priced ? " · " + (n - priced) + " to quote" : "");
     return { lo: lo, hi: hi, priced: priced, n: n, line: line };
   }
+  /* the quote's last line: what the car's CARFAX history (private, from Kyle's PC; data/history.js) does not show */
+  function histLine() {
+    var H = window.V60_HISTORY;
+    if (!H || !H.has()) return "\nNo service history on record.";
+    var un = H.unmentioned(), n = H.records().length;
+    return "\nService history: " + n + " CARFAX record" + (n === 1 ? "" : "s") + (un.length ? "; none mentions " + (un.length > 1 ? un.slice(0, -1).join(", ") + " or " + un[un.length - 1] : un[0]) : "") + ".";
+  }
   function quoteText(api, all) {
     var p = plan(), shop = Object.keys(p).filter(function (id) { return p[id] === "shop" && byId(all, id); }).map(function (id) { return byId(all, id); });
     var oe = api.odoEst ? api.odoEst() : null;
     return "2016 Volvo V60 T5 Drive-E, 2.0 L turbo (B4204T11)" + (oe && oe.miles != null ? ", about " + fmt(oe.miles) + " mi" : "") + ".\nPlease quote, parts and labor separately:\n" +
-      shop.map(function (x, i) { var vr = x.it && window.V60_HOME ? window.V60_HOME.vrow(x.it.key) : null; return (i + 1) + ". " + (vr ? vr.row : x.t); }).join("\n") + "\nNo service history on record.";
+      shop.map(function (x, i) { var vr = x.it && window.V60_HOME ? window.V60_HOME.vrow(x.it.key) : null; return (i + 1) + ". " + (vr ? vr.row : x.t); }).join("\n") + histLine();
   }
   function renderPlan(api) {
     API = api; var el = api.$("plBody"); if (!el) return;

@@ -28,12 +28,27 @@
       else if (s.cls === "ok") r = { rank: 4, pill: "ok", label: "On track", line: s.detail };
       else if (!last && due && (it.key === "timingbelt" || it.key === "accbelt")) r = { rank: 1, pill: "bad", label: "Due", line: "No record. " + due.replace(/^No record, and /, "").replace(/^./, function (c) { return c.toUpperCase(); }) + "." };
       else if (!last) r = { rank: 3, pill: "watch", label: "No record", line: "Not on your log." + (it.mi && odo != null && odo >= it.mi ? " The car is past " + fmt(it.mi) + " miles" + (api.odoEst && api.odoEst().est ? " (estimated)" : "") + "." : "") };
+      if (!last && window.V60_HISTORY) { var hn = window.V60_HISTORY.note(it.key); if (hn) r.line = (r.line ? r.line + " " : "") + hn; }
       else r = { rank: 5, pill: "none", label: s.label, line: "" };
       r.it = it; r.last = last; r.interval = interval(it);
       return r;
     }).sort(function (a, b) { return a.rank - b.rank; });
   }
-  function lastLine(api, last) { return last ? "Last: " + last.date + " at " + fmt(last.miles) + " mi" : ""; }
+  function lastLine(api, last) { return last ? "Last: " + last.date + " at " + fmt(last.miles) + " mi" + (last.src === "carfax" ? " (CARFAX)" : "") : ""; }
+
+  /* ---------- the car's history before you (CARFAX, data/history.js) ---------- */
+  function histHtml() {
+    var H = window.V60_HISTORY; if (!H || !H.has()) return "";
+    var recs = H.records(), un = H.unmentioned(), rd = H.read();
+    return '<section class="hm-sec hm-hist"><div class="mn-kick"><span>SERVICE HISTORY ON CARFAX</span><span>' + recs.length + " RECORDS</span></div>" +
+      '<p class="status">CARFAX lists ' + recs.length + " record" + (recs.length === 1 ? "" : "s") + " from " + esc(recs[recs.length - 1].date.slice(0, 4)) + " to " + esc(recs[0].date.slice(0, 4)) + ". A dealer's numbered service is named, not itemized. " +
+      (un.length ? "None of the records mentions " + esc(un.length > 1 ? un.slice(0, -1).join(", ") + " or " + un[un.length - 1] : un[0]) + ". " : "") +
+      "Lines that name an item (oil, spark plugs, brakes, tires) count toward the schedule above, marked (CARFAX); your own log wins. Kept on your PC and this device only.</p>" +
+      '<details class="hm-rest"><summary>All ' + recs.length + " records</summary>" + recs.map(function (r) {
+        return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.shop) + '</span><span class="hm-i mono">' + esc(r.date + (r.miles != null ? " · " + fmt(r.miles) + " mi" : "")) + '</span><span class="hm-s">' + esc(r.lines.join(". ")) + ".</span></span></div>";
+      }).join("") + "</details>" +
+      '<p class="status">Source: ' + esc(H.title) + (rd ? ", read " + esc(rd) : "") + ". CARFAX only has what shops and offices report to it.</p></section>";
+  }
 
   /* ---------- home ---------- */
   /* what is wrong now: Health's findings, minus the schedule (which has its own list) and minor reminders */
@@ -101,7 +116,7 @@
   function renderMaint(api) {
     var el = api.$("mtBody"); if (!el) return;
     var rows = sched(api), st = api.state, oe = api.odoEst ? api.odoEst() : { est: false }, h = "";
-    h += '<p class="status">' + (st.odo != null ? (oe.est ? "At about <b class=\"mono\">" + fmt(oe.miles) + " mi</b>, estimated from recorded drives. " : "At <b class=\"mono\">" + fmt(st.odo) + " mi</b>. ") : "No odometer reading yet. ") + "The car came with no service history, so anything not on your log shows as No record.</p>";
+    h += '<p class="status">' + (st.odo != null ? (oe.est ? "At about <b class=\"mono\">" + fmt(oe.miles) + " mi</b>, estimated from recorded drives. " : "At <b class=\"mono\">" + fmt(st.odo) + " mi</b>. ") : "No odometer reading yet. ") + (window.V60_HISTORY && window.V60_HISTORY.has() ? "Your log and the car's CARFAX history count; anything on neither shows as No record.</p>" : "Anything not on your log shows as No record.</p>");
     h += '<div class="row"><button type="button" data-jump="tab:records">Log a service</button><button type="button" class="quiet" data-jump="tab:glove">Add a receipt</button></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>REPLACE ON SCHEDULE</span></div>' + rows.map(function (r) {
       return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.it.name) + (r.it.verify ? ' <span class="tag verify">verify</span>' : "") + '</span><span class="hm-i mono">' + esc(r.interval) + "</span>" +
@@ -114,6 +129,7 @@
       '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">Automatic transmission fluid</span><span class="hm-s">' + esc((trans ? lastLine(api, trans) + ". " : "") + "Volvo AW1. Volvo publishes no fixed interval for normal driving.") + '</span></span><span class="pill none">Check</span></div>' +
       row("tab:records", "Oil level", (st.oil || []).length ? (st.oil.length + " check" + (st.oil.length === 1 ? "" : "s") + " logged. The level is read in the driver display; there is no dipstick.") : "No checks logged yet. The level is read in the driver display; there is no dipstick.", "none", "Log") +
       "</section>";
+    h += histHtml();
     h += '<p class="status">Source: <button type="button" class="mn-link" data-jump="tab:vsched">Volvo 2016 US maintenance schedule</button>; Volvo 2016 V60 owner\'s manual (coolant, transmission fluid).</p>';
     el.innerHTML = h;
   }
@@ -153,7 +169,7 @@
     { key: "brakefluid", t: "Brakes", shop: "Every 3 years or 35,000 mi.", volvo: "Brake fluid every 3 years or 40,000 mi, every year in humid climates or mountains; pads and discs checked every 10,000 mi (schedule p. 18).", v: ["ok", "About the same"] },
     { key: null, t: "Fluids", shop: "Factory-spec (OE) fluids only, to avoid carbon and sludge. Don't use quick-lube chains.", volvo: "The owner's manual names each fluid's specification (pp. 383–385).", v: ["ok", "Agrees"] },
     { key: null, t: "Inspection, PCV valve, borescope", shop: "A post-purchase inspection, the PCV valve, and a borescope (a small camera inside the engine).", volvo: "Not on Volvo's schedule. The PCV valve fits the lead for your check-engine codes (P0171, P0507); a lead, not a diagnosis.", v: ["none", "Extra"] },
-    { key: "timingbelt", t: "Timing belt (the shop didn't mention it)", shop: "Not in your notes.", volvo: "Replace at 150,000 mi or 10 years, whichever comes first (schedule p. 16). A 2016 car reaches 10 years in 2026, and its history is unknown. Ask them to quote it.", v: ["watch", "Ask them"] }
+    { key: "timingbelt", t: "Timing belt (the shop didn't mention it)", shop: "Not in your notes.", volvo: "Replace at 150,000 mi or 10 years, whichever comes first (schedule p. 16). A 2016 car reaches 10 years in 2026, and no belt change is on record. Ask them to quote it.", v: ["watch", "Ask them"] }
   ];
   function mechFor(key) { return MECH.filter(function (m) { return m.key === key; })[0] || null; }
   function mechHtml() {

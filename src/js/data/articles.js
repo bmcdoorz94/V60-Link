@@ -40,7 +40,7 @@ window.V60_ARTICLES = [
       "## When",
       "Volvo's 2016 US schedule lists the timing belt tensioner and idler pulley at 150,000 miles or 10 years. Independent sources replace the belt with them as a kit. Some UK owners report a later reduction to 90,000 miles. Rubber ages with time as well as miles, and your car reaches 10 years in 2026.",
       "## Your situation",
-      "The car was bought as-is with no history, so there is no proof it was ever done. Look for a shop sticker under the hood, check old receipts, and ask any Volvo dealer to look up service history by VIN.",
+      "Nothing on record proves it was ever done: check your service log and the CARFAX history in Maintenance. Look for a shop sticker under the hood and ask a Volvo dealer to look up the car's service history by VIN.",
       "## Cost",
       "RepairPal's range for a 2016 V60 is about $740 to $990 for the belt alone. A full kit with tensioner and idler, and possibly the water pump, costs more, and dealer quotes run far higher. Get two quotes from Volvo specialists."],
     src: ["ms", "acr", "repairpal"] },

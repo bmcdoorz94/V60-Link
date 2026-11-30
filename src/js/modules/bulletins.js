@@ -22,7 +22,7 @@
     { id: "TJ29131", sys: "Engine", t: "Oil leak from the cam (VVT) pulley plugs", date: "2017-10-19", kind: "fault", lim: 201633,
       sym: "Low oil warning and/or an oil leak at the front of the engine.",
       fix: "Replace both VVT pulley plugs (part 31375877). Replace the timing belt if oil reached it.",
-      you: "Oil on a timing belt shortens its life, and your belt history is unknown. Ask a shop to look for oil at the cam pulleys when the belt is inspected.",
+      you: "Oil on a timing belt shortens its life, and no belt change is on record. Ask a shop to look for oil at the cam pulleys when the belt is inspected.",
       pdf: NH + "2017/MC-10130196-9999.pdf", go: [["Timing belt article", "kb:a-belt"]] },
     { id: "TJ34740", sys: "Engine", t: "Required oil for warranty claims", date: "2020-01-27", kind: "info",
       sym: "Not a fault.",

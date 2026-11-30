@@ -7,7 +7,7 @@ Read `docs/ROADMAP.md` before starting. It holds the backlog, the decisions so f
 ## The car (public repo: never commit the VIN, plate or chassis number)
 - 2016 V60 T5 Drive-E Premier, FWD, B4204T11 2.0 L turbo four, 240 hp / 258 lb-ft, Aisin TG-81SC 8-speed, start/stop, indirect tire monitor (no wheel sensors).
 - Volvo bulletin codes: engine code 40, vehicle type 155.
-- Bought about Aug 2025, as-is from an independent lot (Lams Austin Autos), at about 84,550 miles, with no service history. 91,357 miles on 2026-10-14 (cluster photo). Digital instrument cluster (a Premier item). Austin, TX (Travis County emissions testing). iPhone only.
+- Bought about Aug 2025, as-is from an independent lot (Lams Austin Autos), at about 84,550 miles. The lot gave no paperwork; the car's CARFAX service history is private, on Kyle's PC only (`bridge/data/notes/history.json`, shown in Maintenance through summary.json; see ROADMAP; never commit its records). 91,357 miles on 2026-10-14 (cluster photo). Digital instrument cluster (a Premier item). Austin, TX (Travis County emissions testing). iPhone only.
 - Tire pressure light is always on. Timing belt history is unknown.
 
 ## Rules for content

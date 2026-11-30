@@ -566,6 +566,13 @@ function recoFeed() {
   const items = Array.isArray(r) ? r : Array.isArray(r && r.items) ? r.items : []
   return { updated: (r && r.updated) || null, items: items.slice(0, 40) }
 }
+// The car's service history from CARFAX (Kyle's, 2026-11-30): data/notes/history.json, private to this PC.
+// {source, read, records: [{date: "YYYY-MM-DD", miles|null, shop, lines: [CARFAX's "Services Performed" lines]}]}
+function historyFeed() {
+  let h; try { h = JSON.parse(fs.readFileSync(path.join(DATA, 'notes', 'history.json'), 'utf8')) } catch { return null }
+  const recs = Array.isArray(h && h.records) ? h.records : []
+  return { source: (h && h.source) || 'carfax', read: (h && h.read) || null, records: recs.slice(0, 200) }
+}
 function casesFeed() {
   let c; try { c = JSON.parse(fs.readFileSync(path.join(DATA, 'notes', 'cases.json'), 'utf8')) } catch { return [] }
   return (Array.isArray(c) ? c : Array.isArray(c && c.cases) ? c.cases : []).slice(0, 30)
@@ -654,7 +661,7 @@ export function route(req, res, ctx) {
     const ds = list().map(brief)
     const base = baseUrl()
     send(200, JSON.stringify({ updated: new Date().toISOString(), drives: ds, totals: { drives: ds.length, miles: +ds.reduce((a, d) => a + (d.miles || 0), 0).toFixed(1), first: ds.length ? ds.at(-1).start : null },
-      links: { all: base + '/drives', week: base + '/drives/week', trends: base + '/drives/trends' }, car: carFeed(), claude: lastClaude(), cases: casesFeed(), recommendations: recoFeed(), answers: answersFeed() }), 'application/json; charset=utf-8')
+      links: { all: base + '/drives', week: base + '/drives/week', trends: base + '/drives/trends' }, car: carFeed(), claude: lastClaude(), cases: casesFeed(), recommendations: recoFeed(), answers: answersFeed(), history: historyFeed() }), 'application/json; charset=utf-8')
     return true
   }
   if (ID.test(id)) {

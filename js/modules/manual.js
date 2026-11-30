@@ -52,7 +52,7 @@
     else if (s.bay) { var b = bayItem(api, s.bay); o.kind = "Map"; o.t = o.t || ("Find: " + (b ? b.n : s.bay)); o.go = o.go || "bay:" + s.bay; o.done = !!d.went[k]; }
     else if (s.part) { var p = api.partById(s.part); o.kind = "Parts list"; o.t = o.t || ("Read: " + (p ? p.name : s.part)); o.go = o.go || "part:" + s.part; o.done = !!d.went[k]; }
     else if (s.photo) { o.kind = "Photo"; o.go = o.go || "tab:my"; o.done = (api.state.photos || []).some(function (p) { return p.kind === s.photo; }); }
-    else if (s.record) { o.kind = "Record"; o.go = o.go || "tab:records"; o.done = !!api.lastFor(s.record); }
+    else if (s.record) { o.kind = "Record"; o.go = o.go || "tab:records"; o.done = !!api.lastFor(s.record, true); }
     else if (s.oil) { o.kind = "Record"; o.go = o.go || "tab:records"; o.done = (api.state.oil || []).length >= s.oil; }
     else if (s.scans) { o.kind = "Live link"; o.go = o.go || "tab:live"; o.done = scansReal(api) >= s.scans; }
     else if (s.receipts) { o.kind = "Glovebox"; o.go = o.go || "tab:glove"; o.done = (mod(api, "glove", {}).receipts || []).length >= s.receipts; }

@@ -1674,7 +1674,7 @@ window.V60_G1_ENTRIES = {
    "Mobil's pan-and-filter service drains warm fluid, removes and inspects the pan for metal, fits a new filter, O-ring and gasket, torques the pan bolts, refills, then warms the car up and checks for leaks and level.",
    "Fluid is added in small amounts, because overfilling can cause foaming and erratic shifts."
   ],
-  "car": "Volvo states the TG-81SC's fluid does not need changing under normal driving but may under adverse conditions. This car was bought with no service history, so any past fluid change is unknown.",
+  "car": "Volvo states the TG-81SC's fluid does not need changing under normal driving but may under adverse conditions. Unless your service log or the CARFAX history in Maintenance shows a fluid change, treat any past change as unknown.",
   "src": [
    [
     "Volvo 2016 V60 US Owner's Manual (TP20238)",

@@ -268,12 +268,16 @@
   }
 
   /* ---------- maintenance logic ---------- */
-  function lastFor(key) {
+  /* the newest record of an item: the owner's own log, plus the CARFAX history (data/history.js, entries marked src
+     "carfax") unless own is true. On the same date the owner's entry wins. */
+  function lastFor(key, own) {
     var best = null;
-    state.log.forEach(function (e) {
+    function take(e) {
       if (e.item !== key) return;
-      if (!best || e.date > best.date || (e.date === best.date && e.miles > best.miles)) best = e;
-    });
+      if (!best || e.date > best.date || (e.date === best.date && (best.src && !e.src || !!best.src === !!e.src && e.miles > best.miles))) best = e;
+    }
+    state.log.forEach(take);
+    if (!own && window.V60_HISTORY) window.V60_HISTORY.entries().forEach(take);
     return best;
   }
   /* the odometer for interval maths: the last reading entered plus miles from drives the iPhone app recorded after it
@@ -1038,10 +1042,10 @@
       { id: "m-odo", type: "log", title: "Enter your mileage", min: 1, input: "odo",
         body: ["Every interval on this page is calculated from your odometer. Read it from the instrument cluster and enter it."] },
       { id: "m-hist", type: "log", title: "Service history hunt", min: 15, go: "tab:records",
-        body: ["Find what has been done to the car: receipts, the glovebox service booklet, emails from shops, or a vehicle history report. Log the last oil change, brake work, spark plugs, coolant and brake fluid in Records. Unknown is a fine answer, and then those items count as due."],
+        body: ["Find what has been done to the car: receipts, the glovebox service booklet, emails from shops, or a vehicle history report. The car's CARFAX history, kept on your PC, shows in Maintenance and counts toward the schedule. Log the last oil change, brake work, spark plugs, coolant and brake fluid in Records. Unknown is a fine answer, and then those items count as due."],
         steps: ["Gather receipts and records.", "Log each item in the Service log with date and mileage.", "Mark this step complete when you have logged what you can find."] },
       { id: "m-belt", type: "field", title: "Timing belt history", min: 15, need: "Hood open, flashlight, your purchase paperwork",
-        body: ["Your car was bought as-is from an independent lot at about 84,500 miles, so whether the timing belt was ever replaced is unknown. On this engine that is the single most expensive unknown, because a snapped belt usually ruins the engine."],
+        body: ["Your car was bought as-is from an independent lot at about 84,500 miles, and no timing belt change is on record, so whether it was ever replaced is unknown. On this engine that is the single most expensive unknown, because a snapped belt usually ruins the engine."],
         steps: ["Look under the hood for a sticker on the timing cover, the strut tower, the radiator support or the underside of the hood. Many shops leave one with a date and mileage when they replace a timing belt.", "Go through every paper from the purchase: the Buyers Guide, any vehicle history report, and receipts left in the glovebox.", "Call any Volvo dealer with your VIN and ask whether a timing belt service shows in Volvo's service history.", "Optionally buy a vehicle history report by VIN. These sometimes list service visits from reporting shops.", "Record what you found in the notes. 'No evidence' is a real answer, and it means you should plan the job."],
         see: "Proof of a belt change with date and mileage, or a clear 'no evidence', which goes straight to the shop visit step." },
       { id: "m-ppi", type: "log", title: "Book a baseline inspection at a Volvo specialist", min: 10, go: "tab:records",

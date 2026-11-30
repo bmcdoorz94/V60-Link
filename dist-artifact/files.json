@@ -7,6 +7,7 @@
  "js/data/facts.js": "dist-artifact/js/data/facts.js",
  "js/data/g1entries.js": "dist-artifact/js/data/g1entries.js",
  "js/data/g1tasks.js": "dist-artifact/js/data/g1tasks.js",
+ "js/data/history.js": "dist-artifact/js/data/history.js",
  "js/data/howto.js": "dist-artifact/js/data/howto.js",
  "js/data/manual.js": "dist-artifact/js/data/manual.js",
  "js/data/omtoc.js": "dist-artifact/js/data/omtoc.js",

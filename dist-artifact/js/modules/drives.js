@@ -38,7 +38,17 @@
     return { updated: iso(raw.updated), drives: drives, totals: { drives: num(T.drives, 0, 1e6), miles: num(T.miles, 0, 1e7), first: iso(T.first) },
       links: { all: https(L.all), week: https(L.week), trends: https(L.trends) }, car: cleanCar(raw.car), claude: cleanClaude(raw.claude), cases: cleanCases(raw.cases), recommendations: cleanReco(raw.recommendations),
       /* Claude's answer pages (bridge/data/notes/answers.json); answers.js validates each one (docs/ANSWERS.md) */
-      answers: Array.isArray(raw.answers) ? raw.answers.slice(0, 60) : [] };
+      answers: Array.isArray(raw.answers) ? raw.answers.slice(0, 60) : [], history: cleanHistory(raw.history) };
+  }
+  /* the car's service history from CARFAX (bridge/data/notes/history.json, private to Kyle's PC; read by data/history.js) */
+  function cleanHistory(h) {
+    if (!h || typeof h !== "object" || !Array.isArray(h.records)) return null;
+    var recs = h.records.slice(0, 200).map(function (r) {
+      if (!r || typeof r !== "object" || typeof r.date !== "string" || !/^\d{4}-\d\d-\d\d$/.test(r.date) || !str(r.shop, 80)) return null;
+      var lines = (Array.isArray(r.lines) ? r.lines : []).filter(function (l) { return typeof l === "string" && l; }).slice(0, 30).map(function (l) { return l.slice(0, 120); });
+      return { date: r.date, miles: num(r.miles, 0, 2e6), shop: str(r.shop, 80), lines: lines };
+    }).filter(Boolean).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
+    return recs.length ? { read: typeof h.read === "string" && /^\d{4}-\d\d-\d\d$/.test(h.read) ? h.read : null, records: recs } : null;
   }
   /* Claude's recommendations (bridge/data/notes/recommendations.json; shown by reco.js) */
   function cleanReco(r) {
@@ -191,7 +201,7 @@
     return h + "</section>";
   }
 
-  window.V60_DRIVES = { since: since, data: function () { return data; }, readiness: readiness, readyLine: readyLine, html: cardHtml, homeHtml: homeHtml, carOdo: carOdo, refresh: function () { refresh(true); }, host: host };
+  window.V60_DRIVES = { since: since, data: function () { return data; }, readiness: readiness, readyLine: readyLine, html: cardHtml, homeHtml: homeHtml, carOdo: carOdo, history: function () { return data ? data.history : null; }, refresh: function () { refresh(true); }, host: host };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "drives",
