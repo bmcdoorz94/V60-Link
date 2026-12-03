@@ -92,6 +92,7 @@ function load(id) {
       if ((k === '01' || k === '41') && Array.isArray(b) && b.length >= 4) { row[k === '01' ? 'status' : 'cycle'] = monitors(b); continue }
       const p = PIDS[k]; if (!p || !Array.isArray(b) || !b.length) continue
       const v = p[3](b[0], b.length > 1 ? b[1] : 0)
+      if (p[0] === 'volts' && v < 5) continue // the computer cannot run under 5 V: a read error
       if (Number.isFinite(v)) { row[p[0]] = v; row._got[p[0]] = true; latest[p[0]] = { t: o.t, v } }
     }
     rows.push(row)
@@ -258,13 +259,16 @@ function summaryOf(s) {
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 
-/** A tall, narrow line chart (phone first): one or more series against minutes into the drive. */
+/** A tall, narrow line chart (phone first): one or more series against minutes into the drive.
+ *  opt.what: one plain line under the title (what the chart shows); opt.read: what this drive's numbers say
+ *  (a string; a range per line is added by itself); opt.how: sentences for the "How to read it" fold;
+ *  opt.u: the unit on the side axis; opt.xName: the bottom axis's name. */
 function chart(rows, title, series, opt = {}) {
   const t0 = rows.length ? rows[0].t : 0
   const pts = series.map((s) => rows.filter((r) => r._got[s.k]).map((r) => [(r.t - t0) / 60000, r[s.k]]))
   const all = pts.flat()
   if (all.length < 3) return ''
-  const W = 358, H = 170, L = 40, R = 8, T = 10, B = 24
+  const W = 358, H = 186, L = 44, R = 8, T = 10, B = 40
   const xMax = Math.max(...all.map((p) => p[0]), 0.1)
   let yMin = Math.min(...all.map((p) => p[1]), opt.min ?? Infinity), yMax = Math.max(...all.map((p) => p[1]), opt.max ?? -Infinity)
   if (yMax - yMin < 1e-6) { yMax += 1; yMin -= 1 }
@@ -277,13 +281,105 @@ function chart(rows, title, series, opt = {}) {
   }).join('')
   const zero = opt.zero && yMin < 0 && yMax > 0 ? `<line x1="${L}" x2="${W - R}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="zero"/>` : ''
   const band = opt.band ? `<rect x="${L}" width="${W - L - R}" y="${y(Math.min(opt.band, yMax)).toFixed(1)}" height="${(y(Math.max(-opt.band, yMin)) - y(Math.min(opt.band, yMax))).toFixed(1)}" class="band"/>` : ''
-  const legend = series.map((s, i) => (pts[i].length ? `<span class="k s${i}">${esc(s.n)}</span>` : '')).join(' ')
-  return `<section class="ch"><h3>${esc(title)}</h3><p class="lg">${legend}</p>
-<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${band}${zero}
-<text x="${L - 4}" y="${T + 10}" class="ax" text-anchor="end">${num(yMax, opt.d ?? 0)}</text>
-<text x="${L - 4}" y="${H - B}" class="ax" text-anchor="end">${num(yMin, opt.d ?? 0)}</text>
-<text x="${L}" y="${H - 6}" class="ax">${opt.xStart ?? 0}</text><text x="${W - R}" y="${H - 6}" class="ax" text-anchor="end">${opt.xText ? esc(opt.xText(xMax)) : num(xMax) + ' min'}</text>
-${lines}</svg></section>`
+  const d = opt.d ?? 0, u = opt.u ? ' ' + opt.u : ''
+  const sg = (v) => (opt.zero && v > 0 ? '+' : '') + num(v, d)
+  const mid = (yMin + yMax) / 2, yb = H - B
+  const grid = `<line x1="${L}" x2="${W - R}" y1="${y(mid).toFixed(1)}" y2="${y(mid).toFixed(1)}" class="grid"/><line x1="${L}" x2="${W - R}" y1="${yb}" y2="${yb}" class="grid"/>`
+  const legend = series.map((s, i) => (pts[i].length ? `<span class="k s${i}">${esc(s.n)}</span>` : '')).join(' ') + (opt.band ? ` <span class="k kb">green band: ±${opt.band}${esc(opt.u || '')}</span>` : '') + (opt.u ? ` <span class="un">· numbers in ${esc(opt.u)}</span>` : '')
+  // each line's own range, so the chart can be read without measuring it
+  const range = series.map((s, i) => {
+    const v = pts[i].map((q) => q[1]); if (!v.length) return ''
+    const lo = Math.min(...v), hi = Math.max(...v)
+    return `${s.n}: ${sg(lo)} to ${sg(hi)}${opt.trend ? `, latest ${sg(v.at(-1))}` : `, average ${sg(mean(v))}`}`
+  }).filter(Boolean).join('; ')
+  const how = (opt.how || []).length ? `<details class="how"><summary>How to read it</summary><ul>${opt.how.map((h) => `<li>${esc(h)}</li>`).join('')}</ul></details>` : ''
+  return `<section class="ch"><h3>${esc(title)}</h3>${opt.what ? `<p class="what">${esc(opt.what)}</p>` : ''}<p class="lg">${legend}</p>
+<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}: ${esc(range)}">${band}${grid}${zero}
+<text x="${L - 4}" y="${T + 10}" class="ax" text-anchor="end">${sg(yMax)}</text>
+<text x="${L - 4}" y="${(y(mid) + 4).toFixed(1)}" class="ax" text-anchor="end">${sg(mid)}</text>
+<text x="${L - 4}" y="${yb}" class="ax" text-anchor="end">${sg(yMin)}</text>
+<text x="${L}" y="${H - 22}" class="ax">${opt.xStart ?? 0}</text><text x="${W - R}" y="${H - 22}" class="ax" text-anchor="end">${opt.xText ? esc(opt.xText(xMax)) : num(xMax) + ' min'}</text>
+<text x="${(L + W - R) / 2}" y="${H - 4}" class="ax" text-anchor="middle">${esc(opt.xName || 'minutes into the drive')}</text>
+${lines}</svg>
+<p class="rd"><b>${opt.trend ? 'Across your drives' : 'This drive'}:</b> ${opt.read ? esc(opt.read) + '<br>' : ''}<span class="rg">${opt.read ? 'Range: ' : ''}${esc(range)}${esc(opt.u && !range.includes(opt.u) ? ' (' + opt.u + ')' : '')}.</span></p>${how}</section>`
+}
+
+/* The words for each chart: what it shows, what this drive's numbers say, how to read it.
+   Ranges marked "rule of thumb" or "general OBD-II practice" are not Volvo's figures; the app's own alert limits
+   are the iPhone app's (bridge/CLAUDE.md), not Volvo's. */
+const inBand = (v) => (v == null ? '' : Math.abs(v) <= 10 ? 'inside the green band' : 'outside the green band')
+const WORDS = {
+  trims: (s) => {
+    const i = s.trims.idle, c = s.trims.cruise, out = []
+    if (i.n) out.push(`at warm idle the computer added ${pct(i.total)} in total (${inBand(i.total)})`)
+    if (c.n) out.push(`at cruise ${pct(c.total)} (${inBand(c.total)})`)
+    let r = out.length ? out.join('; ') + '.' : 'No warm idle or steady cruise long enough to compare.'
+    if (i.n && c.n && i.total != null && c.total != null && i.total > 10 && i.total - c.total > 15) r += ' Idle is far higher than cruise: the usual sign of air getting in after the air-flow sensor.'
+    return {
+      what: 'How much fuel the engine computer adds (+) or takes away (−) to keep the air-fuel mix right. 0 means no correction.',
+      read: r,
+      how: [
+        'Short-term trim moves second to second. Long-term trim is what the computer has learned and keeps from drive to drive. Add the two for the total.',
+        'The green band is ±10%. Staying inside it is a common rule of thumb in OBD-II work, not a Volvo figure.',
+        'Above the band, the engine is getting more air than the air-flow sensor measured, so the computer adds fuel to make up for it. That is what code P0171 (system too lean) reports.',
+        'Compare idle with cruise in the table above. Much higher at idle than at cruise usually means air leaking in after the air-flow sensor, such as a vacuum leak or the crankcase ventilation (PCV). High everywhere points more to fuel delivery or the air-flow reading. This is general OBD-II practice: a lead for your mechanic, not a diagnosis.',
+      ],
+    }
+  },
+  speed: (s) => ({
+    what: 'How fast the car went, and how hard the engine was working (load: a share of the most it can do at that rpm).',
+    read: `top speed ${num(s.topMph)} mph.`,
+    how: [
+      'Use this chart to find moments in the drive: a stop shows as speed at 0, a hard pull as load jumping up.',
+      'Load drops when you lift off the pedal and rises when you speed up or climb a hill. A line here is easy to match with the other charts, which share the same time along the bottom.',
+    ],
+  }),
+  rpm: (s) => ({
+    what: 'Engine speed, in revolutions per minute.',
+    read: s.trims.idle.n ? `warm idle averaged about ${num(s.trims.idle.rpm)} rpm${s.trims.cruise.n ? `; cruise over 35 mph about ${num(s.trims.cruise.rpm)} rpm` : ''}.` : '',
+    how: [
+      'The low flat stretches while stopped are idle. A drop to 0 while stopped is start/stop switching the engine off.',
+      'Saw-teeth while speeding up are the 8-speed transmission changing gear.',
+      'Code P0507 means the idle speed was higher than the engine computer expected. If it is stored, the stopped stretches are the place to look.',
+    ],
+  }),
+  maf: (s) => ({
+    what: 'Grams of air per second going into the engine, measured by the air-flow sensor in the intake.',
+    read: s.trims.idle.n ? `about ${num(s.trims.idle.maf, 1)} g/s at warm idle${s.trims.cruise.n ? `, ${num(s.trims.cruise.maf, 1)} g/s at cruise` : ''}.` : '',
+    how: [
+      'It rises and falls with rpm and load; idle is the lowest.',
+      'The engine computer sets the fuel from this number, and the mpg estimate on this page uses it too.',
+      'Air that gets in after this sensor is not counted. That is why a leak shows up as high fuel trim, not here.',
+    ],
+  }),
+  temps: (s) => ({
+    what: 'Coolant, intake air and oil temperature.',
+    read: s.coolMax != null ? `coolant went from ${num(s.coolStart)} to ${num(s.coolMax)} °F${s.warmupMin != null ? `, warm (175 °F) after ${num(s.warmupMin, 1)} min` : ''}.` : '',
+    how: [
+      'After a cold start the coolant climbs, then levels off once the thermostat opens. A flat line from then on is what you want.',
+      'Oil warms more slowly than coolant. Intake air follows the outside air and rises when the car sits in traffic.',
+      'The iPhone app alerts you if coolant reaches 230 °F. That is the app\'s own limit, not Volvo\'s.',
+      'This chart is temperature, not level. The "Coolant level low" message comes from a separate level sensor and does not show here.',
+    ],
+  }),
+  volts: (s) => ({
+    what: 'The voltage the engine computer sees: the battery and the charging system.',
+    read: s.voltsCharging != null ? `about ${num(s.voltsCharging, 1)} V on average with the engine running, lowest ${num(s.voltsMin, 1)} V.` : '',
+    how: [
+      'With the engine running, the alternator charges and the line sits above a resting battery.',
+      'Short dips are the engine restarting after a start/stop pause.',
+      'The iPhone app alerts you if it stays outside 12.6–15.2 V for a minute. Those are the app\'s own limits, not Volvo\'s.',
+      'Readings under 5 V are left out: the computer cannot run that low, so they are read errors.',
+    ],
+  }),
+  o2: () => ({
+    what: 'The oxygen sensors in the exhaust. Sensor 1 is before the catalytic converter, sensor 2 after it.',
+    how: [
+      'Lambda 1.00 is the exact air-fuel mix the engine aims for. Below 1 is rich (extra fuel), above 1 is lean (extra air).',
+      'Sensor 2 usually stays fairly steady while the converter works. One that swings as much as sensor 1 can mean a worn converter.',
+      'General OBD-II practice, not Volvo\'s procedure.',
+    ],
+  }),
 }
 
 const STYLE = `:root{color-scheme:light dark;--ink:#1d1d1b;--mut:#6b6b66;--line:#d8d6cf;--bg:#f6f4ee;--c0:#0b6e8a;--c1:#c2410c;--c2:#6d28d9;--ok:#1a7f37;--bad:#b42318}
@@ -297,7 +393,7 @@ td{font-family:ui-monospace,Consolas,monospace}.ch{margin:14px 0}.ch svg{width:1
 .k::before{content:"";display:inline-block;width:14px;height:3px;margin-right:4px;vertical-align:middle;background:currentColor}
 path{stroke-width:1.6}.s0{color:var(--c0);stroke:var(--c0)}.s1{color:var(--c1);stroke:var(--c1)}.s2{color:var(--c2);stroke:var(--c2)}
 .ax{font:11px ui-monospace,Consolas,monospace;fill:var(--mut)}.zero{stroke:var(--mut);stroke-dasharray:3 3}.band{fill:var(--ok);opacity:.08}
-.note{font-size:14px;color:var(--mut)}.bad b{color:var(--bad)}.good b{color:var(--ok)}.nav{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin:0 0 6px}a{color:var(--c0)}ul.dr{list-style:none;padding:0}ul.dr li{border-bottom:1px solid var(--line);padding:10px 0}`
+.note{font-size:14px;color:var(--mut)}.what{font-size:14px;margin:2px 0 4px}.rd{font-size:14px;margin:4px 0}.rg{color:var(--mut)}.un{color:var(--mut)}.grid{stroke:var(--line)}.kb{color:var(--ok)}.kb::before{height:8px;opacity:.35}.how{font-size:14px;margin:4px 0 0}.how summary{cursor:pointer;color:var(--c0);padding:6px 0}.how ul{margin:2px 0 6px;padding-left:20px}.how li{margin:3px 0}.bad b{color:var(--bad)}.good b{color:var(--ok)}.nav{display:flex;gap:14px;flex-wrap:wrap;font-size:15px;margin:0 0 6px}a{color:var(--c0)}ul.dr{list-style:none;padding:0}ul.dr li{border-bottom:1px solid var(--line);padding:10px 0}`
 
 function when(id) {
   const m = id.match(/^(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/)
@@ -327,15 +423,16 @@ ${NAV}<h1>Drive, ${esc(when(id))}</h1><p class="sub">${s.n} readings from the en
 ${readiness(s)}
 <h2>Fuel trims, engine warm</h2>
 <table><tr><th></th><th>readings</th><th>short</th><th>long</th><th>total</th><th>air g/s</th></tr>${row('Idle', t.idle)}${row('Cruise over 35 mph', t.cruise)}${row('Whole drive', t.all)}</table>
-<p class="note">Fuel trim is how much the engine computer adds (+) or removes (−) from its base fuel amount to hold the right air-fuel mix. The shaded band on the chart is ±10%. Claude reads these with you in the recap; it is not a diagnosis on its own.</p>
+<p class="note">Fuel trim is how much the engine computer adds (+) or removes (−) from its base fuel amount to hold the right air-fuel mix. Claude reads these with you in the recap; it is not a diagnosis on its own.</p>
 <h2>Charts</h2>
-${chart(rows, 'Fuel trims', [{ k: 'stft', n: 'short-term %' }, { k: 'ltft', n: 'long-term %' }], { zero: true, band: 10, min: -12, max: 12, d: 0 })}
-${chart(rows, 'Speed and engine load', [{ k: 'mph', n: 'mph' }, { k: 'load', n: 'load %' }], { min: 0 })}
-${chart(rows, 'RPM', [{ k: 'rpm', n: 'rpm' }], { min: 0 })}
-${chart(rows, 'Air flow', [{ k: 'maf', n: 'g/s' }], { min: 0, d: 1 })}
-${chart(rows, 'Temperatures', [{ k: 'coolant', n: 'coolant °F' }, { k: 'iat', n: 'intake air °F' }, { k: 'oil', n: 'oil °F' }])}
-${chart(rows, 'Voltage', [{ k: 'volts', n: 'module V' }], { d: 1 })}
-${chart(rows, 'Oxygen sensors', [{ k: 'o2s1', n: 'sensor 1 V' }, { k: 'o2s2', n: 'sensor 2 V' }, { k: 'lambda1', n: 'sensor 1 lambda' }], { d: 2 })}
+<p class="note">Every chart runs left to right from the start of the drive to the end, on the same time scale. Under each one: what this drive's numbers say, and a fold that explains how to read it.</p>
+${chart(rows, 'Fuel trims', [{ k: 'stft', n: 'short-term' }, { k: 'ltft', n: 'long-term' }], { zero: true, band: 10, min: -12, max: 12, d: 0, u: '%', ...WORDS.trims(s) })}
+${chart(rows, 'Speed and engine load', [{ k: 'mph', n: 'mph' }, { k: 'load', n: 'load %' }], { min: 0, ...WORDS.speed(s) })}
+${chart(rows, 'RPM', [{ k: 'rpm', n: 'rpm' }], { min: 0, u: 'rpm', ...WORDS.rpm(s) })}
+${chart(rows, 'Air flow', [{ k: 'maf', n: 'air flow' }], { min: 0, d: 1, u: 'g/s', ...WORDS.maf(s) })}
+${chart(rows, 'Temperatures', [{ k: 'coolant', n: 'coolant' }, { k: 'iat', n: 'intake air' }, { k: 'oil', n: 'oil' }], { u: '°F', ...WORDS.temps(s) })}
+${chart(rows, 'Voltage', [{ k: 'volts', n: 'volts' }], { min: 12, max: 15, d: 1, u: 'V', ...WORDS.volts(s) })}
+${chart(rows, 'Oxygen sensors', [{ k: 'o2s1', n: 'sensor 1 V' }, { k: 'o2s2', n: 'sensor 2 V' }, { k: 'lambda1', n: 'sensor 1 lambda' }], { d: 2, ...WORDS.o2(s) })}
 ${motionSection(rows, s.motion)}
 <h2>In words</h2><p>${esc(summary)}</p>
 <p class="note">Readings use the standard OBD-II (SAE J1979) scalings. Recorded by the V60 iPhone app; stored on this PC only (bridge/data/drives).</p>
@@ -350,7 +447,7 @@ function motionSection(rows, mo) {
   h += `<div class="cards">${card(mo.seconds, 'usable seconds')}${card(mo.brakeG.toFixed(2), 'hardest braking, g')}${card(mo.cornerG.toFixed(2), 'hardest cornering, g')}${card(mo.brake ? mo.brake.ratio.toFixed(1) + '×' : 'n/a', 'vibration braking vs steady')}${card(mo.wheel ? Math.round(mo.wheel.once * 100) + '%' : 'n/a', 'shake at once per wheel turn, over 40 mph')}</div>`
   if (mo.bands.length) h += `<table><tr><th>steady speed</th><th>seconds</th><th>vertical shake</th><th>side-to-side shake</th></tr>${mo.bands.map((b) => `<tr><td>${b.lo}-${b.hi} mph</td><td>${b.n}</td><td>${esc(b.v)} mg</td><td>${esc(b.h)} mg</td></tr>`).join('')}</table>`
   const mrows = (rows.motion || []).filter((m) => (m.mv ?? 0) <= 30).map((m) => ({ t: m.t, v: m.v, h: m.h, _got: { v: true, h: true } }))
-  h += chart(mrows, 'Vibration (milli-g)', [{ k: 'v', n: 'vertical' }, { k: 'h', n: 'side-to-side' }], { min: 0 })
+  h += chart(mrows, 'Vibration', [{ k: 'v', n: 'up and down' }, { k: 'h', n: 'side to side' }], { min: 0, u: 'mg', what: 'How much the car shook each second, from the phone\'s motion sensors, in thousandths of a g (mg).', how: ['Higher means more shaking. Rough roads give short spikes; a problem shows as a level that comes back at the same speed or every time you brake.', 'Read it next to the speed chart above: both share the same time along the bottom.'] })
   return h + `<p class="note">From the phone's accelerometer and gyroscope, 100 times a second, summed up each second; seconds when the phone moved are left out. A phone in a mount or cupholder gives the cleanest readings; in a pocket the body damps them. Vibration that rises with speed and matches one wheel turn points to tires and wheels (balance, a bent rim, uneven wear) or a wheel bearing; vibration that jumps only while braking points to the brake rotors. Milli-g are this phone's own scale: compare drives with each other, not with numbers from elsewhere.</p>`
 }
 
@@ -416,14 +513,23 @@ function trendsPage() {
     for (const k of ['idleTrim', 'cruiseTrim', 'mpg', 'warmupMin', 'voltsCharging', 'coolMax']) if (d[k] != null) { r[k] = d[k]; r._got[k] = true }
     return r
   })
-  const x = { xText: () => `latest (${ds.length} drives)`, xStart: 'first' }
+  const x = { xText: () => `latest (${ds.length} drives)`, xStart: 'first', xName: 'drives, oldest to newest', trend: true }
   return shell('Trends', `<h1>Trends</h1><p class="sub">One point per recorded drive, oldest on the left (${esc(when(ds[0].id))} to ${esc(when(ds.at(-1).id))}).</p>
-${chart(rows, 'Total fuel trim, engine warm', [{ k: 'idleTrim', n: 'idle %' }, { k: 'cruiseTrim', n: 'cruise %' }], { zero: true, band: 10, min: -12, max: 12, d: 0, ...x })}
-<p class="note">If a repair for P0171 works, the idle line should drop toward 0 over the following drives.</p>
-${chart(rows, 'Fuel economy (estimated)', [{ k: 'mpg', n: 'mpg' }], { d: 1, ...x })}
-${chart(rows, 'Warm-up to 175 °F (cold starts only)', [{ k: 'warmupMin', n: 'minutes' }], { min: 0, d: 1, ...x })}
-${chart(rows, 'Charging voltage, engine running', [{ k: 'voltsCharging', n: 'volts' }], { d: 1, ...x })}
-${chart(rows, 'Coolant peak', [{ k: 'coolMax', n: '°F' }], { ...x })}`)
+${chart(rows, 'Total fuel trim, engine warm', [{ k: 'idleTrim', n: 'idle' }, { k: 'cruiseTrim', n: 'cruise' }], { zero: true, band: 10, min: -12, max: 12, d: 0, u: '%', ...x,
+  what: 'One point per drive: how much fuel the engine computer added in total, at warm idle and at steady cruise.',
+  how: ['0 means no correction. The green band is ±10%, a common rule of thumb in OBD-II work, not a Volvo figure.', 'Idle far above cruise is the usual sign of air getting in after the air-flow sensor (a vacuum leak or the PCV), which is what code P0171 reports.', 'If a repair for P0171 works, the idle line should drop toward 0 over the following drives.'] })}
+${chart(rows, 'Fuel economy (estimated)', [{ k: 'mpg', n: 'mpg' }], { min: 0, d: 1, u: 'mpg', ...x,
+  what: 'Miles per gallon for each drive, worked out from the air the engine took in, not from fill-ups.',
+  how: ['Read the shape more than the number: short trips and traffic pull it down, highway drives push it up.', 'A drop that stays, on your usual kind of drive, is worth a look. High fuel trim adds fuel the estimate does not see, so the real figure can be lower.'] })}
+${chart(rows, 'Warm-up to 175 °F (cold starts only)', [{ k: 'warmupMin', n: 'minutes' }], { min: 0, d: 1, u: 'min', ...x,
+  what: 'Minutes from a cold start until the coolant reached 175 °F. Only drives that started cold have a point.',
+  how: ['Cold weather and gentle driving make it longer.', 'A warm-up that suddenly takes much longer in similar weather can mean a thermostat stuck open (general advice, not Volvo\'s).'] })}
+${chart(rows, 'Charging voltage, engine running', [{ k: 'voltsCharging', n: 'volts' }], { min: 12.6, max: 15.2, d: 1, u: 'V', ...x,
+  what: 'The average voltage on each drive while the engine ran: how the charging system is holding up. The chart runs from 12.6 to 15.2 V, the app\'s alert limits.',
+  how: ['A steady line is what you want.', 'A slow slide down over weeks is worth a battery and charging test. The iPhone app alerts you if it stays outside 12.6–15.2 V for a minute (the app\'s own limits).'] })}
+${chart(rows, 'Coolant peak', [{ k: 'coolMax', n: 'hottest coolant' }], { min: 170, max: 230, u: '°F', ...x,
+  what: 'The hottest the coolant got on each drive. The chart runs from 170 to 230 °F, where the app alerts you.',
+  how: ['It should sit about the same from drive to drive; hot days and traffic add a few degrees.', 'A creep upward over several drives is worth a look. The iPhone app alerts you at 230 °F (the app\'s own limit).'] })}`)
 }
 
 /** GET /drives (list), /drives/latest, /drives/week, /drives/trends, /drives/summary.json (the Garage's feed),
