@@ -27,7 +27,7 @@
       sw: [{ id: "f", t: "Which fluid", opts: [["oil", "Engine oil"], ["coolant", "Coolant"], ["brake", "Brake fluid"], ["washer", "Washer fluid"], ["trans", "Transmission"]], def: "coolant" }],
       sec: [
         { k: "car", t: "What your car takes", items: [
-          { when: { f: "oil" }, table: { head: ["", "Volvo says"], rows: [["Type", "Full synthetic 5W-30 that says ACEA A5/B5 on the bottle"], ["Amount", "About 6.2 US qt (5.9 L) at a change, with the filter"], ["Change", "Every 10,000 mi"], ["Extras", "No oil additives"]] } },
+          { when: { f: "oil" }, table: { head: ["", "Volvo says"], rows: [["Type", "Full synthetic 5W-30 that says ACEA A5/B5 on the bottle"], ["Amount", "About 6.2 US qt (5.9 L) at a change, with the filter"], ["Change", "Every 10,000 mi. Your own target is shorter: see Oil change on Home"], ["Extras", "No oil additives"]] } },
           { when: { f: "oil" }, from: OM + " pp. 335, 383–384; " + MS + " p. 15" },
           { when: { f: "coolant" }, table: { head: ["", "Volvo says"], rows: [["Type", "Volvo Genuine Coolant/Antifreeze, 50/50 with water. Don't mix types. Never plain water"], ["Amount", "About 8.7 US qt (8.3 L) in the whole system"], ["Change", "Normally never. Top up only"], ["Where", "The see-through tank on the passenger side of the engine bay"]] } },
           { when: { f: "coolant" }, from: OM + " pp. 337–338, 385" },
@@ -182,7 +182,7 @@
           { from: "Hours and phone numbers read on December 18, 2026" }
         ] },
         { k: "car", t: "What your car takes", items: [
-          { table: { head: ["", "Volvo says"], rows: [["Oil", "Two Volvo papers differ. The 2016 manual and your hood label: full synthetic 5W-30, ACEA A5/B5. A 2019 Volvo US bulletin: Castrol Edge Professional V 0W-20"], ["Amount", "About 6.2 US qt (5.9 L) with the filter"], ["When", "Every 10,000 mi or 12 months, whichever comes first"], ["Extras", "No oil additives"]] } },
+          { table: { head: ["", "Volvo says"], rows: [["Oil", "Two Volvo papers differ. The 2016 manual and your hood label: full synthetic 5W-30, ACEA A5/B5. A 2019 Volvo US bulletin: Castrol Edge Professional V 0W-20"], ["Amount", "About 6.2 US qt (5.9 L) with the filter"], ["When", "Every 10,000 mi or 12 months. Your own target is shorter: see Oil change on Home"], ["Extras", "No oil additives"]] } },
           { from: OM + " pp. 335, 383–384; Volvo bulletin TJ 34740; " + MS + " p. 15" }
         ] },
         { k: "avoid", t: "Say no to", items: [{ ul: ["Any oil that is not full synthetic.", "Oil additives or engine flushes.", "\"We use the same oil in every car.\""] }] },

@@ -33,7 +33,7 @@ window.V60_MANUAL_DATA = (function () {
       chapters: [
         { tier: "K", t: "Know it", d: "What the oil does, which oil this engine takes, and why some 2015–16 Drive-E engines use more of it than they should.", steps: [{ kb: "a-oil" }, { bay: "oilcap", t: "Find the filler cap on the map", why: "Yellow cap on top of the engine. Nothing to open." }] },
         { tier: "C", t: "Check it", d: "Read the level the way Volvo describes, then log it. Repeating this across 1,000 miles is what tells you whether the engine burns oil.", time: "5 minutes, engine warm then off", steps: [{ mission: "m-oil" }, { oil: 1, t: "Log one oil level reading", why: "A run of logged readings shows whether the engine uses oil.", go: "tab:records" }] },
-        { tier: "S", t: "Service it", d: "Topping up correctly, and getting the oil change on record so the next due date is real instead of guessed.", steps: [{ diy: "j-oilcheck" }, { record: "oil", t: "Log an oil and filter change", why: "A receipt or your own record. The schedule works from this date and mileage.", go: "tab:records" }] },
+        { tier: "S", t: "Service it", d: "Topping up correctly, and getting the oil change on record so the next due date is real instead of guessed.", steps: [{ diy: "j-oilcheck" }, { record: "oil", t: "Log an oil and filter change", why: "A receipt or your own record. The schedule works from this date and mileage.", go: "tab:records" }, { diy: "j-oil", optional: true }] },
         { tier: "D", t: "Diagnose it", d: "A low oil message, a rising consumption rate, and what the oil consumption program means for your car.", steps: [{ tree: "oil" }, { kb: "a-oilprogram" }, { oil: 3, t: "Three logged oil readings", why: "Three points across real miles give a consumption rate the app can show.", go: "tab:records" }] }
       ] },
     { id: "coolant", view: "bay", num: "1.2", n: "Coolant & cooling", d: "The expansion tank, the radiator and the fan. Pressurised when hot; check cold only.", bay: "coolant", part: "coolant", record: "coolant", tags: ["Fluids", "Engine"], photo: ["fluid"], at: [40, 103],
@@ -63,7 +63,7 @@ window.V60_MANUAL_DATA = (function () {
       chapters: [
         { tier: "K", t: "Know it", d: "Everything the turbo breathes passes the air filter first. The cabin filter is the one you smell.", steps: [{ bay: "airbox", t: "Find the air filter box on the map" }] },
         { tier: "C", t: "Check it", d: "Open the clips, hold the filter to the light, reseat it carefully.", steps: [{ mission: "m-airf" }, { mission: "m-cabin" }] },
-        { tier: "S", t: "Service it", d: "The cabin filter is the first real job: no tools, behind the glovebox. Your first wrench.", steps: [{ diy: "j-cabin" }] }
+        { tier: "S", t: "Service it", d: "The cabin filter is behind the glovebox and needs no tools. The engine filter needs one Torx bit.", steps: [{ diy: "j-cabin" }, { diy: "j-airfilter", optional: true }] }
       ] },
     { id: "bfluid", view: "bay", num: "1.6", n: "Brake fluid", d: "The reservoir at the firewall on the driver's side. A slow drop is the pads wearing; a sudden drop is a leak.", bay: "brake", part: "bfluid", record: "brakefluid", tags: ["Fluids"], at: [222, 35],
       spec: [["Fluid", "DOT 4, boiling point above 536 F; 0.63 US qt in the system"], ["Volvo interval", "3 years or 40,000 miles (2016 US schedule); the owner's manual defers to the service booklet"], ["Where, your photo", "Under the round cover on the driver's side of the cowl; the yellow cap says DOT 4 from a sealed container, clean the cap before removing"]],

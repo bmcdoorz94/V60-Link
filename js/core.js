@@ -4,7 +4,8 @@
 
   /* ---------- reference data ---------- */
   var ITEMS = [
-    { key: "oil", name: "Engine oil and filter", mi: 10000, mo: 12, verify: false, note: "Volvo's 2016 US schedule: every 10,000 miles or 12 months. Which oil: Volvo's documents differ. The manual and this car's hood label say full synthetic ACEA A5/B5 SAE 5W-30; Volvo's later US bulletin TJ 34740 (2019) says Castrol Edge Professional V 0W-20 at every service on US four-cylinder Drive-E engines. About 6.2 quarts with filter." },
+    /* oil: the owner's own target (Kyle, 2026-12-18: "between 3k-5k"), set on Home's Oil change reading; Volvo's stays beside it */
+    { key: "oil", name: "Engine oil and filter", get mi() { var l = state && state.mods && state.mods.levels; return l && l.oil ? l.oil : 5000; }, volvo: 10000, mo: 12, verify: false, note: "Volvo's 2016 US schedule: every 10,000 miles or 12 months. Which oil: Volvo's documents differ. The manual and this car's hood label say full synthetic ACEA A5/B5 SAE 5W-30; Volvo's later US bulletin TJ 34740 (2019) says Castrol Edge Professional V 0W-20 at every service on US four-cylinder Drive-E engines. About 6.2 quarts with filter." },
     { key: "cabin", name: "Cabin air filter", mi: 20000, mo: 12, verify: false, note: "Every 20,000 miles, and Volvo suggests at least once a year." },
     { key: "airfilter", name: "Engine air filter", mi: 40000, mo: null, verify: false, note: "At 40k, 80k and 120k miles per Volvo's 2016 US schedule." },
     { key: "brakefluid", name: "Brake fluid", mi: 40000, mo: 36, verify: false, note: "Every 3 years or 40,000 miles. Volvo says yearly in humid or mountain climates if you want extra margin. DOT 4." },

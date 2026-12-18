@@ -8,6 +8,9 @@
 (function () {
   var DATA = window.V60_MANUAL_DATA, VIEWS = DATA.views, ITEMS = DATA.items, PREFACE = DATA.preface;
   var API = null, CH = {}, CHLIST = [];
+  /* plain section names on a part page (2026-12-18), and what kind of step each row is */
+  var HEAD = { K: "Learn it", C: "Check it", S: "Look after it", D: "If something's wrong", U: "Upgrade it" };
+  var KIND = { Library: "Read", DIY: "How-to", Troubleshoot: "Yes-or-no guide", Map: "Find it", "Parts list": "Read", Record: "Log it", "Live link": "Link", "You confirm": "Try it" };
   var TIER = { K: "Know it", C: "Check it", S: "Service it", D: "Diagnose it", U: "Upgrade it" };
   PREFACE.item = null; PREFACE.tier = "K"; PREFACE.t = PREFACE.n; CH["0"] = PREFACE; CHLIST.push(PREFACE);
   ITEMS.forEach(function (it) {
@@ -246,7 +249,7 @@
       h += '<section class="mn-list tr-index" data-branch="' + br + '"><button type="button" class="tr-root" data-jump="tab:' + root + '"><span class="tr-rt">' + esc(BRANCH[br].n) + '</span><span class="tr-rd">' + esc(TREE[root].d) + '</span><span class="tr-ar" aria-hidden="true">→</span></button>' +
         '<details class="tr-all"><summary>All ' + rows.length + " pages</summary>" + rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</details></section>";
     });
-    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button>" +
+    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:levels"><span class="b"><span class="t">Level 1 to 10</span><span class="d">' + esc(TREE.levels.d) + '</span></span></button><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button>" +
       '<button type="button" class="mn-ix tr-row" data-jump="ans:list"><span class="b"><span class="t">Answers</span><span class="d">' + esc(TREE.answers.d) + "</span></span></button></section>";
     $("mnIndex").innerHTML = h;
   }
@@ -267,6 +270,7 @@
     index: { n: "More", b: "home", p: "car", o: 9, d: "Everything else in the app." },
     search: { n: "Search", b: "home", p: "car", o: 8, d: "Parts, articles, codes, warning lights and jobs, offline." },
     answers: { n: "Answers", b: "home", p: "car", o: 7, jump: "ans:list", d: "One page per question you asked: what your car needs, the ways to do it, what to buy." },
+    levels: { n: "Level 1 to 10", b: "home", p: "car", o: 6, d: "From reading the dash to being your own mechanic." },
     maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
     vsched: { n: "Volvo's 2016 schedule", b: "care", p: "care", g: "Due now and soon", o: 11, d: "The printed rows for this engine, with page numbers." },
     shop: { n: "Plan & shop", b: "care", p: "care", g: "Plan & shop", o: 20, d: "Every item by section of the car, and the ways to get it done." },
@@ -451,10 +455,10 @@
   }
   function chapterHtml(api, c, d, x) {
     var it = c.item;
-    var h = '<section class="mn-chs" id="ch-' + esc(c.id) + '"><div class="mn-chh2"><span class="mn-num">' + esc(c.id) + '</span><div class="b"><h3>' + esc(c.t) + (it ? ' <span class="mn-tier">' + esc(TIER[c.tier].split(" ")[0]) + "</span>" : "") + "</h3><p>" + esc(c.d) + (c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p></div></div>";
+    var h = '<section class="mn-chs" id="ch-' + esc(c.id) + '"><div class="mn-chh2"><div class="b"><h3>' + esc(it ? HEAD[c.tier] : c.t) + "</h3><p>" + esc(c.d) + (c.time ? ' <span class="mn-mono">' + esc(c.time) + "</span>" : "") + "</p></div></div>";
     h += '<div class="mn-steps">' + c.steps.map(function (s, i) {
       var o = info(api, c, i), k = stepKey(c, i), open = ui.openStep === k, td = o.tick && o.done;
-      return '<details class="mn-stepx' + (td ? " done" : "") + '" data-k="' + esc(k) + '"' + (open ? " open" : "") + '><summary><span class="n">' + (i + 1) + '</span><span class="b"><span class="t">' + esc(o.t) + '</span><span class="kind">' + esc(o.kind.toUpperCase()) + (o.optional ? " · OPTIONAL" : "") + "</span></span>" + (o.tick ? '<span class="mn-tick" aria-label="' + (td ? "done" : "not yet") + '">' + (td ? "✓" : "") + "</span>" : "") + '</summary><div class="mn-stepb">' + (open ? stepBody(api, c, i, o, k) : "") + "</div></details>";
+      return '<details class="mn-stepx' + (td ? " done" : "") + '" data-k="' + esc(k) + '"' + (open ? " open" : "") + '><summary><span class="n">' + (i + 1) + '</span><span class="b"><span class="t">' + esc(o.t) + '</span><span class="kind">' + esc(KIND[o.kind] || o.kind) + (o.optional ? " · optional" : "") + "</span></span>" + (o.tick ? '<span class="mn-tick" aria-label="' + (td ? "done" : "not yet") + '">' + (td ? "✓" : "") + "</span>" : "") + '</summary><div class="mn-stepb">' + (open ? stepBody(api, c, i, o, k) : "") + "</div></details>";
     }).join("") + "</div>";
     return h + "</section>";
   }
@@ -490,7 +494,7 @@
   function shopSection(api, it) {
     if (!shopIds(api, it).length) return "";
     var pn = Object.keys((api.mod("shop") || {}).plan || {}).length;
-    return '<section class="mn-chs mn-spsec" id="ch-shop"><div class="mn-chh2"><span class="mn-num" aria-hidden="true"></span><div class="b"><h3>Plan &amp; shop</h3><p>What it costs, and four ways to deal with it: check it yourself, do it yourself (only with a sourced step-by-step), have a shop do it, or ask Claude. Prices appear only where a source gives one, and are estimates.</p></div></div>' +
+    return '<section class="mn-chs mn-spsec" id="ch-shop"><div class="mn-chh2"><div class="b"><h3>Plan &amp; shop</h3><p>What it costs, and how to get it done: you, a shop, or ask Claude. Prices are estimates.</p></div></div>' +
       '<div class="mn-steps" id="mnShopRows">' + window.V60_SHOP.partRows(api, it.id, ui.openShop) + "</div>" +
       '<p class="status mn-spfoot"><button type="button" class="mn-link" data-jump="tab:plan">Your plan' + (pn ? " (" + pn + (pn === 1 ? " job" : " jobs") + ")" : "") + '</button> · <button type="button" class="mn-link" data-jump="tab:shop">The whole car in Plan &amp; shop</button></p></section>';
   }
@@ -523,10 +527,10 @@
     /* arriving at a chapter opens it (the glow stops) and makes it the one to pick up */
     if (ui.openCh && CH[ui.openCh] && x.open[ui.openCh]) { var oc = CH[ui.openCh]; if (!d.opened[oc.id]) d.opened[oc.id] = api.todayStr(); if (!x.closed[oc.id]) d.last = oc.id; if (!ui.openStep) for (var i = 0; i < oc.steps.length; i++) if (!info(api, oc, i).done) { ui.openStep = stepKey(oc, i); break; } api.save(); bust(); x = compute(api); }
     var areas = it && window.V60_TRACK ? window.V60_TRACK.areaOf(it.id) : [];
-    var h = '<div class="mn-top"><div class="mn-kick"><span>' + (it ? "PART " + esc(it.num) + " · " + esc(v.n.toUpperCase()) : "THE CAR") + "</span></div>" +
+    var h = '<div class="mn-top"><div class="mn-kick"><span>' + (it ? esc(v.n.toUpperCase()) : "THE CAR") + "</span></div>" +
       '<h2 class="mn-h1">' + esc(it ? it.n : PREFACE.n) + "</h2></div>";
     if (it) {
-      h += "<p>" + esc(it.d) + "</p>";
+      h += (window.V60_LEVEL && window.V60_LEVEL.shortHtml(api, it.id)) || "<p>" + esc(it.d) + "</p>";
       /* answers about this part (answers.js), one line each */
       var ansP = window.V60_ANSWERS && window.V60_ANSWERS.forPart ? window.V60_ANSWERS.forPart(it.id) : [];
       if (ansP.length) h += '<div class="mn-ans"><span class="mn-kick"><span>YOUR ANSWERS</span></span>' + ansP.slice(0, 4).map(function (x) { return '<button type="button" class="mn-link" data-jump="ans:' + esc(x.id) + '">' + esc(x.t) + " ›</button>"; }).join("") + "</div>";

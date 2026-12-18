@@ -57,7 +57,7 @@
   /* ---------- screens ---------- */
   function beforeHtml(j, x) {
     var esc2 = esc, warnT = j.pgLabel ? "Warnings" : "Volvo's warnings", h = "";
-    h += '<p class="ht-n">LEVEL ' + j.lvl + " · ABOUT " + j.min + ' MIN</p><h2 class="ht-l" id="htH" tabindex="-1">Before you start</h2>';
+    h += '<p class="ht-n">' + window.V60_HARD[j.lvl].toUpperCase() + " · ABOUT " + j.min + ' MIN</p><h2 class="ht-l" id="htH" tabindex="-1">Before you start</h2>';
     h += '<p class="ht-meta">Cost: ' + esc2(j.cost) + "</p>";
     var T = (window.V60_HOWTO_DATA || {}).tools || {};
     h += '<section class="ht-sec"><h3>Tools</h3>' + (j.tools.length ? '<ul class="ht-tools">' + j.tools.map(function (t) {
