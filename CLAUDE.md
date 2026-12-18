@@ -18,6 +18,14 @@ Kyle: "redesigned as just a reader and not all the extra stuff around it. Easy t
 - **Oil and gas**: built-in answers `a-oilshop` and `a-gas` (`src/js/data/answers.js`), shop and brand facts read 2026-12-18. The shop Kyle uses stays unnamed here (public repo).
 - **Hidden readings** (`tools/gen/live_find.js`, a card on Link): asks a computer which Volvo data IDs (UDS service 22) it answers, block by block, read only, engine running and car still, never F1xx (VIN, serials); Watch shows which ones move so Kyle can name them; "Send the list to Claude" posts `{kind:"readings"}` to `/drives/deep` (`takeReadings` in `bridge/drives.js`, saved as `bridge/data/deep/readings.json`). Saved in mod "live".`find`. **Full-screen gauges** (`live_extra.js`, jump `gauges:open`): up to six, named hidden readings included, each with an alert below/above that turns the tile red and beeps; mod "live".`gauges`. Both keys are validated by `cleanFind` / `cleanGauges` in mklive.py. `tests/find.js`.
 
+## Level 1 to 10, the oil target and easy reading (2026-12-18)
+Kyle: "Oil should probably be changed between 3k-5k miles. make everything easier to read, or to become level 1 to level 10 in terms of knowing their car, being their own mechanic for their vehicle."
+- **Oil target:** core's oil item counts down from the owner's own miles, 5,000 unless he picks 3,000, 4,000 or Volvo's 10,000 on Home's Oil change reading (mod "levels".`oil`, `mi` is a getter in `ITEMS`). Volvo's 10,000 (`volvo`) is always shown beside it, and Volvo's printed rows are unchanged.
+- **Levels** (`src/js/data/levels.js`, `src/js/modules/levels.js`, tab `levels`, `window.V60_LEVEL`): ten levels from reading the dash to being your own mechanic, a row on Home and on More. All open, no points; steps link to existing pages and are ticked by hand or by marking the how-to job done. Never reuse or rename a step id. How hard a job is reads Easy / Medium / Hard (`V60_HARD`), so it is not confused with a level.
+- **Four bigger jobs** in diy.js with sources (`src`): `j-oil`, `j-airfilter`, `j-plugs`, `j-fpads`. Each says which engine or bulletin its steps and torque figures come from and what is unconfirmed. Warnings come before the steps.
+- **Part pages** open with three plain lines (`V60_SHORT`: what it does, check, do). Section names are Learn it, Check it, Look after it, If something's wrong, Upgrade it, without numbers. A new part needs its three lines.
+- **Text sizes** went up one step everywhere on 2026-12-18 (body 16.5 px, small print 13 px or more). Keep new text at those sizes. `tests/levels.js`.
+
 ## Rules for content
 - Every fact needs a real source. Prefer Volvo's owner's manual, Volvo bulletins (NHTSA PDFs), NHTSA APIs and Volvo press releases. Sources live in `window.V60_SOURCES` (facts.js), or as `[title, url]` pairs.
 - Mark anything unconfirmed as unconfirmed in the UI text. Never guess numbers, prices, the car's color or its options.

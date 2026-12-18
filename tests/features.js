@@ -16,7 +16,7 @@ console.log('coach',(await p.textContent('#lk-coach')).slice(0,160));
 await p.evaluate(()=>{document.querySelectorAll('#lk-picks input').forEach(i=>{const pid=+i.dataset.pid; if([0x33,0x5C].includes(pid)&&!i.checked){i.click();}})});
 await p.click('#lk-btnLive');await p.waitForTimeout(4000);
 console.log('dials',await p.evaluate(()=>[...document.querySelectorAll('#lk-cluster .dv')].map(e=>e.textContent)));
-await p.screenshot({path:SH+'live-rec.png',fullPage:true});
+await p.screenshot({path:SH+'live-rec.png',fullPage:true,scale:'css'});
 // fake trip length to test finish
 await p.evaluate(()=>{__link.trip.s.lastT=120;});
 await p.click('#lk-btnLive');await p.waitForTimeout(300);
@@ -34,7 +34,7 @@ console.log('tsb sum',await p.textContent('#tbSum'));
 await p.click('[data-tbopen="TJ29818"]'); await p.click('[data-tbmark="TJ29818:have"]');
 console.log('sheet',await p.textContent('#tbSheet'));
 await p.evaluate(()=>__v60.go('upgrades'));
-await p.screenshot({path:SH+'upg-phone.png',fullPage:true});
+await p.screenshot({path:SH+'upg-phone.png',fullPage:true,scale:'css'});
 console.log('upg first',await p.textContent('.upg li h3'));
 await p.evaluate(()=>{document.querySelector('.upg details').open=true}); await p.click('[data-upq="tires:0"]');
 console.log('upg verdict',await p.textContent('.upg li .verdict'));

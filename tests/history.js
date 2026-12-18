@@ -47,12 +47,12 @@ const FAKE = { source: 'carfax', read: '2030-01-02', records: [
   });
   ok(W[0] === 't1' && W[1] === 't2', 'the owner\'s log wins on the same date and when newer (' + W + ')');
   await p.evaluate(() => { V60.state.odo = 52000; V60.go('maint'); }); await p.waitForTimeout(300);
-  const M = await p.evaluate(() => { const el = document.getElementById('mtBody'); return { t: el.innerText, rows: el.querySelectorAll('.hm-hist details .hm-row').length }; });
+  const M = await p.evaluate(() => { const el = document.getElementById('mtBody'); return { t: el.innerText, all: el.textContent, rows: el.querySelectorAll('.hm-hist details .hm-row').length }; });
   ok(/SERVICE HISTORY ON CARFAX/i.test(M.t), 'Maintenance shows the CARFAX section');
   ok(M.rows === 5, 'every record is listed (' + M.rows + ')');
   ok(/2030-01-01 at 50,500 mi \(CARFAX\)/.test(M.t), 'the oil row is marked (CARFAX)');
-  ok(/None of CARFAX's 5 records mentions it/.test(M.t), 'the timing belt row says no record mentions it');
-  ok(/40,000 mile service \(2027-03-03, 40,100 mi\)[\s\S]*Unconfirmed/.test(M.t), 'air filter, cabin filter, brake fluid: probably at the 40k service, unconfirmed');
+  ok(/None of CARFAX's 5 records mentions it/.test(M.all), 'the timing belt row\'s Details say no record mentions it');
+  ok(/40,000 mile service \(2027-03-03, 40,100 mi\)[\s\S]*Unconfirmed/.test(M.all), 'air filter, cabin filter, brake fluid: probably at the 40k service, unconfirmed');
   ok(/Kept on your PC and this device only/.test(M.t), 'says where the records are kept');
   ok(p.errs.length === 0, 'no errors ' + JSON.stringify(p.errs));
   /* with no history: no section, no CARFAX rows */

@@ -1,18 +1,18 @@
 /* Theme overrides, loaded last: the whole app in the manual's dress. Square corners, hairline borders, no shadows,
    ink buttons, mono numbers. Live link and the Data lab keep their instrument faces (teal traces, gauges). */
-body { font-size: 15px; line-height: 1.5; }
+body { font-size: 16.5px; line-height: 1.5; }
 main { gap: 20px; }
 h1, h2, h3 { text-transform: none; }
-.lede { color: var(--muted); font-size: 14.5px; }
-.ans-k { font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.lede { color: var(--muted); font-size: 16px; }
+.ans-k { font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 
 /* header */
 .cockpit { grid-template-columns: 1fr; grid-template-areas: "strip" "id" "inst" "pu"; gap: 6px; padding: 12px 0 2px; }
 .cockpit .strip { grid-area: strip; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cockpit .brand { font-family: var(--font-data); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
-.cockpit .savest { grid-area: auto; font-size: 12px; color: var(--muted); }
+.cockpit .brand { font-family: var(--font-data); font-size: 13px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.cockpit .savest { grid-area: auto; font-size: 13.5px; color: var(--muted); }
 .cockpit .ident h1 { font-size: 34px; line-height: 1; }
-.cockpit .sub { font-size: 13px; margin-top: 2px; font-family: var(--font-data); color: var(--muted); }
+.cockpit .sub { font-size: 14.5px; margin-top: 2px; font-family: var(--font-data); color: var(--muted); }
 .instruments { gap: 8px; }
 .gauge, .odo { border-radius: 0; border: 1px solid var(--ink); background: var(--panel); }
 .gauge { width: 104px; height: 64px; }
@@ -21,12 +21,12 @@ h1, h2, h3 { text-transform: none; }
 .gauge .g-fill { stroke-width: 7; stroke-linecap: butt; }
 .gauge .g-val { bottom: 11px; font-size: 22px; font-weight: 700; }
 .gauge .g-lab { bottom: 1px; font-family: var(--font-data); font-weight: 500; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
-.odo { padding: 6px 10px; font-family: var(--font-data); font-weight: 500; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; }
+.odo { padding: 6px 10px; font-family: var(--font-data); font-weight: 500; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
 .odo input { font-family: var(--font-data); font-weight: 500; font-size: 20px; }
-.odo input::placeholder { font-size: 13px; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.odo input::placeholder { font-size: 14.5px; font-weight: 400; text-transform: none; letter-spacing: 0; }
 .odo i { font-family: var(--font-data); font-weight: 500; }
 @media (max-width: 720px) { .gauge { flex-basis: 96px; width: 96px; } }
-.syncchip { border-radius: 0; font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .04em; min-height: 28px; padding: 3px 8px; }
+.syncchip { border-radius: 0; font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .04em; min-height: 28px; padding: 3px 8px; }
 .pulse { border-radius: 0; }
 
 /* the bar */
@@ -52,28 +52,28 @@ button { border-radius: 0; font-weight: 600; background: var(--ink); color: var(
 button.quiet { background: var(--panel); color: var(--ink); border-color: var(--ink); font-weight: 500; }
 button.quiet:hover { background: var(--panel2); }
 .filebtn span { border-radius: 0; }
-.pill { border-radius: 0; font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border: 1px solid currentColor; background: transparent; }
+.pill { border-radius: 0; font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border: 1px solid currentColor; background: transparent; }
 .pill.ok { color: var(--ok); } .pill.soon, .pill.watch { color: var(--warn); } .pill.over, .pill.bad, .pill.concern { color: var(--bad); } .pill.none, .pill.info { color: var(--muted); }
 .tag { border-radius: 0; font-family: var(--font-data); }
 .note { border-radius: 0; background: var(--panel); border-left-width: 3px; }
 .note.calm { background: var(--panel); border-left-color: var(--ink); }
 .subnav { display: none; }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-th { font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+th { font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 td.num, th.num, .num { font-family: var(--font-data); }
 .chip, .chip .v { border-radius: 0; }
 .chip .v { font-family: var(--font-data); font-size: 24px; font-weight: 500; }
 details > summary { font-weight: 600; }
 ::selection { background: var(--new-bg); color: var(--ink); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--new); outline-offset: 2px; }
-.pdot { border-radius: 0; min-height: 30px; padding: 3px 10px 3px 8px; font-size: 12.5px; }
+.pdot { border-radius: 0; min-height: 30px; padding: 3px 10px 3px 8px; font-size: 14px; }
 .pdot b { font-weight: 600; }
 .pdot i { border-radius: 0; width: 8px; height: 8px; }
 
 /* Cases (the story) in the manual's dress */
 
-.act h3 { font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--ink); padding: 14px 0 5px; margin: 0; gap: 10px; }
-.act h3 span { font-family: var(--font-data); font-weight: 500; font-size: 11px; letter-spacing: .12em; color: var(--muted); }
+.act h3 { font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--ink); padding: 14px 0 5px; margin: 0; gap: 10px; }
+.act h3 span { font-family: var(--font-data); font-weight: 500; font-size: 13px; letter-spacing: .12em; color: var(--muted); }
 .cases { gap: 0; }
 .case { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: transparent; overflow: visible; }
 .case.closed, .case.risk { border-color: var(--line); }
@@ -88,10 +88,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .cockpit .savest { display: contents; }
 .cockpit .savest .syncchip { flex: none; min-height: 32px; padding: 2px 9px; background: transparent; white-space: nowrap; }
 .cockpit .savest .syncchip.srbtn { gap: 6px; }
-.cockpit #saveStatus { order: 9; flex: 0 0 100%; font-size: 12px; color: var(--muted); }
+.cockpit #saveStatus { order: 9; flex: 0 0 100%; font-size: 13.5px; color: var(--muted); }
 .cockpit .strip { flex-wrap: wrap; }
 .cockpit .ident h1 { font-size: 30px; }
-.cockpit .sub { font-size: 12.5px; margin-top: 4px; }
+.cockpit .sub { font-size: 14px; margin-top: 4px; }
 .cockpit .instruments { gap: 0; }
 .cockpit .odo { flex: 1 1 auto; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 12px; border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: transparent; padding: 10px 0; }
 .cockpit .odo input { width: 100%; text-align: right; font-size: 20px; }
@@ -99,7 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 body:not(.inner) #srBtn { display: none; }
 body.inner .cockpit { grid-template-areas: "strip"; padding: 6px 0 0; gap: 0; }
 body.inner .cockpit .ident, body.inner .cockpit .instruments, body.inner .cockpit #saveStatus, body.inner .cockpit .verchip { display: none; }
-body.inner .cockpit .brand { font-size: 10px; }
+body.inner .cockpit .brand { font-size: 12.5px; }
 body.inner .cockpit .strip { flex-wrap: nowrap; min-height: 34px; }
 @media (max-width: 380px) { body.inner .cockpit .savest .syncchip:not(.srbtn) { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; } }
 
@@ -110,7 +110,7 @@ body[data-branch]::before { content: ""; position: fixed; top: 0; left: 0; right
 /* the calm manual look: more air, fewer boxes, one hairline per section, title then subtitle then body */
 main { gap: 26px; }
 .panel > section > h2, .panel > h2 { font-size: 34px; line-height: 1.02; margin-bottom: 6px; }
-.panel > section > .lede, .panel > .lede { font-size: 15px; line-height: 1.5; margin: 0 0 6px; }
+.panel > section > .lede, .panel > .lede { font-size: 16.5px; line-height: 1.5; margin: 0 0 6px; }
 .panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card { border: 0; border-top: 1px solid var(--line); background: transparent; padding: 18px 0 8px; }
 .panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card + .card { margin-top: 6px; }
 .panel:not(#p-live):not(#p-lab):not(#p-sim):not(#p-academy) .card h3 { font-size: 24px; margin: 0 0 6px; }
@@ -133,7 +133,7 @@ main { gap: 26px; }
 /* final review (2026-11-28) */
 /* Home's header: the version is a quiet line beside the save status, not a boxed chip on a row of its own */
 body:not(.inner) .cockpit #saveStatus { flex: 1 1 auto; }
-body:not(.inner) .cockpit .savest .verchip { order: 10; border: 0; padding: 0; min-height: 32px; font-family: var(--font-body); font-weight: 400; font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+body:not(.inner) .cockpit .savest .verchip { order: 10; border: 0; padding: 0; min-height: 32px; font-family: var(--font-body); font-weight: 400; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 #hmSearch { margin-top: 0; }
 /* Link and the Data lab keep dark instrument faces in both themes */
 .dial { background: #1B1D1F; color: #F3F0E8; }

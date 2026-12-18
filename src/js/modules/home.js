@@ -16,7 +16,7 @@
     if (it.key === "plugs") return "60k · 120k mi";
     if (it.mi) p.push(fmt(it.mi) + " mi");
     if (it.mo) p.push(it.mo % 12 ? it.mo + " months" : (it.mo / 12) + (it.mo === 12 ? " year" : " years"));
-    return p.join(" or ");
+    return p.join(" or ") + (it.volvo && it.volvo !== it.mi ? " (your target; Volvo says " + fmt(it.volvo) + " mi)" : "");
   }
   /* one row per scheduled item: rank (lower = more urgent), pill class and label, a short line */
   function sched(api) {
@@ -29,7 +29,7 @@
       else if (!last && due && (it.key === "timingbelt" || it.key === "accbelt")) r = { rank: 1, pill: "bad", label: "Due", line: "No record. " + due.replace(/^No record, and /, "").replace(/^./, function (c) { return c.toUpperCase(); }) + "." };
       else if (!last) r = { rank: 3, pill: "watch", label: "No record", line: "Not on your log." + (it.mi && odo != null && odo >= it.mi ? " The car is past " + fmt(it.mi) + " miles" + (api.odoEst && api.odoEst().est ? " (estimated)" : "") + "." : "") };
       else r = { rank: 5, pill: "none", label: s.label, line: "" };
-      if (!last && window.V60_HISTORY) { var hn = window.V60_HISTORY.note(it.key); if (hn) r.line = (r.line ? r.line + " " : "") + hn; }
+      if (!last && window.V60_HISTORY) { var hn = window.V60_HISTORY.note(it.key); if (hn) r.hist = hn; }
       r.it = it; r.last = last; r.interval = interval(it);
       return r;
     }).sort(function (a, b) { return a.rank - b.rank; });
@@ -96,6 +96,7 @@
     }
     h += '<section class="hm-sec" id="hmDue"><div class="mn-kick"><span>NEEDS DOING</span><span>VOLVO 2016 SCHEDULE</span></div>' + dueHtml(api, DUE_SHOWN);
     h += '<button type="button" class="mn-link hm-more" data-jump="fold:due">' + (all.length > DUE_SHOWN ? "See all " + all.length + " in Care" : "Schedule and service log in Care") + "</button></section>";
+    if (window.V60_LEVEL) h += window.V60_LEVEL.homeHtml(api);
     h += '<section class="hm-sec" id="hmWhere"><div class="mn-kick"><span>OIL AND GAS</span></div>' +
       row("ans:a-oilshop", "Where to get the oil changed", "Volvo shops in Austin, and what to ask for.", "none", "Open") +
       row("ans:a-gas", "Best gas, and where to get it", "Which grade to buy, and the Top Tier brands.", "none", "Open") + "</section>";
@@ -112,7 +113,7 @@
     h += '<section class="hm-sec"><div class="mn-kick"><span>REPLACE ON SCHEDULE</span></div>' + rows.map(function (r) {
       return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.it.name) + (r.it.verify ? ' <span class="tag verify">verify</span>' : "") + '</span><span class="hm-i mono">' + esc(r.interval) + "</span>" +
         '<span class="hm-s">' + esc([lastLine(api, r.last), r.line].filter(Boolean).join(". ")) + "</span>" +
-        '<details class="hm-note"><summary>Volvo\'s note</summary><p>' + esc(r.it.note) + "</p>" + (vrow(r.it.key) ? "<p>Volvo\'s schedule: " + esc(vquote(vrow(r.it.key))) + ' <button type="button" class="mn-link" data-jump="tab:vsched">See the rows</button></p>' : "") + (mechFor(r.it.key) ? "<p>Your mechanic (" + esc(MECH_DATE) + "): " + esc(mechFor(r.it.key).shop) + "</p>" : "") + "</details></span>" + '<span class="pill ' + r.pill + '">' + esc(r.label) + "</span></div>";
+        '<details class="hm-note"><summary>Details</summary>' + (r.hist ? "<p>" + esc(r.hist) + "</p>" : "") + "<p>" + esc(r.it.note) + "</p>" + (vrow(r.it.key) ? "<p>Volvo\'s schedule: " + esc(vquote(vrow(r.it.key))) + ' <button type="button" class="mn-link" data-jump="tab:vsched">See the rows</button></p>' : "") + (mechFor(r.it.key) ? "<p>Your mechanic (" + esc(MECH_DATE) + "): " + esc(mechFor(r.it.key).shop) + "</p>" : "") + "</details></span>" + '<span class="pill ' + r.pill + '">' + esc(r.label) + "</span></div>";
     }).join("") + "</section>";
     var trans = api.lastFor("trans"), cool = api.ITEMS.filter(function (i) { return !i.mi && !i.mo; });
     h += '<section class="hm-sec"><div class="mn-kick"><span>CHECK ONLY</span></div>' +
@@ -164,11 +165,11 @@
   ];
   function mechFor(key) { return MECH.filter(function (m) { return m.key === key; })[0] || null; }
   function mechHtml() {
-    return '<section class="hm-sec hm-mech"><div class="mn-kick"><span>YOUR MECHANIC SAYS</span><span>' + esc(MECH_DATE.toUpperCase()) + "</span></div>" +
+    return '<section class="hm-sec hm-mech"><details class="hm-rest"><summary>Your mechanic\'s advice, next to Volvo\'s (' + esc(MECH_DATE) + ")</summary>" +
       MECH.map(function (m) {
         return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(m.t) + '</span><span class="hm-s"><b>Mechanic:</b> ' + esc(m.shop) + '</span><span class="hm-s"><b>Volvo:</b> ' + esc(m.volvo) + '</span></span><span class="pill ' + m.v[0] + '">' + esc(m.v[1]) + "</span></div>";
       }).join("") +
-      '<p class="status">From your notes after talking to the shop. Doing something more often than Volvo asks does no harm; it costs more. Volvo\'s schedule is the minimum. <button type="button" class="mn-link" data-jump="tab:vsched">Volvo\'s rows</button></p></section>';
+      '<p class="status">From your notes after talking to the shop. Doing something more often than Volvo asks does no harm; it costs more. Volvo\'s schedule is the minimum. <button type="button" class="mn-link" data-jump="tab:vsched">Volvo\'s rows</button></p></details></section>';
   }
   function vrow(key) { return VROWS.filter(function (r) { return r.key === key; })[0] || null; }
   function vquote(r) { return "\u201c" + r.row + "\u201d" + (r.fn ? ", footnote " + r.fn + ": \u201c" + VFN[r.fn] + "\u201d" : "") + " (page " + r.page + (r.fn ? ", footnote on page 19" : "") + ")"; }

@@ -5,6 +5,11 @@ Living tracker. Update it at the end of every work session: move finished items 
 ## Status (2026-10-14)
 The car is the menu (manual shell), Live link works on the real car in Bluefy, Glovebox documents intake shipped. Work now also happens in Claude Code on Kyle's Windows PC (docs/LOCAL_SETUP.md). `npm test` runs all 12 test files in Chromium and in iPhone WebKit (Bluefy's engine): 24 of 24 pass.
 
+## Level 1 to 10 and the oil target (2026-12-18)
+Built: ten levels from reading the dash to being his own mechanic; oil changes counted at 5,000 miles (his pick of 3,000 to 5,000, Volvo's 10,000 shown beside it); sourced steps for the oil change, engine air filter, spark plugs and front brake pads; three plain lines on every part page; bigger text.
+- [ ] Check the torque figures for the oil drain plug (38 Nm), filter housing (25 Nm) and spark plugs (18 Nm) against Volvo's workshop manual (VIDA). They are from owners and a dealer quoted by an owner.
+- [ ] Front brake size (16, 16.5 or 17.5 inch) by VIN, before buying pads.
+
 ## Home is a reader, and the car's hidden readings (2026-12-18)
 Kyle: "build it and make the v60 app easier to read. I think I want it redesigned as just a reader and not all the extra stuff around it." Built: Home leads with seven readings in plain words with the related jobs; the bar is Home, Care, Link, More; two pages answer where to get the oil changed and which gas to buy; Link can look for Volvo's unpublished readings and show them, with alerts, on a full-screen gauge page. Details in CLAUDE.md, "Home is a reader".
 - [ ] First run of Hidden readings on the real car (so far only the simulated car answered). Then give the useful ones a scale, with evidence.

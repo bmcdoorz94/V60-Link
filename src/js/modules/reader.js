@@ -107,9 +107,9 @@
       out.push({ id: "oil", n: "Oil change", v: late ? "Due" : fmt(Math.round(left / 10) * 10) + " mi left", w: late ? BAD : s.rank === 2 ? ["watch", "Due soon"] : OK, at: null, sub: "Last: " + s.last.date + " at " + fmt(s.last.miles) + " mi" + (s.last.src === "carfax" ? " (CARFAX)" : ""),
         say: late ? "Book an oil and filter change." : s.rank === 2 ? "Coming up. Book an oil and filter change." : "Not due yet.",
         what: "Miles until the next oil and filter change, counted from the last one on record.",
-        normal: "Every 10,000 miles or 12 months, whichever comes first.",
+        normal: "Your target: every " + fmt(s.it.mi) + " miles or 12 months, whichever comes first." + (s.it.mi === s.it.volvo ? " That is Volvo's schedule." : " Volvo's 2016 schedule allows 10,000 miles."), oil: true,
         bad: "This engine has no dipstick. Check the level on the dash now and then; some Drive-E engines use oil.",
-        go: [["Where to get it changed", "ans:a-oilshop"], ["Check the oil level", "diy:j-oilcheck"], ["Log an oil change", "tab:records"]] });
+        go: [["Where to get it changed", "ans:a-oilshop"], ["Change it yourself", "diy:j-oil"], ["Check the oil level", "diy:j-oilcheck"], ["Log an oil change", "tab:records"]] });
     }
     return out;
   }
@@ -120,6 +120,7 @@
     var h = '<details class="rd" data-rd="' + r.id + '"><summary><span class="rd-n">' + esc(r.n) + '</span><span class="rd-v">' + esc(r.v) + "</span>" + pill(r.w) + '<span class="rd-s">' + esc(r.say) + '</span></summary><div class="rd-b">';
     if (r.more) h += "<p>" + esc(r.more) + "</p>";
     h += "<h4>What it is</h4><p>" + esc(r.what) + "</p><h4>Normal</h4><p>" + esc(r.normal) + "</p>";
+    if (r.oil && window.V60_LEVEL) h += "<h4>Change it every (miles)</h4>" + window.V60_LEVEL.oilHtml(API);
     if (r.bad) h += "<h4>" + (r.id === "oil" ? "Good to know" : "If it's off") + "</h4><p>" + esc(r.bad) + "</p>";
     if (r.hist && r.hist.length > 1) h += "<h4>" + esc(r.histN) + '</h4><p class="mono rd-h">' + esc(r.hist.join(" \u2192 ")) + "</p>";
     h += '<h4>Related jobs</h4><div class="rd-go">' + r.go.map(function (g) { return '<button type="button" class="rd-j" data-jump="' + esc(g[1]) + '">' + esc(g[0]) + ' <span aria-hidden="true">\u203a</span></button>'; }).join("") + "</div>";
