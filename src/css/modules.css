@@ -670,3 +670,5 @@ body.inapp main { padding-bottom: 76px; }
 .lv-short dd { margin: 2px 0 0; font-size: 18px; line-height: 1.4; }
 .mn-stepx > summary .kind { font-family: var(--font-body); font-weight: 400; letter-spacing: 0; font-size: 15px; }
 body.inner .cockpit .savest .syncchip { font-family: var(--font-body); font-size: 14px; letter-spacing: 0; }
+.odo small { display: block; font-family: var(--font-body); font-size: 14px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.odo small:empty { display: none; }

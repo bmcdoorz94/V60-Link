@@ -8,6 +8,7 @@ The car is the menu (manual shell), Live link works on the real car in Bluefy, G
 ## Level 1 to 10 and the oil target (2026-12-18)
 Built: ten levels from reading the dash to being his own mechanic; oil changes counted at 5,000 miles (his pick of 3,000 to 5,000, Volvo's 10,000 shown beside it); sourced steps for the oil change, engine air filter, spark plugs and front brake pads; three plain lines on every part page; bigger text.
 - [ ] Check the torque figures for the oil drain plug (38 Nm), filter housing (25 Nm) and spark plugs (18 Nm) against Volvo's workshop manual (VIDA). They are from owners and a dealer quoted by an owner.
+- [ ] First odometer reading from the car (Volvo data item DD01, read at each start since 2026-12-18): compare it with the dash.
 - [ ] Front brake size (16, 16.5 or 17.5 inch) by VIN, before buying pads.
 
 ## Home is a reader, and the car's hidden readings (2026-12-18)

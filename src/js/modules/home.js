@@ -76,10 +76,10 @@
   }
   function dueHtml(api, limit) {
     var all = dueList(api), due = limit ? all.slice(0, limit) : all, h = "";
-    if (api.state.odo == null) h += row("tab:maint", "Enter your odometer", "Type the miles in the box at the top so intervals can be checked.", "watch", "Needed");
+    if ((api.odoEst ? api.odoEst().miles : api.state.odo) == null) h += row("tab:maint", "Enter your odometer", "Type the miles in the box at the top so intervals can be checked.", "watch", "Needed");
     h += due.length ? due.map(function (r) { return row(dueJump(r), r.it.name, r.interval + ". " + (r.last ? lastLine(api, r.last) + ". " : "") + r.line, r.pill, r.label); }).join("") : '<p class="hm-empty">Everything on Volvo\'s schedule is on track.</p>';
     var oe = api.odoEst ? api.odoEst() : null;
-    if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, estimated from recorded drives since your last reading.</p>";
+    if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, " + (oe.car ? "read from the car, plus recorded drives since" : "estimated from recorded drives since your last reading") + ".</p>";
     return h;
   }
   /* Home is a reader (Kyle, 2026-12-18): the readings (reader.js), then what needs doing, then oil and gas, then one box
@@ -107,8 +107,8 @@
   /* ---------- Maintain ---------- */
   function renderMaint(api) {
     var el = api.$("mtBody"); if (!el) return;
-    var rows = sched(api), st = api.state, oe = api.odoEst ? api.odoEst() : { est: false }, h = "";
-    h += '<p class="status">' + (st.odo != null ? (oe.est ? "At about <b class=\"mono\">" + fmt(oe.miles) + " mi</b>, estimated from recorded drives. " : "At <b class=\"mono\">" + fmt(st.odo) + " mi</b>. ") : "No odometer reading yet. ") + (window.V60_HISTORY && window.V60_HISTORY.has() ? "Your log and the car's CARFAX history count; anything on neither shows as No record.</p>" : "Anything not on your log shows as No record.</p>");
+    var rows = sched(api), st = api.state, oe = api.odoEst ? api.odoEst() : { est: false, miles: api.state.odo }, h = "";
+    h += '<p class="status">' + (oe.miles != null ? (oe.est ? "At about <b class=\"mono\">" + fmt(oe.miles) + " mi</b>, " + (oe.car ? "read from the car, plus recorded drives since. " : "estimated from recorded drives. ") : "At <b class=\"mono\">" + fmt(oe.miles) + " mi</b>" + (oe.car ? ", read from the car. " : ". ")) : "No odometer reading yet. ") + (window.V60_HISTORY && window.V60_HISTORY.has() ? "Your log and the car's CARFAX history count; anything on neither shows as No record.</p>" : "Anything not on your log shows as No record.</p>");
     h += '<div class="row"><button type="button" data-jump="tab:records">Log a service</button><button type="button" class="quiet" data-jump="tab:glove">Add a receipt</button></div>';
     h += '<section class="hm-sec"><div class="mn-kick"><span>REPLACE ON SCHEDULE</span></div>' + rows.map(function (r) {
       return '<div class="hm-row hm-static"><span class="hm-b"><span class="hm-t">' + esc(r.it.name) + (r.it.verify ? ' <span class="tag verify">verify</span>' : "") + '</span><span class="hm-i mono">' + esc(r.interval) + "</span>" +

@@ -47,7 +47,9 @@ function summary(newest) {
   ok(hits >= 1, 'the page asked the PC for the summary');
   const oe = await p.evaluate(() => V60.odoEst());
   ok(oe.est && oe.miles === 91363 && oe.drives === 1, 'estimate = entered reading + drives after it ' + JSON.stringify(oe));
-  ok(await p.evaluate(() => V60.state.odo === 91357 && document.getElementById('odo').value === '91357'), 'the entered reading is not overwritten');
+  ok(await p.evaluate(() => V60.state.odo === 91357 && document.getElementById('odo').value === '91363' && /Estimated/.test(document.getElementById('odoFrom').textContent)), 'the Odometer box shows the estimate and says so; the entered reading is kept');
+  await p.evaluate(() => { window.dispatchEvent(new Event('pagehide')); });
+  ok(await p.evaluate(() => V60.state.odo === 91357), 'leaving the page does not save the estimate as if it had been typed');
   ok(await p.evaluate(() => /\(estimated\)/.test(V60.statusFor(V60.ITEMS.filter(i => i.key === 'oil')[0]).detail)), 'service miles left are marked estimated');
   ok(await p.evaluate(() => /estimated from recorded drives/.test(document.querySelector('#mnHome').textContent)), 'the home says the miles are estimated');
   await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(200);
@@ -95,9 +97,18 @@ function summary(newest) {
   ok(await p.evaluate(() => V60.computeHealth().score < 100), 'Health counts the light the PC read');
   await p.locator('#fromcar').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(ROOT, 'tests', 'shots', 'drives-fromcar.png') });
   ok(await p.evaluate(() => { const o = V60.odoEst(); return o.car && o.miles === 91500 && V60.state.odo === 91400; }), 'the car\'s newer reading is the base; the typed 91,400 is kept');
+  ok(await p.evaluate(() => document.getElementById('odo').value === '91500' && document.getElementById('odoFrom').textContent === 'Read from the car'), 'the Odometer box updates to the car\'s reading');
   await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
   ok(/Read from the car/.test(await p.textContent('#mnBr-care #drives')), 'Care says the mileage was read from the car');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll with the new section');
+  /* a reading taken part-way through a drive counts only the rest of that drive; one that doesn't fit is not used */
+  const mid = await p.evaluate((t) => V60_DRIVES.since(t), at(1.9));
+  ok(Math.abs(mid.miles - 3) <= 0.2, 'read half-way through a 6.1 mile drive: about 3 miles added (' + mid.miles + ')');
+  for (const wrong of [56800, 147358]) {
+    body.car.odometer.miles = wrong; await p.evaluate(() => V60_DRIVES.refresh()); await p.waitForTimeout(400);
+    ok(await p.evaluate(() => V60.odoEst().miles === 91400 && document.getElementById('odo').value === '91400' && /The car says/.test(document.querySelector('#mnBr-care #drives').textContent)), 'a car reading of ' + wrong + ' does not fit 91,400: the typed one stays and Care says so');
+  }
+  body.car.odometer.miles = 91500; await p.evaluate(() => V60_DRIVES.refresh()); await p.waitForTimeout(400);
   /* an old log entry against the car's newer read (Kyle's phone, 2026-12-18): the car wins, the log is left alone */
   const faults = () => p.evaluate(() => V60.computeHealth().actions.filter(a => /Active code|last V60 Link check/.test(a.text)).map(a => a.text).join('|'));
   await p.evaluate(() => { V60.state.codes = [{ id: 'old1', code: 'P0507', date: '2026-10-15', miles: 91300, status: 'active', note: '' }, { id: 'old2', code: 'P0171', date: '2026-10-15', miles: 91300, status: 'active', note: '' }]; V60.state.lastScan = { date: '2026-10-15', mil: true, codes: 2, notReady: [], monitors: 8 }; V60.save(); });

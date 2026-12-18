@@ -80,6 +80,7 @@ Event `research`: Kyle tapped "Research this" in the Garage's Search (or "Go dee
 | HS | SAS 797, EPB 756, HCM 734 | +8 | one source |
 | MS | DIM cluster 720, CCM climate 733, KVM keyless 731, PAM 736, doors 740/741, seat 744, SRS 737, ICM/audio 784 | +8 | one source; MS-CAN adapter needed |
 
+- Odometer: `22DD01`, three bytes in km, from CEM 726 (also listed for 7E0 and 730) in the OBDb Volvo-V60 set; not confirmed on this car until `data/car.json` has `odometer`. The service reads it by itself at each start (`auto.js`).
 - Known data IDs (verified on a diesel P3 only): CEM `22 4028` battery state of charge, `22 402A` battery voltage. Engine data IDs for the Drive-E are unknown.
 - First checks worth doing on this car: CEM `22402A` (expect `72E ... 62 40 2A ..`, compare with `ATRV`); brake module `19 02 FF` for stored codes. UDS reply `59 02 <mask>` then 4 bytes per code: 3 code bytes and a status byte. Volvo writes these as a letter and six characters, e.g. `C007768` = `C0077` + failure type `68`.
 - To address a module: `ATSH726`, `ATCRA72E`, then the request (`22402A`). If a multi-frame reply stalls, set flow control to that module (`ATFCSH726`, `ATFCSD300000`, `ATFCSM1`); unverified on this car. Then `car_restore`.

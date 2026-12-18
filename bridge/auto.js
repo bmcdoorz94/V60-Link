@@ -2,7 +2,8 @@
 // to Claude's event). Read-only standard OBD-II (SAE J1979) requests through the phone's adapter:
 //   supported data items (01 00/20/40/...; once a day), odometer (01 A6, only if the car lists it), MIL and code count
 //   (01 01), distance with the MIL on (01 21), distance since codes cleared (01 31), stored / pending / permanent
-//   codes (03 / 07 / 0A). Saved to data/car.json for the Garage's feed (drives.js summary.json) and Claude.
+//   codes (03 / 07 / 0A), then, when the car does not list 01 A6, the odometer from Volvo's own data item DD01 (below).
+//   Saved to data/car.json for the Garage's feed (drives.js summary.json) and Claude.
 import fs from 'node:fs'
 import path from 'node:path'
 import { DATA, today } from './lib.js'
@@ -25,6 +26,16 @@ export function payloads(raw) {
   const out = {}
   for (const [h, v] of Object.entries(by)) out[h] = v.bytes.slice(0, v.want)
   return out
+}
+// Volvo's own odometer item: UDS read (service 22) of DD01, three bytes in km. The open OBDb Volvo-V60 signal set
+// (github.com/OBDb/Volvo-V60) lists it in the body computer, the power steering and other modules; not confirmed on a
+// 2016 until this car answers. Read only.
+const ODO_AT = [['726', '72E', 'body computer'], ['7E0', '7E8', 'engine computer'], ['730', '738', 'power steering']]
+export function volvoOdo(raw, from) {
+  const p = payloads(raw)[from]
+  if (!p || p.length < 6 || p[0] !== 0x62 || p[1] !== 0xDD || p[2] !== 0x01) return null
+  const km = (p[3] << 16) | (p[4] << 8) | p[5]
+  return km >= 1000 && km <= 1000000 ? km : null
 }
 const engine = (raw) => { const p = payloads(raw); return p['7E8'] || Object.values(p)[0] || null }
 
@@ -84,12 +95,29 @@ export async function onStart(call, log = () => {}) {
   }
   car.latest = r
   fs.writeFileSync(CAR, JSON.stringify(car, null, 2))
+  // the odometer last: it talks to other modules, so the adapter is set back up afterwards
+  let first = false
+  if (car.pids && !has('A6') && car.odoNone !== today()) {
+    const ask = car.odometer && car.odometer.from ? [...ODO_AT].sort((a, b) => (b[0] === car.odometer.from) - (a[0] === car.odometer.from)) : ODO_AT
+    let km = null, at = null
+    try {
+      for (const [to, from, name] of ask) {
+        if (await send('ATSH' + to) == null || await send('ATCRA' + from) == null) continue
+        km = volvoOdo(await send('22DD01'), from)
+        // an odometer never runs backwards: a lower figure than last time is a misread
+        if (km != null && car.odometer && km < car.odometer.km - 2) { log(`odometer ${km} km from ${name} is below the last ${car.odometer.km} km: ignored`); km = null }
+        if (km != null) { at = new Date().toISOString(); first = !car.odometer; car.odometer = { km, miles: Math.round(km * KM), at, from: to, name }; delete car.odoNone; break }
+      }
+    } finally { await call('car_restore', {}) }
+    if (km == null) car.odoNone = today() // ask again tomorrow, not at every start
+    fs.writeFileSync(CAR, JSON.stringify(car, null, 2))
+  }
   const codes = Object.entries(r.codes).map(([k, v]) => `${k}: ${v.length ? v.join(' ') : 'none'}`).join('; ')
   return [
     `Read by the service just now (read-only, standard OBD-II): check-engine light ${r.mil == null ? 'unknown' : r.mil ? 'ON' : 'off'}${r.dtcCount != null ? `, ${r.dtcCount} code(s) counted` : ''}. Codes: ${codes || 'not read'}.`,
     r.milMiles != null ? `Driven with the light on: ${r.milMiles} mi.` : '',
     r.clearedMiles != null ? `Since codes were last cleared: ${r.clearedMiles} mi.` : '',
-    car.odometer && car.odometer.at === now ? `Odometer from the car: ${car.odometer.miles} mi.` : has('A6') ? '' : 'This car does not list the odometer data item (01 A6); mileage comes from recorded drives.',
+    car.odometer && car.odometer.at >= now ? `Odometer from the car${car.odometer.name ? ` (Volvo data item DD01, ${car.odometer.name})` : ''}: ${car.odometer.miles} mi.${first ? ' This is the first time the car gave it: tell Kyle the number in one line and ask him to compare it with the dash when he is parked.' : ''}` : has('A6') ? '' : 'The car did not give its odometer this time; mileage comes from recorded drives.',
     car.pids ? `Supported mode 01 data items: ${car.pids.list.join(' ')}.` : '',
   ].filter(Boolean).join(' ')
 }
