@@ -1,5 +1,5 @@
 /* Home and Maintenance (2026-11-26, Kyle chose the "status board" mock-up): the app as an owner's reference.
-   Home: what is wrong with the car now, the top of what is coming due on Volvo's schedule, then the four branches.
+   Home (a reader since 2026-12-18): the readings (reader.js), what needs doing, oil and gas, and the search box.
    Maintenance (tab "maint", a page under Care): every scheduled item against the service log, with the log itself.
    Care's "Due now and soon" fold (manual.js) draws the whole due list with window.V60_HOME.due(api); Home draws its
    top rows with the same function, so the two never differ.
@@ -28,8 +28,8 @@
       else if (s.cls === "ok") r = { rank: 4, pill: "ok", label: "On track", line: s.detail };
       else if (!last && due && (it.key === "timingbelt" || it.key === "accbelt")) r = { rank: 1, pill: "bad", label: "Due", line: "No record. " + due.replace(/^No record, and /, "").replace(/^./, function (c) { return c.toUpperCase(); }) + "." };
       else if (!last) r = { rank: 3, pill: "watch", label: "No record", line: "Not on your log." + (it.mi && odo != null && odo >= it.mi ? " The car is past " + fmt(it.mi) + " miles" + (api.odoEst && api.odoEst().est ? " (estimated)" : "") + "." : "") };
-      if (!last && window.V60_HISTORY) { var hn = window.V60_HISTORY.note(it.key); if (hn) r.line = (r.line ? r.line + " " : "") + hn; }
       else r = { rank: 5, pill: "none", label: s.label, line: "" };
+      if (!last && window.V60_HISTORY) { var hn = window.V60_HISTORY.note(it.key); if (hn) r.line = (r.line ? r.line + " " : "") + hn; }
       r.it = it; r.last = last; r.interval = interval(it);
       return r;
     }).sort(function (a, b) { return a.rank - b.rank; });
@@ -64,16 +64,7 @@
   function row(jump, title, line, pill, label) {
     return '<button type="button" class="hm-row" data-jump="' + esc(jump) + '"><span class="hm-b"><span class="hm-t">' + esc(title) + "</span>" + (line ? '<span class="hm-s">' + esc(line) + "</span>" : "") + '</span><span class="pill ' + pill + '">' + esc(label) + "</span></button>";
   }
-  /* the four branches as cards (Kyle, 2026-11-28): name, one plain line, same names and colours as the bar */
-  var CARDS = [["care", "Care", "tab:care"], ["fix", "Fix", "tab:fix"], ["car", "The car", "tab:thecar"], ["papers", "Papers", "tab:papers"]];
-  function cardsHtml() {
-    var T = window.V60_TREE, root = { care: "care", fix: "fix", car: "thecar", papers: "papers" };
-    return '<nav class="hm-brs" aria-label="Sections of the app">' + CARDS.map(function (c) {
-      var n = T && T.node ? T.node(root[c[0]]) : null;
-      return '<button type="button" class="hm-br" data-br="' + c[0] + '" data-jump="' + c[2] + '"><span class="hm-brn">' + esc(c[1]) + '</span><span class="hm-brd">' + esc(n && n.d ? n.d : "") + '</span><span class="hm-bra" aria-hidden="true">→</span></button>';
-    }).join("") + "</nav>";
-  }
-  var NOW_SHOWN = 4, DUE_SHOWN = 3;
+  var NOW_SHOWN = 3, DUE_SHOWN = 3;
   function nowRow(a) { return row(a.jump || "tab:maint", a.text, "", a.sev >= 80 ? "bad" : "watch", a.sev >= 80 ? "Look into" : "Watch"); }
   /* what is coming due (Kyle, 2026-11-28): one list, Volvo's schedule against the log. Care's "Due now and soon" fold shows
      all of it; Home shows its top rows. A row opens the item in Plan & shop (check it, do it, have it done, ask Claude)
@@ -91,24 +82,24 @@
     if (oe && oe.est) h += '<p class="status hm-est">Miles: about <b class="mono">' + esc(fmt(oe.miles)) + "</b>, estimated from recorded drives since your last reading.</p>";
     return h;
   }
+  /* Home is a reader (Kyle, 2026-12-18): the readings (reader.js), then what needs doing, then oil and gas, then one box
+     to look anything up. Everything else sits behind More on the bar. The light is a reading, so it is not listed twice. */
   function homeHtml(api) {
-    var now = nowList(api).sort(function (a, b) { return b.sev - a.sev; }), all = dueList(api), h = '<div class="hm">';
-    h += '<!--hm-link--><div id="hmSearch" class="hm-slot" data-slot="search"></div>';
-    h += '<section class="hm-sec"><div class="mn-kick"><span>ON THE CAR NOW</span></div>';
-    if (now.length) {
-      h += now.slice(0, NOW_SHOWN).map(nowRow).join("");
-      if (now.length > NOW_SHOWN) h += '<details class="hm-rest"><summary>' + (now.length - NOW_SHOWN) + " more</summary>" + now.slice(NOW_SHOWN).map(nowRow).join("") + "</details>";
-    } else h += '<p class="hm-empty">Nothing urgent on record. A health check on Link reads the car\'s codes and warning lights.</p>';
-    h += "</section>";
+    var R = window.V60_READER, lit = !!R && R.readings(api).some(function (r) { return r.id === "light"; });
+    var now = nowList(api).filter(function (a) { return !(lit && /check-engine light|self-tests not ready/i.test(a.text)); }).sort(function (a, b) { return b.sev - a.sev; }), all = dueList(api), h = '<div class="hm">';
+    h += "<!--hm-link-->" + (R ? R.html(api) : "");
     if (window.V60_DRIVES && window.V60_DRIVES.homeHtml) h += window.V60_DRIVES.homeHtml(api);
-    if (window.V60_RECO) h += window.V60_RECO.homeHtml(api);
-    h += '<section class="hm-sec" id="hmDue"><div class="mn-kick"><span>COMING DUE</span><span>VOLVO 2016 SCHEDULE</span></div>' + dueHtml(api, DUE_SHOWN);
+    if (now.length) {
+      h += '<section class="hm-sec" id="hmNow"><div class="mn-kick"><span>ON THE CAR NOW</span></div>' + now.slice(0, NOW_SHOWN).map(nowRow).join("");
+      if (now.length > NOW_SHOWN) h += '<details class="hm-rest"><summary>' + (now.length - NOW_SHOWN) + " more</summary>" + now.slice(NOW_SHOWN).map(nowRow).join("") + "</details>";
+      h += "</section>";
+    }
+    h += '<section class="hm-sec" id="hmDue"><div class="mn-kick"><span>NEEDS DOING</span><span>VOLVO 2016 SCHEDULE</span></div>' + dueHtml(api, DUE_SHOWN);
     h += '<button type="button" class="mn-link hm-more" data-jump="fold:due">' + (all.length > DUE_SHOWN ? "See all " + all.length + " in Care" : "Schedule and service log in Care") + "</button></section>";
-    h += '<div id="hmDraw" class="hm-slot" data-slot="drawing"></div>';
-    h += '<button type="button" class="hm-sos" data-jump="tab:fix"><span class="mn-sosi" aria-hidden="true"></span><span class="hm-b"><span class="hm-t">Something\'s wrong with the car</span><span class="hm-s">Warning lights, noises, codes. Red lights first: Volvo\'s manual says stop for those.</span></span></button>';
-    h += cardsHtml();
-    h += '<div class="row hm-foot"><button type="button" class="quiet" data-jump="tab:index">Index: every page</button></div>' +
-      '<p class="status">Facts come from Volvo\'s 2016 owner\'s manual, maintenance schedule and bulletins. Each page lists its sources.</p>';
+    h += '<section class="hm-sec" id="hmWhere"><div class="mn-kick"><span>OIL AND GAS</span></div>' +
+      row("ans:a-oilshop", "Where to get the oil changed", "Volvo shops in Austin, and what to ask for.", "none", "Open") +
+      row("ans:a-gas", "Best gas, and where to get it", "Which grade to buy, and the Top Tier brands.", "none", "Open") + "</section>";
+    h += '<div id="hmSearch" class="hm-slot" data-slot="search"></div>';
     return h + "</div>";
   }
 
@@ -168,7 +159,7 @@
     { key: "trans", t: "Transmission fluid", shop: "Drain and fill every 30,000 mi. The Aisin automatic runs really well.", volvo: "No change in normal driving. Every 50,000 mi only if you tow, or when a message asks (schedule p. 17).", v: ["info", "More than Volvo"] },
     { key: "brakefluid", t: "Brakes", shop: "Every 3 years or 35,000 mi.", volvo: "Brake fluid every 3 years or 40,000 mi, every year in humid climates or mountains; pads and discs checked every 10,000 mi (schedule p. 18).", v: ["ok", "About the same"] },
     { key: null, t: "Fluids", shop: "Factory-spec (OE) fluids only, to avoid carbon and sludge. Don't use quick-lube chains.", volvo: "The owner's manual names each fluid's specification (pp. 383–385).", v: ["ok", "Agrees"] },
-    { key: null, t: "Inspection, PCV valve, borescope", shop: "A post-purchase inspection, the PCV valve, and a borescope (a small camera inside the engine).", volvo: "Not on Volvo's schedule. The PCV valve fits the lead for your check-engine codes (P0171, P0507); a lead, not a diagnosis.", v: ["none", "Extra"] },
+    { key: null, t: "Inspection, PCV valve, borescope", shop: "A post-purchase inspection, the PCV valve, and a borescope (a small camera inside the engine).", volvo: "Not on Volvo's schedule. The PCV valve was a lead for this car\'s autumn 2026 codes (P0171, P0507), which have not come back since December 2026.", v: ["none", "Extra"] },
     { key: "timingbelt", t: "Timing belt (the shop didn't mention it)", shop: "Not in your notes.", volvo: "Replace at 150,000 mi or 10 years, whichever comes first (schedule p. 16). A 2016 car reaches 10 years in 2026, and no belt change is on record. Ask them to quote it.", v: ["watch", "Ask them"] }
   ];
   function mechFor(key) { return MECH.filter(function (m) { return m.key === key; })[0] || null; }

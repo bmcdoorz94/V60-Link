@@ -17,6 +17,7 @@
  "js/data/track.js": "dist-artifact/js/data/track.js",
  "js/modules/today.js": "dist-artifact/js/modules/today.js",
  "js/modules/home.js": "dist-artifact/js/modules/home.js",
+ "js/modules/reader.js": "dist-artifact/js/modules/reader.js",
  "js/modules/drives.js": "dist-artifact/js/modules/drives.js",
  "js/modules/shop.js": "dist-artifact/js/modules/shop.js",
  "js/modules/kb.js": "dist-artifact/js/modules/kb.js",

@@ -214,7 +214,6 @@
   function renderHome(api) {
     sweep(api);
     $("mnHome").innerHTML = (window.V60_HOME ? window.V60_HOME.html(api) : "").replace("<!--hm-link-->", linkNow());
-    var ds = $("hmDraw"); if (ds) ds.innerHTML = areaDraw(api, null, "THE CAR · TAP AN AREA");
   }
   /* a tap on the drawing or an area chip: Home opens The car at that area; on The car the area opens or closes in place */
   function pickArea(api, id) {
@@ -237,18 +236,18 @@
     h += moreHtml("know");
     $("mnKnow").innerHTML = h;
   }
-  /* ---------- the index: every page, drawn from the tree, branch by branch ---------- */
+  /* ---------- More (tab "index"): everything that is not a reading, Care or Link, branch by branch, from the tree ---------- */
   function renderIndex(api) {
     sweep(api);
-    var h = '<div class="mn-top"><h2 class="mn-h1">Index</h2><p>All the pages, by branch.</p></div>';
-    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button>" +
-      '<button type="button" class="mn-ix tr-row" data-jump="ans:list"><span class="b"><span class="t">Answers</span><span class="d">' + esc(TREE.answers.d) + "</span></span></button></section>";
-    ["care", "fix", "car", "papers"].forEach(function (br) {
+    var h = '<div class="mn-top"><h2 class="mn-h1">More</h2><p>Everything else in the app.</p></div>';
+    ["fix", "car", "papers", "care"].forEach(function (br) {
       var root = BRANCH[br].tab, rows = [];
       folds(br).forEach(function (f) { f.rows.forEach(function (k) { if (k !== "item:0" && shown(k)) rows.push(k); }); });
-      h += '<section class="mn-list tr-index" data-branch="' + br + '"><div class="mn-kick"><button type="button" class="mn-link tr-up" data-jump="tab:' + root + '">' + esc(BRANCH[br].n.toUpperCase()) + "</button></div>" +
-        rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</section>";
+      h += '<section class="mn-list tr-index" data-branch="' + br + '"><button type="button" class="tr-root" data-jump="tab:' + root + '"><span class="tr-rt">' + esc(BRANCH[br].n) + '</span><span class="tr-rd">' + esc(TREE[root].d) + '</span><span class="tr-ar" aria-hidden="true">→</span></button>' +
+        '<details class="tr-all"><summary>All ' + rows.length + " pages</summary>" + rows.map(function (k) { var n = TREE[k]; return rowHtml(k, n.p !== root, n.view ? VIEWS.filter(function (q) { return q.id === n.view; })[0].num : null); }).join("") + "</details></section>";
     });
+    h += '<section class="mn-list tr-index"><button type="button" class="mn-ix tr-row" data-jump="tab:search"><span class="b"><span class="t">Search</span><span class="d">' + esc(TREE.search.d) + "</span></span></button>" +
+      '<button type="button" class="mn-ix tr-row" data-jump="ans:list"><span class="b"><span class="t">Answers</span><span class="d">' + esc(TREE.answers.d) + "</span></span></button></section>";
     $("mnIndex").innerHTML = h;
   }
   /* ---------- the tree (Kyle, 2026-11-28): every page has one name, one branch and one parent ----------
@@ -265,7 +264,7 @@
     fix: { n: "Fix", b: "fix", p: "car", o: 2, d: "Something's wrong: a noise, a light, a code, a recall." },
     thecar: { n: "The car", b: "car", p: "car", o: 3, d: "Every area and part, and what each one does." },
     papers: { n: "Papers", b: "papers", p: "car", o: 4, d: "Receipts, documents, tools, settings." },
-    index: { n: "Index", b: "home", p: "car", o: 9, d: "All the pages, by branch." },
+    index: { n: "More", b: "home", p: "car", o: 9, d: "Everything else in the app." },
     search: { n: "Search", b: "home", p: "car", o: 8, d: "Parts, articles, codes, warning lights and jobs, offline." },
     answers: { n: "Answers", b: "home", p: "car", o: 7, jump: "ans:list", d: "One page per question you asked: what your car needs, the ways to do it, what to buy." },
     maint: { n: "Maintenance", b: "care", p: "care", g: "Due now and soon", o: 10, d: "Volvo's schedule against your service log, the oil watch and reminders." },
@@ -565,7 +564,7 @@
      drawn from the tree that names where the page lives ("↑ The car · Engine bay"). trail holds where you came from,
      newest last; a branch page or Home clears it. Each bar button reopens where you last were in its branch, with that
      branch's own trail (last[branch]); tapping the branch you are in goes to its branch page. ---------- */
-  var ROOT_TABS = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1 }, trail = [], here = null, goingBack = false, nextTrail = null, last = {};
+  var ROOT_TABS = { car: 1, care: 1, fix: 1, thecar: 1, papers: 1, index: 1 }, trail = [], here = null, goingBack = false, nextTrail = null, last = {};
   function where(tab) {
     if (tab === "view") { var v = VIEWS.filter(function (q) { return q.id === ui.view; })[0]; return v && { tab: "view", id: v.id, label: v.n }; }
     if (tab === "item") { if (ui.item === "0") return { tab: "item", id: "0", label: PREFACE.n }; var it = ITEMS.filter(function (q) { return q.id === ui.item; })[0]; return it && { tab: "item", id: it.id, label: it.n }; }
@@ -617,6 +616,7 @@
   function goUp(api, key) { goLoc(api, locOf(key)); }
   /* the bar: Home always goes Home; a branch reopens where you last were in it, or its branch page */
   function barGo(api, sec) {
+    if (sec === "live" || sec === "index") { api.go(sec); return; } /* Link and More: always their own page */
     var br = null; Object.keys(BRANCH).forEach(function (b) { if (BRANCH[b].tab === sec) br = b; });
     if (!br) { api.go(sec); return; }
     var cur = here && node(keyOf(here)), L = last[br];
@@ -731,8 +731,10 @@
   window.V60_TREE = {
     tree: TREE, branches: BRANCH, node: node, kids: kids, folds: folds,
     key: function (tab) { return keyOf(where(tab) || { tab: tab }); },
-    /* the bar button (section id) a page lights: car (Home), care, fix, thecar or papers; null for a retired page */
-    section: function (tab) { var n = node(keyOf(where(tab) || { tab: tab })); return n ? BRANCH[n.b].tab : null; },
+    /* branch: the branch page a page belongs to (its colour). section: the bar button it lights (2026-12-18: Home, Care,
+       Link, More; Fix, The car and Papers sit under More). null for a retired page */
+    branch: function (tab) { var n = node(keyOf(where(tab) || { tab: tab })); return n ? BRANCH[n.b].tab : null; },
+    section: function (tab) { var n = node(keyOf(where(tab) || { tab: tab })); return !n ? null : tab === "live" || tab === "lab" ? "live" : n.b === "care" ? "care" : n.b === "home" && tab !== "index" ? "car" : "index"; },
     parent: function (tab) { return parentKey(keyOf(where(tab) || { tab: tab })); },
     upLabel: function (tab) { return upLabel(keyOf(where(tab) || { tab: tab })); },
     bar: function (sec) { if (API) barGo(API, sec); }
@@ -745,7 +747,7 @@
       { id: "know", section: "car", label: "Know your car", order: 2, hidden: true, html: '<div id="mnKnow" class="mn"></div>' },
       { id: "view", section: "car", label: "View", order: 2, hidden: true, html: '<div id="mnView" class="mn"></div>' },
       { id: "item", section: "car", label: "Part", order: 3, hidden: true, html: '<div id="mnItem" class="mn"></div>' },
-      { id: "index", section: "car", label: "Index", order: 4, hidden: true, html: '<div id="mnIndex" class="mn"></div>' },
+      { id: "index", section: "index", label: "More", order: 4, hidden: true, html: '<div id="mnIndex" class="mn"></div>' },
       /* the four branch pages (bar roots since 2026-11-28) */
       { id: "care", section: "care", label: "Care", order: 1, html: '<div id="mnBr-care" class="mn mn-branch"></div>' },
       { id: "fix", section: "fix", label: "Fix", order: 1, html: '<div id="mnBr-fix" class="mn mn-branch"></div>' },

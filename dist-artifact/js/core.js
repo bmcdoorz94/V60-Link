@@ -1626,6 +1626,7 @@
     care: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
     fix: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
     thecar: '<path d="M3 16v-3l2-5h10l4 5h2v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/><path d="M6 13h13"/>',
+    index: '<path d="M4 6h16M4 12h16M4 18h16"/>',
     papers: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h7"/>'
   };
   /* The bar: three roots (Cases moved into the Index with the path, 2026-10-15). Every other page is reached from the
@@ -1635,12 +1636,13 @@
      2026-11-28 (Kyle, Q2): Home · Care · Fix · The car · Papers, one button per branch of the tree (manual.js, window.V60_TREE).
      Which button a page lights, and what a button opens (where you last were in that branch), come from the tree;
      the tab lists below are only the fallback for pages outside it. */
+  /* 2026-12-18 (Kyle: "just a reader and not all the extra stuff around it"): four buttons. Home is the readings, Care what
+     the car needs, Link the live car, More everything else (the Fix, The car and Papers branches). */
   var SECTIONS = [
     { id: "car", n: "Home", tabs: [] },
     { id: "care", n: "Care", tabs: [] },
-    { id: "fix", n: "Fix", tabs: [["lab", "Data lab", 70, true]] },
-    { id: "thecar", n: "The car", tabs: [["my", "This car", 30, true], ["academy", "Lesson", 90, true], ["learn", "Reference", 95, true]] },
-    { id: "papers", n: "Papers", tabs: [["unlocks", "Adapters and tools", 96, true]] }
+    { id: "live", n: "Link", tabs: [["lab", "Data lab", 70, true]] },
+    { id: "index", n: "More", tabs: [["my", "This car", 30, true], ["academy", "Lesson", 90, true], ["learn", "Reference", 95, true], ["unlocks", "Adapters and tools", 96, true]] }
   ];
   function modByTab(t) { for (var i = 0; i < MODS.length; i++) if ((MODS[i].tabs || []).some(function (x) { return x.id === t; })) return MODS[i]; return null; }
   function installModules() {
@@ -1669,7 +1671,7 @@
     }).join("");
     $("rail").setAttribute("data-n", SECTIONS.length);
     $("subnav").innerHTML = ""; $("subnav").hidden = true;
-    document.body.setAttribute("data-branch", sec.id); /* the branch colour: bar button, stripe, parent line */
+    document.body.setAttribute("data-branch", (window.V60_TREE && window.V60_TREE.branch && window.V60_TREE.branch(name)) || sec.id); /* the branch colour: bar button, stripe, parent line */
   }
   function showTab(name) {
     /* retired pages send you to their new place (tidy.js, window.V60_ALIAS) */

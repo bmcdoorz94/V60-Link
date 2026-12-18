@@ -31,6 +31,7 @@
       if (!d || typeof d !== "object" || !iso(d.start)) return null;
       var nr = Array.isArray(d.notReady) ? d.notReady.filter(function (x) { return typeof x === "string"; }).slice(0, 12).map(function (x) { return x.slice(0, 60); }) : null;
       return { id: String(d.id || "").slice(0, 40), start: iso(d.start), end: iso(d.end), minutes: num(d.minutes, 0, 1440), miles: num(d.miles, 0, 1500) || 0, mpg: num(d.mpg, 1, 150),
+        idleTrim: num(d.idleTrim, -100, 100), cruiseTrim: num(d.cruiseTrim, -100, 100), coolMax: num(d.coolMax, -40, 400), warmupMin: num(d.warmupMin, 0, 600), voltsCharging: num(d.voltsCharging, 5, 20),
         mil: typeof d.mil === "boolean" ? d.mil : null, dtcs: num(d.dtcs, 0, 99), notReady: nr, url: https(d.url) };
     }).filter(Boolean).sort(function (a, b) { return a.start < b.start ? 1 : -1; });
     var L = raw.links && typeof raw.links === "object" ? raw.links : {};
@@ -82,7 +83,9 @@
     if (!c || typeof c !== "object") return null;
     var o = c.odometer && typeof c.odometer === "object" && num(c.odometer.miles, 1, 2e6) && iso(c.odometer.at) ? { miles: c.odometer.miles, at: iso(c.odometer.at) } : null;
     var k = c.codes && typeof c.codes === "object" ? { stored: codeList(c.codes.stored), pending: codeList(c.codes.pending), permanent: codeList(c.codes.permanent) } : null;
-    return { odometer: o, odometerListed: c.odometerListed === true, at: iso(c.at), mil: typeof c.mil === "boolean" ? c.mil : null, dtcCount: num(c.dtcCount, 0, 127),
+    /* the battery before the engine starts, from the PC's first look at each start (bridge/drives.js, battFeed) */
+    var bt = c.battery && typeof c.battery === "object" && num(c.battery.volts, 6, 16) && iso(c.battery.at) ? { volts: c.battery.volts, at: iso(c.battery.at), recent: (Array.isArray(c.battery.recent) ? c.battery.recent : []).filter(function (v) { return num(v, 6, 16); }).slice(-5) } : null;
+    return { battery: bt, odometer: o, odometerListed: c.odometerListed === true, at: iso(c.at), mil: typeof c.mil === "boolean" ? c.mil : null, dtcCount: num(c.dtcCount, 0, 127),
       milMiles: num(c.milMiles, 0, 1e5), clearedMiles: num(c.clearedMiles, 0, 1e5), codes: k };
   }
   function cleanClaude(c) {
@@ -182,26 +185,14 @@
   /* one line for the Glovebox, next to the inspection date */
   function readyLine() { var r = readiness(); return r ? { pill: r.pill, label: r.label, text: r.line + " " + r.when } : null; }
 
-  /* Home: what the PC learned from the last time the car ran, and Claude's latest message, so it is there after a drive */
+  /* Home: Claude's latest message after a drive. The light, codes, temperatures and voltages are readings (reader.js). */
   function homeHtml(api) {
     API = api;
-    if (!data || (!data.car && !data.claude)) return "";
-    var c = data.car, cl = data.claude, h = '<section class="hm-sec" id="fromcar"><div class="mn-kick"><span>FROM YOUR CAR</span><span>' + esc(c && c.at ? when(c.at) : cl ? when(cl.at) : "") + "</span></div>";
-    if (cl) h += row("Claude: " + esc(cl.text), "", "info", cl.url ? "Report" : "", cl.url);
-    if (c) {
-      var all = c.codes ? [].concat(c.codes.stored || [], c.codes.pending || [], c.codes.permanent || []).filter(function (x, i, a) { return a.indexOf(x) === i; }) : [];
-      var bits = [];
-      if (c.codes) bits.push(all.length ? all.length + " code" + (all.length === 1 ? "" : "s") + ": " + all.join(", ") : "No codes");
-      if (c.milMiles) bits.push(fmt(c.milMiles) + " mi driven with the light on");
-      if (c.clearedMiles != null) bits.push(fmt(c.clearedMiles) + " mi since codes were last cleared");
-      // a lit light is already listed under On the car now (Health, below); here only when it is off
-      if (!c.mil && (c.mil != null || c.codes)) h += row("Check-engine light off", esc(bits.join(". ") + "."), all.length ? "watch" : "ok", all.length ? "Codes" : "OK");
-      if (c.odometer) h += row('Odometer <span class="mono">' + esc(fmt(c.odometer.miles)) + " mi</span>", esc("Read from the car " + when(c.odometer.at) + "."), "none", "Car");
-    }
-    return h + "</section>";
+    var cl = data && data.claude; if (!cl) return "";
+    return '<section class="hm-sec" id="fromcar"><div class="mn-kick"><span>CLAUDE\'S NOTE</span><span>' + esc(when(cl.at)) + "</span></div>" + row(esc(cl.text), "", "info", cl.url ? "Report" : "", cl.url) + "</section>";
   }
 
-  window.V60_DRIVES = { since: since, data: function () { return data; }, readiness: readiness, readyLine: readyLine, html: cardHtml, homeHtml: homeHtml, carOdo: carOdo, history: function () { return data ? data.history : null; }, refresh: function () { refresh(true); }, host: host };
+  window.V60_DRIVES = { mpg: function (days) { var l = lastDays(days), m = mpgOf(l); return m ? { mpg: m, miles: l.reduce(function (a, d) { return a + (d.mpg ? d.miles : 0); }, 0) } : null; }, since: since, data: function () { return data; }, readiness: readiness, readyLine: readyLine, html: cardHtml, homeHtml: homeHtml, carOdo: carOdo, history: function () { return data ? data.history : null; }, refresh: function () { refresh(true); }, host: host };
 
   (window.V60_MODULES = window.V60_MODULES || []).push({
     id: "drives",

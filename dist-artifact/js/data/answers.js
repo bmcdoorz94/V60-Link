@@ -162,6 +162,55 @@
           { go: ["Step by step: Set tire pressures and calibrate the monitor", "diy:j-tires"] }
         ] }
       ],
-      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=301"]] }
+      src: [["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=301"]] },
+
+    /* 2026-12-18 (Kyle: "Where should I get my oil done for best results and best gas and where is top tier gas"). Shop facts
+       are from each shop's own page, read that day; none of them prints its oil change price or names the oil's spec. */
+    { id: "a-oilshop", q: "Where should I get my oil changed for the best results?", t: "Where to get the oil changed", topic: "fluids", parts: ["oil"], date: "2026-12-18", by: "app", status: "ready",
+      short: "A Volvo dealer or Volvo specialist that puts the right oil in. Skip quick-lube chains: your mechanic advised against them. Ask which oil they use before you book.",
+      sec: [
+        { k: "how", t: "What to ask on the phone", items: [
+          { ol: ["\"It's a 2016 V60 T5 with the 2.0 four-cylinder, engine B4204T11. Which oil do you put in?\"", "Good answers: Castrol Edge Professional V 0W-20, or full synthetic 5W-30 that meets ACEA A5/B5.", "\"Do you change the filter too, and what is the total price?\"", "\"Can you write the oil's name and the mileage on the receipt?\"", "Afterwards, log it in this app."] },
+          { go: ["Log an oil change", "tab:records"] }
+        ] },
+        { k: "buy", t: "Volvo shops in Austin", items: [
+          { buy: { name: "Volvo Cars Hill Country (dealer)", price: "Ask for the price", why: "10600 N FM 620, 78726. Service 737-374-8135. Mon to Fri 7:30 to 6, Sat 9 to 4. Its oil page says it uses genuine Volvo synthetic oil.", links: [["Oil change page", "https://www.volvohillcountry.com/service/volvo-oil-change-austin-texas.htm"], ["Map", "https://maps.apple.com/?q=Volvo+Cars+Hill+Country"]] } },
+          { buy: { name: "Volvo Cars of Austin (dealer)", price: "Ask for the price", why: "7216 N Interstate 35, 78752. Service 737-312-5246. Mon to Fri 7:30 to 6, Sat 9 to 4.", links: [["Oil change page", "https://www.volvoaustin.com/service/volvo-oil-change-austin-texas.htm"], ["Map", "https://maps.apple.com/?q=Volvo+Cars+of+Austin"]] } },
+          { buy: { name: "Capital V Connection (Volvo specialist)", price: "Ask for the price", why: "1134 Airport Blvd, 78702. 512-441-1334. Mon to Thu 8 to 5, Fri 8 to 3.", links: [["Website", "https://www.capitalvconnection.com/"], ["Map", "https://maps.apple.com/?q=Capital+V+Connection+Austin"]] } },
+          { buy: { name: "Austin Vol-Tech (Volvo specialist)", price: "Ask for the price", why: "1707 Bench Mark Dr, 78728. 512-251-4107. Mon to Fri 7:30 to 5:30.", links: [["Listing", "https://autorepairscore.com/tx/austin/austin-vol-tech-austin-texas"], ["Map", "https://maps.apple.com/?q=Austin+Vol-Tech"]] } },
+          { p: "Your own mechanic works too, if they use one of the two oils above." },
+          { from: "Hours and phone numbers read on December 18, 2026" }
+        ] },
+        { k: "car", t: "What your car takes", items: [
+          { table: { head: ["", "Volvo says"], rows: [["Oil", "Two Volvo papers differ. The 2016 manual and your hood label: full synthetic 5W-30, ACEA A5/B5. A 2019 Volvo US bulletin: Castrol Edge Professional V 0W-20"], ["Amount", "About 6.2 US qt (5.9 L) with the filter"], ["When", "Every 10,000 mi or 12 months, whichever comes first"], ["Extras", "No oil additives"]] } },
+          { from: OM + " pp. 335, 383–384; Volvo bulletin TJ 34740; " + MS + " p. 15" }
+        ] },
+        { k: "avoid", t: "Say no to", items: [{ ul: ["Any oil that is not full synthetic.", "Oil additives or engine flushes.", "\"We use the same oil in every car.\""] }] },
+        { k: "yours", t: "Between changes", items: [{ p: "There is no dipstick. Check the level on the dash." }, { go: ["Check the oil level", "diy:j-oilcheck"] }] }
+      ],
+      src: [["Volvo US bulletin TJ 34740: oil for four-cylinder Drive-E engines (2019)", "https://static.nhtsa.gov/odi/tsbs/2020/MC-10171688-9999.pdf"], ["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=385"], ["Volvo 2016 Maintenance Schedule (US/Canada)", MSURL], ["Volvo Cars Hill Country: oil change", "https://www.volvohillcountry.com/service/volvo-oil-change-austin-texas.htm"], ["Volvo Cars of Austin: oil change", "https://www.volvoaustin.com/service/volvo-oil-change-austin-texas.htm"], ["Capital V Connection", "https://www.capitalvconnection.com/"], ["Austin Vol-Tech listing", "https://autorepairscore.com/tx/austin/austin-vol-tech-austin-texas"]] },
+
+    { id: "a-gas", q: "What is the best gas for my car, and where is Top Tier gas?", t: "Best gas, and where to get it", topic: "fuel", parts: ["port"], date: "2026-12-18", by: "app", status: "ready",
+      short: "Top Tier premium (91 or 93). Costco, Shell, Exxon, Chevron, Texaco, Valero and QuikTrip all sell Top Tier gas. H-E-B, 7-Eleven, Circle K and Buc-ee's are not on the list.",
+      sec: [
+        { k: "car", t: "Which grade", items: [
+          { table: { head: ["Grade", "For your car"], rows: [["91 or 93 premium", "Volvo's pick for best performance, and for heat, towing or high altitude"], ["89 mid-grade", "Allowed"], ["87 regular", "Allowed. Volvo calls it fine for reliability"], ["E15 or E85", "No. Up to 10% ethanol (E10) only"]], pick: 0 } },
+          { from: OM + " p. 284" }
+        ] },
+        { k: "ways", t: "Top Tier or not", items: [
+          { table: { head: ["Top Tier", "Not on the list"], rows: [["Costco, Shell, Exxon, Mobil", "H-E-B, Buc-ee's"], ["Chevron, Texaco, Valero", "7-Eleven, Circle K, Stripes"], ["QuikTrip, Phillips 66, Conoco", "Murphy USA, Walmart"], ["CITGO, Sunoco, Marathon, ARCO", "Sam's Club, RaceTrac"]], pick: -1 } },
+          { p: "These brands put more cleaner in the gas. It applies to every grade they sell, so regular from a Top Tier brand is Top Tier too." },
+          { from: "toptiergas.com brand list, read December 18, 2026" }
+        ] },
+        { k: "buy", t: "Find one near you", items: [
+          { buy: { name: "Top Tier station finder", why: "The program's own map of stations.", links: [["Open the finder", "https://stationfinder.toptiergas.com/"]] } },
+          { buy: { name: "Open a brand in Maps", why: "Shows the ones nearest to you.", links: [["Costco gas", "https://maps.apple.com/?q=Costco+Gas+Station"], ["Shell", "https://maps.apple.com/?q=Shell+gas"], ["Exxon", "https://maps.apple.com/?q=Exxon"], ["Chevron", "https://maps.apple.com/?q=Chevron"], ["Valero", "https://maps.apple.com/?q=Valero"], ["QuikTrip", "https://maps.apple.com/?q=QuikTrip"]] } }
+        ] },
+        { k: "more", t: "Is it worth it?", items: [
+          { ul: ["AAA tested it in 2016: engines on Top Tier gas had 19 times less deposit on the intake valves, for about 3 cents more a gallon.", "That test used an older kind of engine. Yours sprays fuel straight into the cylinder, so the gas never washes the intake valves.", "What it can still do for yours is help keep the injectors clean.", "Volvo does not require Top Tier. It is a low-cost habit, not a repair."] }
+        ] },
+        { k: "yours", t: "Gas mileage", items: [{ p: "EPA figures for your car: 25 city, 37 highway, 29 combined. Low tires cost mileage, so set the pressures first." }, { go: ["Set tire pressures", "diy:j-tires"] }, { go: ["Log a fill-up", "tab:fuel"] }] }
+      ],
+      src: [["TOP TIER: gasoline brands", "https://www.toptiergas.com/gasoline-brands/"], ["AAA: Fuel Quality, full report (2016)", "https://www.aaa.com/AAA/common/AAR/files/Fuel-Quality-Full-Report.pdf"], ["Volvo 2016 V60 US Owner's Manual (TP20238)", OMURL + "#page=286"]] }
   ];
 })();

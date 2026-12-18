@@ -17,6 +17,8 @@
   function str(x, n) { return typeof x === "string" ? x.slice(0, n) : ""; }
   function https(u) { return typeof u === "string" && /^https:\/\/[^\s"'<>]+$/.test(u) ? u.slice(0, 600) : ""; }
   function strs(a, n, len) { return Array.isArray(a) ? a.slice(0, n).map(function (x) { return str(x, len); }).filter(Boolean) : []; }
+  /* table cells: an empty one keeps its place, so the columns stay lined up */
+  function cells(a, n, len) { return Array.isArray(a) ? a.slice(0, n).map(function (x) { return str(x, len); }) : []; }
   function opts(a) { return Array.isArray(a) ? a.slice(0, 8).map(function (o) { return Array.isArray(o) && str(o[0], 30) && str(o[1], 40) ? [str(o[0], 30), str(o[1], 40)] : null; }).filter(Boolean) : []; }
   function when(w) { if (!w || typeof w !== "object") return null; var o = {}, n = 0; Object.keys(w).slice(0, 4).forEach(function (k) { if (/^\w{1,20}$/.test(k) && str(w[k], 30)) { o[k] = str(w[k], 30); n++; } }); return n ? o : null; }
   function links(a) { return Array.isArray(a) ? a.slice(0, 6).map(function (l) { return Array.isArray(l) && str(l[0], 40) && https(l[1]) ? [str(l[0], 40), https(l[1])] : null; }).filter(Boolean) : []; }
@@ -28,7 +30,7 @@
     else if (Array.isArray(it.ol)) o.ol = strs(it.ol, 20, 400);
     else if (str(it.note, 600)) o.note = str(it.note, 600);
     else if (str(it.from, 300)) o.from = str(it.from, 300);
-    else if (it.table && typeof it.table === "object" && Array.isArray(it.table.rows)) o.table = { head: strs(it.table.head, 5, 40), rows: it.table.rows.slice(0, 12).map(function (r) { return strs(r, 5, 300); }), pick: typeof it.table.pick === "number" ? it.table.pick : -1 };
+    else if (it.table && typeof it.table === "object" && Array.isArray(it.table.rows)) o.table = { head: cells(it.table.head, 5, 40), rows: it.table.rows.slice(0, 12).map(function (r) { return cells(r, 5, 300); }), pick: typeof it.table.pick === "number" ? it.table.pick : -1 };
     else if (Array.isArray(it.go) && str(it.go[0], 80) && JUMP.test(String(it.go[1] || ""))) o.go = [str(it.go[0], 80), String(it.go[1])];
     else if (it.buy && typeof it.buy === "object" && str(it.buy.name, 120)) o.buy = { name: str(it.buy.name, 120), price: str(it.buy.price, 120), why: str(it.buy.why, 500), caveat: str(it.buy.caveat, 400), links: links(it.buy.links) };
     else return null;
