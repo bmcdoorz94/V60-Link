@@ -561,8 +561,24 @@ function readBody(req, max = 512 * 1024) {
   })
 }
 
+/** The Garage's list of hidden readings (tools/gen/live_find.js): which data IDs each computer answers, and Kyle's names. */
+function takeReadings(R, ctx) {
+  const mods = (Array.isArray(R.modules) ? R.modules : []).slice(0, 12).filter((m) => m && /^7[0-9A-F]{2}$/.test(m.req)).map((m) => ({
+    req: m.req, name: ONE(m.name, 40),
+    ids: (Array.isArray(m.ids) ? m.ids : []).filter((x) => x && /^[0-9A-F]{4}$/.test(x.id)).slice(0, 1500).map((x) => ({ id: x.id, bytes: +x.bytes || 0, name: ONE(x.name, 40), text: !!x.text })),
+  }))
+  if (!mods.some((m) => m.ids.length)) throw new Error('no readings')
+  fs.mkdirSync(DEEP, { recursive: true })
+  const f = path.join(DEEP, 'readings.json')
+  fs.writeFileSync(f, JSON.stringify({ at: new Date().toISOString(), modules: mods }, null, 1))
+  const line = mods.map((m) => `${m.name} (${m.req}): ${m.ids.length}${m.ids.some((x) => x.name) ? ', named: ' + m.ids.filter((x) => x.name).map((x) => `${x.id} ${x.name}`).slice(0, 30).join('; ') : ''}`).join('. ')
+  if (ctx && ctx.record) ctx.record({ k: 'readings', summary: ONE(line, 1000) })
+  if (ctx && ctx.wake) ctx.wake('ask', `Kyle sent the list of Volvo data IDs (service 22) his car answers to. ${ONE(line, 1800)}. Full list: ${f}. Note in car.md what is new and which computers answered. Propose meanings only with evidence from this car, marked unconfirmed, and reply in at most three lines with the one or two worth checking next.`)
+  return { ok: true }
+}
 async function takeDeep(req, ctx) {
   const R = JSON.parse(await readBody(req))
+  if (R && R.kind === 'readings') return takeReadings(R, ctx)
   if (!R || !Array.isArray(R.modules) || !Array.isArray(R.tests)) throw new Error('not a deep scan')
   const d = new Date(Date.parse(R.date) || Date.now()), p = (n) => String(n).padStart(2, '0')
   const id = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
@@ -685,11 +701,28 @@ function casesFeed() {
 }
 
 // What the service read from the car when it last started (auto.js, data/car.json), for the Garage
+/** The battery with the engine off: Claude's first look at each start asks the adapter for its voltage (ATRV) before the
+ *  engine runs. Replies of 13 V or more are the alternator, so they are left out; one reading per start (20 min apart). */
+function battFeed() {
+  const got = []
+  for (let i = 0; i < 21 && got.length < 5; i++) {
+    const d = new Date(Date.now() - i * 864e5), f = path.join(DATA, 'logs', `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.jsonl`)
+    let rows; try { rows = fs.readFileSync(f, 'utf8').split('\n').filter((l) => l.includes('"ATRV"') && l.includes('"raw"')) } catch { continue }
+    for (let j = rows.length - 1; j >= 0 && got.length < 5; j--) {
+      let r; try { r = JSON.parse(rows[j]) } catch { continue }
+      const m = /^\s*(\d{1,2}\.\d)V/.exec(String(r.raw || '')), v = m && +m[1]
+      if (r.k !== 'res' || !r.ok || !v || v < 6 || v >= 13) continue
+      if (got.length && Math.abs(Date.parse(got.at(-1).at) - Date.parse(r.at)) < 20 * 60000) continue
+      got.push({ volts: v, at: r.at })
+    }
+  }
+  return got.length ? { volts: got[0].volts, at: got[0].at, recent: got.map((x) => x.volts).reverse() } : null
+}
 function carFeed() {
   let c; try { c = JSON.parse(fs.readFileSync(path.join(DATA, 'car.json'), 'utf8')) } catch { return null }
   const L = c.latest || {}
   return { odometer: c.odometer ? { miles: c.odometer.miles, at: c.odometer.at } : null, odometerListed: !!(c.pids && c.pids.list.includes('A6')),
-    at: L.at || null, mil: L.mil ?? null, dtcCount: L.dtcCount ?? null, milMiles: L.milMiles ?? null, clearedMiles: L.clearedMiles ?? null, codes: L.codes || null }
+    at: L.at || null, mil: L.mil ?? null, dtcCount: L.dtcCount ?? null, milMiles: L.milMiles ?? null, clearedMiles: L.clearedMiles ?? null, codes: L.codes || null, battery: battFeed() }
 }
 // Claude's newest message to Kyle in the last week (logs rows k:'claude')
 function lastClaude() {

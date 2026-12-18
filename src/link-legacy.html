@@ -320,6 +320,9 @@ details summary { cursor: pointer; font-weight: 600; }
     var stored = ["0171"], pending = ["0420"], permanent = ["0171"];
     self.name = "Simulated V60";
     self.engine = function (on) { engineOn = on; };
+    /* parked, with a few made-up hidden readings, for the Garage's finder */
+    var parked = false, to = "7DF", HID = { "7E0": { 0x4001: function () { return [Math.round(100 + 60 * Math.sin(sec()))]; }, 0x4002: function () { return [0x12, 0x34]; } }, "726": { 0x4028: function () { return [0x3A]; }, 0x402A: function () { return [0xB0]; } } };
+    self.park = function (on) { parked = on; };
     function sec() { return (Date.now() - t0) / 1000; }
     function frame(hdr, bytes) {
       var out = [];
@@ -332,7 +335,7 @@ details summary { cursor: pointer; font-weight: 600; }
     }
     function dtcBytes(list) { var b = []; list.forEach(function (c) { var v = parseInt(c, 16); b.push(v >> 8, v & 255); }); return b; }
     function val(pid) {
-      var s = sec(), warm = Math.min(1, s / 300), spd = engineOn ? Math.max(0, 50 + 30 * Math.sin(s / 25)) : 0, rpm = engineOn ? (spd < 1 ? 760 : 1400 + spd * 18) : 0;
+      var s = sec(), warm = Math.min(1, s / 300), spd = engineOn && !parked ? Math.max(0, 50 + 30 * Math.sin(s / 25)) : 0, rpm = engineOn ? (spd < 1 ? 760 : 1400 + spd * 18) : 0;
       switch (pid) {
         case 0x04: return [Math.round((engineOn ? 25 + spd / 4 : 0) * 2.55)];
         case 0x05: return [Math.round(30 + 58 * warm + 40)];
@@ -367,12 +370,13 @@ details summary { cursor: pointer; font-weight: 600; }
         if (c === "ATZ" || c === "ATI") out = "ELM327 v1.5";
         else if (c === "ATDPN") out = "A6";
         else if (c === "ATRV") out = engineOn ? "14.1V" : "12.5V";
-        else { if (c === "ATH1") headers = true; if (c === "ATH0") headers = false; out = "OK"; }
+        else { if (c === "ATH1") headers = true; if (c === "ATH0") headers = false; if (/^ATSH/.test(c)) to = c.slice(4); out = "OK"; }
       } else if (/^01(00|20|40)$/.test(c)) { var base = parseInt(c.slice(2), 16); out = frame("7E8", [0x41, base].concat(supMask(base))) + (base === 0 ? "\r" + frame("7E9", [0x41, 0, 0x80, 0, 0, 0]) : ""); }
       else if (/^01[0-9A-F]{2}$/.test(c)) { var pid = parseInt(c.slice(2), 16), v = val(pid); out = v ? frame("7E8", [0x41, pid].concat(v)) : "NO DATA"; }
       else if (c === "03") out = frame("7E8", [0x43, cleared ? 0 : stored.length].concat(cleared ? [] : dtcBytes(stored))) + "\r" + frame("7E9", [0x43, 0]);
       else if (c === "07") out = frame("7E8", [0x47, cleared ? 0 : pending.length].concat(cleared ? [] : dtcBytes(pending))) + "\r" + frame("7E9", cleared ? [0x47, 0] : [0x47, 1].concat(dtcBytes(["0700"])));
       else if (c === "0A") out = frame("7E8", [0x4A, permanent.length].concat(dtcBytes(permanent)));
+      else if (/^22[0-9A-F]{4}1?$/.test(c)) { var hid = parseInt(c.slice(2, 6), 16), hf = (HID[to] || {})[hid], rx = (parseInt(to, 16) + 8).toString(16).toUpperCase(); out = hf ? frame(rx, [0x62, hid >> 8, hid & 255].concat(hf())) : frame(rx, [0x7F, 0x22, 0x31]); }
       else if (c === "0902") { var vin = "YV1612FH0G0000000"; out = frame("7E8", [0x49, 0x02, 0x01].concat(vin.split("").map(function (ch) { return ch.charCodeAt(0); }))); }
       else if (c === "020200") out = cleared ? frame("7E8", [0x42, 0x02, 0x00, 0, 0]) : frame("7E8", [0x42, 0x02, 0x00, 0x01, 0x71]);
       else if (/^02[0-9A-F]{2}00$/.test(c)) { var fp = parseInt(c.slice(2, 4), 16), fv = { 0x04: [80], 0x05: [128], 0x06: [150], 0x07: [137], 0x0B: [40], 0x0C: [0x0B, 0xE0], 0x0D: [0], 0x11: [36] }[fp]; out = (!cleared && fv) ? frame("7E8", [0x42, fp, 0x00].concat(fv)) : "NO DATA"; }

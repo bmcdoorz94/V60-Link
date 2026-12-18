@@ -57,7 +57,7 @@
     }
     go.disabled = !link; go.textContent = live.on ? "Stop gauges" : "Start gauges";
     $("driveSt").textContent = !link ? "Connect the adapter first." : (live.on ? "Reading the car." : "Connected. Tap Start gauges.");
-    if (drive && drive.el && !drive.el.hidden) $("dvMsg").textContent = !link ? "Not connected. Exit, connect the adapter, then open Drive mode again." : (live.on ? "" : "Starting...");
+    if (drive && drive.el && !drive.el.hidden) $("dvMsg").textContent = !link ? "Not connected. Close this, connect the adapter, then open the gauges again." : (live.on ? "" : "Starting...");
   }
   function startGauges(chans) {
     if (!link || live.on || link.native) return;
@@ -67,32 +67,121 @@
   $("dashGo").addEventListener("click", function () { if (live.on) $("btnLive").click(); else startGauges(); });
   new MutationObserver(dashSync).observe($("btnLive"), { attributes: true, childList: true, characterData: true, subtree: true });
 
-  /* ---------------- drive mode: oversized readouts for a phone mount ----------------
+  /* ---------------- gauge screen: oversized readouts for a phone mount ----------------
      Open to everyone (it was a skill perk until 2026-10-15; a locked button read as broken). Opening it starts the gauges
-     with speed, RPM, coolant and voltage if the adapter is connected, and stops them again on exit if it started them. */
-  var drive = { el: null, started: false };
-  var DRV = [["spd", "mph", function (r) { return isNum(r[0x0D]) ? Math.round(r[0x0D] * 0.621371) : null; }], ["rpm", "rpm", function (r) { return isNum(r[0x0C]) ? Math.round(r[0x0C] / 10) * 10 : null; }], ["cool", "coolant °F", function (r) { return isNum(r[0x05]) ? Math.round(r[0x05] * 1.8 + 32) : null; }], ["volt", "volts", function (r) { return isNum(r[0x42]) ? r[0x42].toFixed(1) : null; }]];
+     if the adapter is connected, and stops them again on exit if it started them. 2026-12-18 (Kyle): he picks up to six
+     gauges, named hidden readings included (live_find.js), and a low or high alert for each; an alert turns the tile red
+     and beeps. Saved under mod "live".gauges {pick: [key], al: {key: {lo, hi}}, sound}. */
+  var drive = { el: null, started: false, last: {}, hid: {}, timer: null, beepAt: 0, audio: null };
+  var GAUGES = [
+    { k: "spd", n: "mph", t: "Speed", pids: [0x0D], d: 0, v: function (r) { return r[0x0D] * 0.621371; } },
+    { k: "rpm", n: "rpm", t: "Engine speed", pids: [0x0C], d: 0, v: function (r) { return Math.round(r[0x0C] / 10) * 10; } },
+    { k: "cool", n: "coolant °F", t: "Engine temperature", pids: [0x05], d: 0, v: function (r) { return r[0x05] * 1.8 + 32; } },
+    { k: "volt", n: "volts", t: "Battery and charging", pids: [0x42], d: 1, v: function (r) { return r[0x42]; } },
+    { k: "mix", n: "fuel mix %", t: "Fuel mix", pids: [0x06, 0x07], d: 0, v: function (r) { return r[0x06] + r[0x07]; } },
+    { k: "boost", n: "boost psi", t: "Turbo boost", pids: [0x0B, 0x33], d: 1, v: function (r) { return (r[0x0B] - r[0x33]) * 0.145038; } },
+    { k: "load", n: "load %", t: "Engine load", pids: [0x04], d: 0, v: function (r) { return r[0x04]; } },
+    { k: "iat", n: "intake °F", t: "Intake air", pids: [0x0F], d: 0, v: function (r) { return r[0x0F] * 1.8 + 32; } },
+    { k: "oat", n: "outside °F", t: "Outside air", pids: [0x46], d: 0, v: function (r) { return r[0x46] * 1.8 + 32; } },
+    { k: "fuel", n: "fuel %", t: "Fuel level", pids: [0x2F], d: 0, v: function (r) { return r[0x2F]; } }
+  ];
+  var GMAX = 6;
+  /* the standard gauges, then every hidden reading Kyle has named */
+  function gaugeList() {
+    var F = (data().find || {}).mods || {}, out = GAUGES.slice();
+    Object.keys(F).forEach(function (req) { var g = F[req].got || {}; Object.keys(g).forEach(function (id) { if (g[id].n && !g[id].t) out.push({ k: req + ":" + id, n: g[id].n, t: g[id].n, hid: [req, id], d: 0 }); }); });
+    return out;
+  }
+  function gcfg() {
+    var d = data(); if (!d.gauges) d.gauges = { pick: ["spd", "rpm", "cool", "volt"], al: { cool: { hi: 230 }, volt: { lo: 12.6, hi: 15.2 } }, sound: true };
+    return d.gauges;
+  }
+  function gpicks() { var G = gaugeList(), c = gcfg(); return c.pick.map(function (k) { return G.filter(function (g) { return g.k === k; })[0]; }).filter(Boolean).slice(0, GMAX); }
+  function gid(k) { return "lk-dv2-" + k.replace(":", "-"); }
   function driveOpen() {
     if (!drive.el) {
-      drive.el = document.createElement("div"); drive.el.className = "drivemode"; drive.el.id = "lk-drive"; drive.el.setAttribute("role", "dialog"); drive.el.setAttribute("aria-label", "Drive mode");
-      drive.el.innerHTML = '<div class="dvg">' + DRV.map(function (d) { return '<div class="dvt"><b id="lk-dv2-' + d[0] + '">--</b><span>' + d[1] + "</span></div>"; }).join("") + '</div><p class="dvmsg" id="lk-dvMsg" role="status"></p><button type="button" class="dvx" id="lk-driveX">Exit drive mode</button>';
+      drive.el = document.createElement("div"); drive.el.className = "drivemode"; drive.el.id = "lk-drive"; drive.el.setAttribute("role", "dialog"); drive.el.setAttribute("aria-label", "Gauge screen");
+      drive.el.innerHTML = '<div class="dvg" id="lk-dvg"></div><p class="dvmsg" id="lk-dvMsg" role="status"></p><button type="button" class="dvx" id="lk-driveX">Close gauges</button>';
       document.body.appendChild(drive.el);
       drive.el.addEventListener("click", function (e) { if (e.target.closest(".dvx")) driveClose(); });
     }
-    DRV.forEach(function (d) { var el = document.getElementById("lk-dv2-" + d[0]); if (el) el.textContent = "--"; });
+    var P = gpicks(); drive.hid = {};
+    $("dvg").setAttribute("data-n", P.length);
+    $("dvg").innerHTML = P.map(function (g) { return '<div class="dvt" id="' + gid(g.k) + '-t"><b id="' + gid(g.k) + '">--</b><span>' + esc(g.n) + "</span></div>"; }).join("");
     drive.el.hidden = false; document.body.classList.add("cine-open"); wake(true);
+    /* iOS lets a page make sound only after a tap: this tap opens the sound */
+    if (gcfg().sound && !drive.audio) try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) drive.audio = new AC(); } catch (e) {}
+    if (drive.audio && drive.audio.resume) try { drive.audio.resume(); } catch (e) {}
     drive.started = false;
-    if (link && !live.on && !link.native) { drive.started = true; startGauges([0x0D, 0x0C, 0x05, 0x42]); }
+    if (link && !live.on && !link.native) { drive.started = true; startGauges([].concat.apply([], P.map(function (g) { return g.pids || []; }))); }
+    clearTimeout(drive.timer); pollHid();
     dashSync();
   }
   function driveClose() {
     if (drive.el) drive.el.hidden = true; document.body.classList.remove("cine-open");
+    clearTimeout(drive.timer); drive.timer = null;
     if (drive.started && live.on) $("btnLive").click();
     drive.started = false;
     if (!live.on) wake(false);
     dashSync();
   }
-  function driveUpdate(row) { if (!drive.el || drive.el.hidden) return; DRV.forEach(function (d) { var v = d[2](row), el = document.getElementById("lk-dv2-" + d[0]); if (el && v != null) el.textContent = v; }); }
+  /* values come in a few at a time (the app reads the slow ones in turn), so the last of each is kept for 60 s */
+  function driveUpdate(row) {
+    var now = Date.now(); Object.keys(row).forEach(function (k) { if (k !== "t" && isNum(row[k])) drive.last[k] = { v: row[k], at: now }; });
+    if (window.V60_READER) window.V60_READER.live(row, !!(link && link.name === "Simulated V60"));
+    driveDraw();
+  }
+  function driveDraw() {
+    if (!drive.el || drive.el.hidden) return;
+    var now = Date.now(), r = {}, al = gcfg().al, warn = [];
+    Object.keys(drive.last).forEach(function (k) { if (now - drive.last[k].at < 60000) r[k] = drive.last[k].v; });
+    gpicks().forEach(function (g) {
+      var v = g.hid ? drive.hid[g.k] : g.pids.every(function (p) { return isNum(r[p]); }) ? g.v(r) : null, el = document.getElementById(gid(g.k)), t = document.getElementById(gid(g.k) + "-t"); if (!el || !isNum(v)) return;
+      el.textContent = v.toFixed(g.d); el.classList.toggle("long", el.textContent.length > 4);
+      var a = al[g.k] || {}, hot = isNum(a.hi) && v > a.hi ? "above " + a.hi : isNum(a.lo) && v < a.lo ? "below " + a.lo : "";
+      if (g.k === "volt" && !(r[0x0C] > 300)) hot = ""; /* engine off: the battery alone is always lower */
+      t.classList.toggle("hot", !!hot); if (hot) warn.push(g.t + " " + hot);
+    });
+    if (warn.length) { $("dvMsg").textContent = warn.join(". ") + "."; drive.warned = true; if (now - drive.beepAt > 8000) { drive.beepAt = now; beep(); } }
+    else if (drive.warned) { drive.warned = false; $("dvMsg").textContent = ""; }
+  }
+  function beep() {
+    var A = drive.audio; if (!A || !gcfg().sound) return;
+    try { [0, 0.25].forEach(function (dt) { var o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; g.gain.value = 0.25; o.connect(g); g.connect(A.destination); o.start(A.currentTime + dt); o.stop(A.currentTime + dt + 0.15); }); } catch (e) {}
+  }
+  /* several commands with nothing in between, so a live reading never goes to the wrong computer */
+  function batch(list) {
+    var p = busy.then(function () { var l = link, res = []; if (!l) throw new Error("Not connected"); return list.reduce(function (q, c) { return q.then(function () { return l.send(c, 1500); }).then(function (r) { res.push(r); }, function () { res.push(""); }); }, Promise.resolve()).then(function () { return res; }); });
+    busy = p.catch(function () {}); return p;
+  }
+  function pollHid() {
+    if (!drive.el || drive.el.hidden) return;
+    var P = gpicks().filter(function (g) { return g.hid; }), again = function () { if (P.length && drive.el && !drive.el.hidden) drive.timer = setTimeout(pollHid, 2500); };
+    if (!P.length || !link || find.busy || deep.busy) { again(); return; }
+    P.reduce(function (p, g) {
+      return p.then(function () { var m = findMod(g.hid[0]); return m && batch(["ATSH" + m[0], "ATCRA" + m[1], "22" + g.hid[1], "ATCRA", "ATSH7DF"]); }).then(function (res) {
+        if (!res) return; var e = parseResponse(res[2]).ecus; Object.keys(e).forEach(function (h) { e[h].forEach(function (b) { if (b[0] === 0x62 && hex2(b[1]) + hex2(b[2]) === g.hid[1]) drive.hid[g.k] = rawNum(b.slice(3)); }); });
+      });
+    }, Promise.resolve()).catch(function () {}).then(function () { driveDraw(); again(); });
+  }
+  /* ---------- choose gauges and alerts ---------- */
+  function renderGset() {
+    var box = $("gset"); if (!box || box.contains(document.activeElement) && document.activeElement.type === "number") return;
+    var c = gcfg(), val = function (x) { return isNum(x) ? x : ""; };
+    box.innerHTML = gaugeList().map(function (g) {
+      var on = c.pick.indexOf(g.k) >= 0, a = c.al[g.k] || {};
+      return '<div class="gs"><label class="clsw"><input type="checkbox" data-gpick="' + esc(g.k) + '"' + (on ? " checked" : "") + (!on && c.pick.length >= GMAX ? " disabled" : "") + "> " + esc(g.t) + "</label>" +
+        (on ? '<div class="gs-a"><label>Alert below<input type="number" inputmode="decimal" step="any" data-gal="lo" data-gk="' + esc(g.k) + '" value="' + val(a.lo) + '"></label><label>Alert above<input type="number" inputmode="decimal" step="any" data-gal="hi" data-gk="' + esc(g.k) + '" value="' + val(a.hi) + '"></label></div>' : "") + "</div>";
+    }).join("") + '<label class="clsw"><input type="checkbox" data-gsound="1"' + (c.sound ? " checked" : "") + "> Beep on an alert</label>";
+  }
+  $("gset").addEventListener("change", function (e) {
+    var t = e.target, c = gcfg(), k;
+    if ((k = t.getAttribute("data-gpick"))) { c.pick = c.pick.filter(function (x) { return x !== k; }); if (t.checked && c.pick.length < GMAX) c.pick.push(k); t.blur(); }
+    else if ((k = t.getAttribute("data-gk"))) { var v = parseFloat(t.value), a = c.al[k] = c.al[k] || {}; if (isFinite(v)) a[t.getAttribute("data-gal")] = v; else delete a[t.getAttribute("data-gal")]; api.save(); return; }
+    else if (t.hasAttribute("data-gsound")) c.sound = t.checked;
+    api.save(); renderGset();
+  });
+  window.__lkGauges = driveOpen;
   $("driveBtn").addEventListener("click", driveOpen);
   dashSync();
 

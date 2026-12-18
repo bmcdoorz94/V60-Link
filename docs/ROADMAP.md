@@ -5,6 +5,12 @@ Living tracker. Update it at the end of every work session: move finished items 
 ## Status (2026-10-14)
 The car is the menu (manual shell), Live link works on the real car in Bluefy, Glovebox documents intake shipped. Work now also happens in Claude Code on Kyle's Windows PC (docs/LOCAL_SETUP.md). `npm test` runs all 12 test files in Chromium and in iPhone WebKit (Bluefy's engine): 24 of 24 pass.
 
+## Home is a reader, and the car's hidden readings (2026-12-18)
+Kyle: "build it and make the v60 app easier to read. I think I want it redesigned as just a reader and not all the extra stuff around it." Built: Home leads with seven readings in plain words with the related jobs; the bar is Home, Care, Link, More; two pages answer where to get the oil changed and which gas to buy; Link can look for Volvo's unpublished readings and show them, with alerts, on a full-screen gauge page. Details in CLAUDE.md, "Home is a reader".
+- [ ] First run of Hidden readings on the real car (so far only the simulated car answered). Then give the useful ones a scale, with evidence.
+- [ ] Battery test: it reads 11.9 to 12.8 V before the engine starts.
+- [ ] Ask Kyle what was repaired in early December 2026, when P0171 and P0507 went away.
+
 ## Service history found on CARFAX (2026-11-30, private)
 Kyle found the car's history in his CARFAX Car Care account; it was read as text from his signed-in page the same day. **Kyle asked to keep it private:** the records live only on his PC in `bridge/data/notes/history.json` (gitignored; observations and open questions beside it in `bridge/data/notes/history.md`) and reach the app inside summary.json (`history`; `bridge/drives.js` `historyFeed()`, validated by `cleanHistory()` in `src/js/modules/drives.js`, cached on the device in `v60-drives`, never synced). Never put a record, shop, date, mileage or the car's colour from it into the repo. `src/js/data/history.js` (`window.V60_HISTORY`) holds no records, only how they are read: lines that name an item (oil, spark plugs, brakes, tires) count toward the schedule through core's `lastFor()`, marked "(CARFAX)"; the owner's log wins on the same date, and part-page ticks read only the owner's log (`lastFor(key, true)`). Maintenance lists the records under "Service history on CARFAX"; scheduled items no record mentions say so, and rows Volvo's schedule puts on a dealer's numbered service say "probably then, unconfirmed". With no PC answer the app reads as before. `tests/history.js` uses made-up records.
 

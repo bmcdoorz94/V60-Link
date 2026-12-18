@@ -78,14 +78,21 @@ function summary(newest) {
      odometer, newer than the typed one, becomes the base without changing the typed reading */
   const carAt = new Date(Date.now() + 60000).toISOString();
   body = summary();
-  body.car = { odometer: { miles: 91500, at: carAt }, odometerListed: true, at: carAt, mil: true, dtcCount: 1, milMiles: 62, clearedMiles: 186, codes: { stored: ['P0171'], pending: [], permanent: ['P0171'] } };
+  body.car = { odometer: { miles: 91500, at: carAt }, odometerListed: true, at: carAt, mil: true, dtcCount: 1, milMiles: 62, clearedMiles: 186, battery: { volts: 12.1, at: carAt, recent: [12.6, 12.1] }, codes: { stored: ['P0171'], pending: [], permanent: ['P0171'] } };
   body.claude = { text: 'Trims high at idle, near normal at cruise: points to an air leak. A lead, not a diagnosis.', at: carAt, url: 'https://pc.test/drives/x' };
   await p.evaluate(() => { V60_DRIVES.refresh(); }); await p.waitForTimeout(600); await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(200);
   const home = await p.textContent('#mnHome');
-  ok(/FROM YOUR CAR/.test(home) && /Claude: Trims high at idle/.test(home), 'Home shows Claude\'s latest message under From your car');
-  ok(/Check-engine light on when the car last started/.test(home) && /P0171/.test(home) && /Driven 62 mi with it on/.test(home), 'Home lists the lit light with its code under On the car now');
+  ok(/CLAUDE'S NOTE/.test(home) && /Trims high at idle/.test(home), 'Home shows Claude\'s latest message');
+  ok(await p.evaluate(() => { const d = document.querySelector('.rd[data-rd="light"]'); return /Light on/.test(d.textContent) && /P0171/.test(d.textContent) && /Driven 62 mi with it on/.test(d.textContent) && d.querySelector('.pill').textContent === 'Look into' && !/check-engine light/i.test((document.querySelector('#hmNow') || {}).textContent || '') && document.querySelector('.rd-top').getAttribute('data-state') === 'bad'; }), 'the lit light is a reading with its code and miles, said once');
+  /* the readings: one number, one word, one sentence; what it means and the related jobs behind a tap */
+  ok(await p.evaluate(() => { const d = document.querySelector('.rd[data-rd="mix"]'); return d.querySelector('.rd-v').textContent === '+15%' && d.querySelector('.pill').textContent === 'Watch' && /air is leaking in/.test(d.querySelector('.rd-s').textContent) && /Stopped: \+15%\. Moving: \+4%\./.test(d.textContent) && !!d.querySelector('[data-jump="shop:air"]'); }), 'fuel mix reads +15%, Watch, with the likely cause and the related jobs');
+  ok(await p.evaluate(() => { const d = document.querySelector('.rd[data-rd="cool"]'); return /194/.test(d.querySelector('.rd-v').textContent) && d.querySelector('.pill').textContent === 'Normal'; }), 'engine temperature reads 194, Normal');
+  ok(await p.evaluate(() => [...document.querySelectorAll('.rd')].every(d => !d.open && d.querySelector('.rd-s').textContent && d.querySelectorAll('.rd-j').length >= 2)), 'every reading starts closed, has a sentence and leads to related jobs');
+  ok(await p.evaluate(() => { const b = document.querySelector('.rd[data-rd="batt"]'); return /12\.1 V/.test(b.textContent) && b.querySelector('.pill').textContent === 'Watch' && /Have the battery tested/.test(b.textContent) && /12\.6 → 12\.1/.test(b.textContent); }), 'a low battery before the start says to have it tested');
+  const jumps = await p.evaluate(() => [...new Set([...document.querySelectorAll('#mnHome .rd-j')].map(b => b.getAttribute('data-jump')))]);
+  for (const j of jumps) { const to = await p.evaluate(async j => { V60.jump('tab:car'); await new Promise(r => setTimeout(r, 40)); V60.jump(j); await new Promise(r => setTimeout(r, 120)); const v = [...document.querySelectorAll('main > .panel')].filter(x => !x.hidden)[0]; return v && v.id; }, j); ok(to && to !== 'p-car', 'related job ' + j + ' opens ' + to); }
+  await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(150);
   ok(await p.evaluate(() => V60.computeHealth().score < 100), 'Health counts the light the PC read');
-  ok(/Odometer 91,500 mi/.test(home.replace(/\s+/g, ' ')), 'Home shows the odometer read from the car');
   await p.locator('#fromcar').scrollIntoViewIfNeeded(); await p.screenshot({ path: path.join(ROOT, 'tests', 'shots', 'drives-fromcar.png') });
   ok(await p.evaluate(() => { const o = V60.odoEst(); return o.car && o.miles === 91500 && V60.state.odo === 91400; }), 'the car\'s newer reading is the base; the typed 91,400 is kept');
   await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);

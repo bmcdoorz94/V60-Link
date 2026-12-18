@@ -11,13 +11,14 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(700);
   const st = id => p.evaluate(id => V60_MANUAL.status(id), id);
   ok(await p.evaluate(() => V60.state && document.querySelector('#p-car') && !document.querySelector('#p-car').hidden), 'the app opens on Home');
-  ok(await p.evaluate(() => !!document.querySelector('#mnHome .hm') && /ON THE CAR NOW/.test(document.querySelector('#mnHome').textContent) && /COMING DUE/.test(document.querySelector('#mnHome').textContent)), 'Home is the status board: on the car now, coming due');
-  ok(await p.evaluate(() => { const c = [...document.querySelectorAll('#mnHome .hm-br')]; return c.map(x => x.getAttribute('data-jump')).join() === 'tab:care,tab:fix,tab:thecar,tab:papers' && !document.querySelector('#mnHome .hm-tile'); }), 'Home ends in the four branch cards (Care, Fix, The car, Papers), no tile grid');
-  ok(await p.evaluate(() => !!document.querySelector('#mnHome #hmDraw') && !!document.querySelector('#mnHome #hmSearch') && document.querySelectorAll('#mnHome .hm-sec:first-of-type .hm-row, #mnHome .hm-sec .hm-row').length < 12 && !!document.querySelector('#mnHome .hm-sos[data-jump="tab:fix"]') && !document.querySelector('#mnHome .mn-sos')), 'Home keeps slots for the drawing and the search box, and a link to the Fix branch');
-  /* the car drawing as the map (Q4): on Home under the status rows, tap an area, land on The car with its parts open in place */
-  ok(await p.evaluate(() => { const d = document.querySelector('#mnHome #hmDraw'), sec = document.querySelector('#mnHome #hmDue'); return !!d.querySelector('.mn-fig svg') && d.querySelectorAll('.mn-hs[data-hs]').length === 5 && d.querySelectorAll('[data-areago]').length === 5 && !!sec && (sec.compareDocumentPosition(d) & 4) === 4 && !d.querySelector('svg text'); }), 'Home shows the side-view drawing under the status rows: five areas, no text inside the drawing');
-  await p.click('#mnHome .mn-hs[data-hs="wheel"]'); await p.waitForTimeout(250);
-  ok(await p.evaluate(() => { const t = document.querySelector('#p-thecar'); return !t.hidden && !!t.querySelector('#hmBrDraw .mn-fig') && t.querySelector('details.tr-area[data-area="wheel"]').open && !t.querySelector('details.tr-area[data-area="bay"]').open && t.querySelector('#hmBrDraw .mn-hs[data-hs="wheel"]').classList.contains('sel'); }), 'a tap on the drawing on Home opens The car with that area open in place; The car leads with the drawing');
+  /* Home is a reader (Kyle, 2026-12-18): readings, what needs doing, oil and gas, one search box */
+  ok(await p.evaluate(() => { const h = document.querySelector('#mnHome'); return !!h.querySelector('.hm .rd-top .rd-big') && /NEEDS DOING/.test(h.textContent) && /OIL AND GAS/.test(h.textContent) && !!h.querySelector('[data-jump="ans:a-oilshop"]') && !!h.querySelector('[data-jump="ans:a-gas"]') && !!h.querySelector('#hmSearch'); }), 'Home is the reader: how the car reads, needs doing, oil and gas, the search box');
+  ok(await p.evaluate(() => !document.querySelector('#mnHome .hm-br, #mnHome .hm-sos, #mnHome #hmDraw, #mnHome .hm-tile, #mnHome .mn-sos')), 'Home carries no branch cards, drawing or tiles');
+  ok(await p.evaluate(() => /No readings yet/.test(document.querySelector('.rd-top').textContent) && !!document.querySelector('.rd-top [data-jump="tab:live"]')), 'with no drives Home says so and leads to Link');
+  /* the car drawing as the map (Q4): it leads The car; tap an area and its parts open in place */
+  await p.evaluate(() => V60.jump('tab:thecar')); await p.waitForTimeout(150);
+  await p.click('#mnBr-thecar .mn-hs[data-hs="wheel"]'); await p.waitForTimeout(250);
+  ok(await p.evaluate(() => { const t = document.querySelector('#p-thecar'); return !t.hidden && !!t.querySelector('#hmBrDraw .mn-fig') && !t.querySelector('#hmBrDraw svg text') && t.querySelectorAll('#hmBrDraw .mn-hs[data-hs]').length === 5 && t.querySelector('details.tr-area[data-area="wheel"]').open && !t.querySelector('details.tr-area[data-area="bay"]').open && t.querySelector('#hmBrDraw .mn-hs[data-hs="wheel"]').classList.contains('sel'); }), 'The car leads with the drawing: five areas, no text in it; a tap opens that area in place');
   await p.click('#mnBr-thecar .mn-hs[data-hs="cabin"]'); await p.waitForTimeout(250);
   ok(await p.evaluate(() => { const t = document.querySelector('#p-thecar'); return t.querySelector('details.tr-area[data-area="cabin"]').open && !t.querySelector('details.tr-area[data-area="wheel"]').open; }), 'on The car a tap on another area opens its parts on the same page and closes the first');
   await p.click('#mnBr-thecar details.tr-area[data-area="cabin"] [data-item]'); await p.waitForTimeout(300);
@@ -33,7 +34,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const homeDue = await p.evaluate(() => [...document.querySelectorAll('#hmDue .hm-row .hm-t')].map(x => x.textContent));
   await p.click('#hmDue [data-jump="fold:due"]'); await p.waitForTimeout(150);
   const careDue = await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="due"]'); return f && f.open ? [...f.querySelectorAll('.tr-inline .hm-row .hm-t')].map(x => x.textContent) : []; });
-  ok(homeDue.length >= 1 && careDue.length > homeDue.length && homeDue.every((t, i) => careDue[i] === t), "Home's Coming due is the top of Care's due list, and its link opens that list on Care (" + homeDue.length + ' of ' + careDue.length + ')');
+  ok(homeDue.length >= 1 && careDue.length > homeDue.length && homeDue.every((t, i) => careDue[i] === t), "Home's Needs doing is the top of Care's due list, and its link opens that list on Care (" + homeDue.length + ' of ' + careDue.length + ')');
   ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="due"]'); return !!f.querySelector('[data-jump="tab:maint"]') && !!f.querySelector('[data-jump="tab:vsched"]') && !!f.querySelector('[data-jump="tab:records"]') && !!f.querySelector('.tr-inline [data-jump^="shop:"]'); }), 'the due fold leads to Maintenance, Volvo\'s schedule and Log a service, and each due item to its Plan & shop item (on its part page where it has one)');
   ok(await p.evaluate(() => [...document.querySelectorAll('#mnBr-care > .tr-fold')].map(f => f.getAttribute('data-fold')).join() === 'due,shop,reco,fuel'), 'Care holds four folds: due now and soon, Plan & shop, Claude\'s suggestions, fuel, costs and drives');
   await p.evaluate(() => V60.jump('tab:fix')); await p.waitForTimeout(100);
@@ -46,7 +47,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   const sts = await p.evaluate(() => Object.keys(V60_MANUAL.chapters).map(id => V60_MANUAL.status(id)));
   ok(sts.every(s => s === 'open' || s === 'closed'), 'every chapter is open from the start, none new or locked ' + JSON.stringify([...new Set(sts)]));
   ok(await p.evaluate(() => ['diy', 'kb', 'fuel', 'upgrades', 'bulletins', 'academy', 'lab', 'track'].every(t => V60_GATE.visible(t))), 'every old page is visible from the start');
-  ok(await p.evaluate(() => document.querySelectorAll('#rail button').length === 5 && document.querySelectorAll('#rail button.locked').length === 0), 'the bar has five roots, none locked');
+  ok(await p.evaluate(() => document.querySelectorAll('#rail button').length === 4 && document.querySelectorAll('#rail button.locked').length === 0), 'the bar has four buttons, none locked');
   /* Know your car: the figure and the five views */
   await p.evaluate(() => V60.jump('tab:know')); await p.waitForTimeout(150);
   ok(await p.evaluate(() => document.querySelectorAll('#mnKnow .mn-hs').length === 5 && !document.querySelector('#mnKnow .mn-hs.new, #mnKnow .mn-hs.locked, #mnKnow .mn-hs.resume')), 'Know your car shows the five views with no markers');
@@ -74,7 +75,7 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.evaluate(() => V60_MANUAL.go('view', 'bay')); await p.waitForTimeout(100);
   ok(await noMarks('#mnView') && await p.evaluate(() => /\d+ chapters/.test(document.querySelector('#mnView .mn-ix .st').textContent)), 'an area page lists its parts with plain counts and no markers');
   await p.evaluate(() => V60.jump('tab:index')); await p.waitForTimeout(100);
-  ok(await noMarks('#mnIndex') && await p.evaluate(() => /^Index$/.test(document.querySelector('#mnIndex h2').textContent) && !document.querySelector('#mnIndex [data-ch="0"]') && [...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /^\d+ parts$/.test(x.textContent)) && ![...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /\d+ \/ \d+/.test(x.textContent))), 'the Index is retitled, has no chapter 0 row and no fractions');
+  ok(await noMarks('#mnIndex') && await p.evaluate(() => /^More$/.test(document.querySelector('#mnIndex h2').textContent) && !document.querySelector('#mnIndex [data-ch="0"]') && [...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /^\d+ parts$/.test(x.textContent)) && ![...document.querySelectorAll('#mnIndex .mn-ix .st')].some(x => /\d+ \/ \d+/.test(x.textContent))), 'the Index is retitled, has no chapter 0 row and no fractions');
   /* ticks only on how-to jobs and checks at the car */
   await p.evaluate(() => { for (const id of Object.keys(V60_MANUAL.chapters)) { const c = V60_MANUAL.chapters[id]; if (c.steps.some(s => s.diy) && c.steps.some(s => s.kb)) { window.__tickCh = id; break; } } V60_MANUAL.go('ch', window.__tickCh); });
   await p.waitForTimeout(120);

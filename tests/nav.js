@@ -2,8 +2,8 @@
    - the tree (window.V60_TREE): one root (Home), four branches under it, every page in it with one parent that is also in
      it, no loops, no two pages with the same name, every part page's parent is its area of the car
    - every page that is not retired is in the tree, and is linked from another page or the bar
-   - the bar is Home · Care · Fix · The car · Papers; each button lights for its branch's pages and reopens where you
-     last were in that branch; tapping the branch you are in goes to its branch page
+   - the bar is Home · Care · Link · More (2026-12-18); Fix, The car and Papers and their pages light More; Care reopens
+     where you last were in it, and tapping it again goes to its branch page; Link and More always open their own page
    - the top line: a Back arrow that retraces your steps, and a parent line that names the right parent and leads there
    - retired pages (page cleanup, 2026-11-27) still land on their new home, and every old jump still works
    - the branch colours exist in light and dark and colour the bar button, the stripe and the parent line */
@@ -93,27 +93,27 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   /* the bar */
   await p.evaluate(() => __v60.go('car')); await p.waitForTimeout(150);
   const barTabs = await p.evaluate(() => [...document.querySelectorAll('#rail [data-tab]')].map(e => e.getAttribute('data-tab') + ':' + e.textContent.trim()).join(','));
-  ok(barTabs === 'car:Home,care:Care,fix:Fix,thecar:The car,papers:Papers', 'the bar is Home, Care, Fix, The car, Papers (' + barTabs + ')');
+  ok(barTabs === 'car:Home,care:Care,live:Link,index:More', 'the bar is Home, Care, Link, More (' + barTabs + ')');
   ok(await p.evaluate(() => !document.querySelector('#rail .locked, #rail .newdot')), 'nothing on the bar is locked or marked new');
-  for (const [t, want] of [['maint', 'care'], ['vsched', 'care'], ['reco', 'care'], ['trouble', 'fix'], ['live', 'fix'], ['lab', 'fix'], ['cases', 'fix'], ['know', 'thecar'], ['my', 'thecar'], ['kb', 'thecar'], ['glove', 'papers'], ['settings', 'papers'], ['unlocks', 'papers'], ['index', 'car']]) {
+  for (const [t, want] of [['maint', 'care'], ['vsched', 'care'], ['reco', 'care'], ['fix', 'index'], ['trouble', 'index'], ['live', 'live'], ['lab', 'live'], ['cases', 'index'], ['know', 'index'], ['my', 'index'], ['kb', 'index'], ['glove', 'index'], ['settings', 'index'], ['unlocks', 'index'], ['index', 'index'], ['answers', 'car'], ['search', 'car']]) {
     await p.evaluate(t => __v60.go(t), t); await p.waitForTimeout(50);
     ok(await lit() === want, t + ' lights ' + want + ' on the bar');
   }
   await p.evaluate(() => V60_MANUAL.go('item', 'oil')); await p.waitForTimeout(80);
-  ok(await lit() === 'thecar', 'a part page lights The car');
+  ok(await lit() === 'index', 'a part page lights More');
   /* each button reopens where you last were in its branch */
   const openAll = br => p.evaluate(br => document.querySelectorAll('#mnBr-' + br + ' details').forEach(d => { d.open = true; }), br);
   await bar('care'); ok(await tab() === 'reco', 'Care reopens the last Care page you were on (Claude\'s suggestions)');
   await bar('care'); ok(await tab() === 'care', 'tapping Care while in Care opens its branch page');
   await openAll('care'); await p.click('#mnBr-care [data-jump="tab:vsched"]'); await p.waitForTimeout(120);
   ok(await tab() === 'vsched', 'the Care page leads to Volvo\'s schedule');
-  await bar('papers'); ok(await tab() === 'unlocks', 'Papers reopens the last Papers page you were on');
-  await bar('papers'); ok(await tab() === 'papers', 'tapping it again opens the Papers page');
+  await bar('index'); ok(await tab() === 'index' && await p.evaluate(() => [...document.querySelectorAll('#mnIndex .tr-root')].map(x => x.getAttribute('data-jump')).join() === 'tab:fix,tab:thecar,tab:papers,tab:care'), 'More opens its own page, led by Fix, The car, Papers and Care');
+  await p.click('#mnIndex .tr-root[data-jump="tab:papers"]'); await p.waitForTimeout(120);
+  ok(await tab() === 'papers', 'More leads to the Papers page');
   await openAll('papers'); await p.click('#mnBr-papers [data-jump="tab:glove"]'); await p.waitForTimeout(120);
   await bar('care'); ok(await tab() === 'vsched' && /Back to Care/.test(await back()), 'Care reopens where you were (Volvo\'s schedule), with its own way back (' + await back() + ')');
   await bar('care'); ok(await tab() === 'care', 'tapping Care again goes to the Care page');
-  await bar('papers'); ok(await tab() === 'glove', 'Papers reopens the Glovebox');
-  await bar('thecar'); ok(await tab() === 'item', 'The car reopens the part page you were on');
+  await bar('live'); ok(await tab() === 'live', 'Link opens the live car page');
   await bar('car'); ok(await tab() === 'car' && await p.evaluate(() => document.getElementById('crumb').hidden), 'Home goes home, with no top line');
 
   /* the branch pages list their children from the tree */

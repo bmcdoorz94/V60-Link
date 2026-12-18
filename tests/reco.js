@@ -1,5 +1,5 @@
 /* Recommended for your car (2026-11-27): Claude's recommendations come from the PC's summary.json (mocked here).
-   Checks: Home shows the top three, most urgent first; the page lists them with why, effort, cost and sources, and
+   Checks: Home (a reader since 2026-12-18) does not show them; Care does, most urgent first; the page lists them with why, effort, cost and sources, and
    filters by kind; malformed items and unsafe links are dropped; "Done" and "Not interested" hide an item (and
    survive a reload) and Undo brings it back; "Ask for new recommendations" posts to the PC; no sideways scroll. */
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
@@ -27,9 +27,7 @@ const RECO = { updated: now, items: [
   await p.goto('file://' + ROOT + '/index.html'); await p.waitForTimeout(700);
   await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(200);
   const home = (await p.textContent('#mnHome')).replace(/\s+/g, ' ');
-  const sec = home.slice(home.indexOf('RECOMMENDED'));
-  ok(/RECOMMENDED/.test(home) && sec.indexOf('PCV') < sec.indexOf('Headlight') && sec.indexOf('Headlight') < sec.indexOf('Cabin'), 'Home shows the recommendations, most urgent first');
-  ok(!/Polestar/.test(sec.slice(0, sec.indexOf('All recommendations'))), 'Home shows only the top three');
+  ok(!/RECOMMENDED/.test(home) && !/Polestar/.test(home), 'Home is the reader: Claude\'s suggestions stay in Care');
   /* Care: Claude's suggestions are their own labelled fold, apart from Volvo's schedule and the Plan & shop catalog */
   await p.evaluate(() => V60.jump('fold:reco')); await p.waitForTimeout(200);
   ok(await p.evaluate(() => { const f = document.querySelector('#mnBr-care details[data-fold="reco"]'); if (!f || !f.open) return false; const t = f.textContent; return /Claude/.test(f.querySelector('summary').textContent) && t.indexOf('PCV') >= 0 && t.indexOf('PCV') < t.indexOf('Headlight') && /Claude: (likely|unconfirmed|confirmed)/.test(t) && !!f.querySelector('[data-jump="tab:reco"]'); }), 'Care shows Claude\'s suggestions in their own fold, most urgent first, each saying how sure Claude is');
