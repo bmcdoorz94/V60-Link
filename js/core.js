@@ -286,7 +286,9 @@
   function odoEst() {
     var D = window.V60_DRIVES, C = D && D.carOdo ? D.carOdo() : null;
     /* the car's own odometer (read by Kyle's PC when the car starts, when the car reports it) wins when it is newer */
-    if (C && (state.odo == null || !state.odoAt || C.at > state.odoAt)) {
+    /* ... and fits the typed one: never lower, and not thousands of miles above it plus the recorded drives */
+    var typed = state.odo == null ? null : state.odo + (D && state.odoAt && D.since(state.odoAt) ? D.since(state.odoAt).miles : 0);
+    if (C && (state.odo == null || ((!state.odoAt || C.at > state.odoAt) && C.miles >= state.odo - 5 && C.miles <= typed + 2000))) {
       var c = D.since(C.at);
       if (!c || !(c.miles > 0)) return { miles: C.miles, est: false, added: 0, drives: 0, at: C.at, car: true };
       return { miles: Math.round(C.miles + c.miles), est: true, added: c.miles, drives: c.drives, at: C.at, car: true };
@@ -295,6 +297,13 @@
     var a = D && state.odoAt ? D.since(state.odoAt) : null;
     if (!a || !(a.miles > 0)) return { miles: state.odo, est: false, added: 0, drives: 0, at: state.odoAt || null };
     return { miles: Math.round(state.odo + a.miles), est: true, added: a.miles, drives: a.drives, at: state.odoAt };
+  }
+  /* the Odometer box shows the miles the app works with now; what was typed stays in state.odo until a new number is typed */
+  var odoShown = null;
+  function showOdo() {
+    var el = $("odo"), o = odoEst();
+    if (document.activeElement !== el || odoShown === null) { odoShown = o.miles == null ? "" : String(o.miles); el.value = odoShown; } /* never under his fingers */
+    $("odoFrom").textContent = o.car ? (o.est ? "From the car, plus drives since" : "Read from the car") : o.est ? "Estimated from your drives" : "";
   }
   function setOdo(m) { state.odo = Math.round(m); state.odoAt = new Date().toISOString(); }
   function itemByKey(k) { for (var i = 0; i < ITEMS.length; i++) if (ITEMS[i].key === k) return ITEMS[i]; return null; }
@@ -925,7 +934,7 @@
     if (state.lastScan && state.lastScan.mil && !off) actions.push({ sev: 75, text: "The check-engine light was on at the last V60 Link check (" + state.lastScan.date + "). Look up each code under Fix, Look up a code.", jump: "tab:diag" });
     var unrated = PARTS.length - rated.length;
     if (unrated > 0) actions.push({ sev: 10, text: unrated + " of " + PARTS.length + " parts are not rated yet. Walk the bay and rate what you can see.", jump: "tab:bay" });
-    if (state.odo == null) actions.push({ sev: 30, text: "Enter your odometer so service intervals can be checked.", jump: "tab:records" });
+    if (odoEst().miles == null) actions.push({ sev: 30, text: "Enter your odometer so service intervals can be checked.", jump: "tab:records" });
     var wsum = 0, tot = 0;
     comps.forEach(function (c) { wsum += c.w; tot += c.w * c.v; });
     MODS.forEach(function (m) { if (m.actions) try { m.actions(API, actions); } catch (e) {} });
@@ -1625,7 +1634,7 @@
   }
 
   function renderAll() {
-    $("odo").value = state.odo == null ? "" : state.odo;
+    showOdo();
     renderCodes(); renderLog(); renderOil(); renderRuns(); renderHealth();
     renderCodeLookup(); renderAcademy(); renderMy();
     MODS.forEach(function (m) { if (m.refresh) try { m.refresh(API); } catch (e) { console.error(m.id, e); } });
@@ -1719,7 +1728,7 @@
       if (it) M.go("item", it.id); else showTab("know");
     }
   }
-  function bumpOdo(m) { if (state.odo == null || m > state.odo) { setOdo(m); $("odo").value = state.odo; } }
+  function bumpOdo(m) { if (state.odo == null || m > state.odo) { setOdo(m); showOdo(); } }
 
   function importLinkReport(R) {
     var date = String(R.date || "").slice(0, 10) || todayStr(), added = 0;
@@ -1766,8 +1775,10 @@
     /* Saving only on "change" lost the number when the page was left before the field lost focus (switching apps, tapping a tab). Save while typing and again when the page is hidden. */
     function odoNow() { var v = parseFloat($("odo").value); if (isFinite(v) && v >= 0 && Math.round(v) !== state.odo) { setOdo(v); save(); } }
     $("odo").addEventListener("input", odoNow);
-    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") odoNow(); });
-    window.addEventListener("pagehide", odoNow);
+    /* leaving the page keeps a half-typed number, never the app's own figure as if it had been typed */
+    function odoLeave() { if ($("odo").value !== odoShown) odoNow(); }
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") odoLeave(); });
+    window.addEventListener("pagehide", odoLeave);
     $("codeIn").addEventListener("input", renderCodeLookup);
 
     $("logForm").addEventListener("submit", function (ev) {

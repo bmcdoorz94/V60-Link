@@ -118,7 +118,12 @@
   function since(at) {
     if (!data || !at) return null;
     var m = 0, n = 0;
-    data.drives.forEach(function (d) { if (d.start > at && Date.parse(d.start) > Date.parse(at)) { m += d.miles; n++; } });
+    var t = Date.parse(at);
+    data.drives.forEach(function (d) {
+      var s = Date.parse(d.start), len = (d.minutes || 0) * 6e4;
+      if (s > t) { m += d.miles; n++; }
+      else if (len && s + len > t) { m += d.miles * (s + len - t) / len; n++; } /* read part-way through a drive: only the rest of it */
+    });
     return { miles: Math.round(m * 10) / 10, drives: n };
   }
   function lastDays(days) {
@@ -169,6 +174,8 @@
     else if (st.odo == null) h += row("Enter your odometer", "Type the miles in the box at the top once. Recorded drives then keep the estimate current.", "watch", "Needed");
     else if (oe.est) h += row('About <span class="mono">' + esc(fmt(oe.miles)) + " mi</span>", esc(fmt(st.odo) + " entered " + day(st.odoAt) + ", plus " + fmt(oe.added) + " mi from " + oe.drives + " recorded drive" + (oe.drives === 1 ? "" : "s") + ". Estimated from recorded drives; type a new reading any time."), "info", "Estimate");
     else h += row('<span class="mono">' + esc(fmt(st.odo)) + " mi</span>", esc("Entered " + (st.odoAt ? day(st.odoAt) : "") + ". Drives recorded after that are added here as an estimate."), "none", "Entered");
+    var co = carOdo();
+    if (co && !oe.car && st.odo != null && st.odoAt && co.at > st.odoAt) h += row('The car says <span class="mono">' + esc(fmt(co.miles)) + " mi</span>", "That doesn't fit the " + esc(fmt(st.odo)) + " you entered, so it isn't used. Check the dash and type what it shows on Home.", "watch", "Check");
     if (last) h += row("Last drive: " + esc(when(last.start)), esc([last.miles.toFixed(1) + " mi", last.minutes != null ? Math.round(last.minutes) + " min" : "", last.mpg ? last.mpg.toFixed(1) + " mpg estimated" : ""].filter(Boolean).join(" · ")), "none", last.url ? "Report" : "", last.url);
     var wm = wk.reduce(function (a, d) { return a + d.miles; }, 0), wmpg = mpgOf(wk);
     if (!data.drives.length) h += row("No drives on your PC yet", "The iPhone app sends each drive to your PC when it ends. The first one shows here.", "none", "");
