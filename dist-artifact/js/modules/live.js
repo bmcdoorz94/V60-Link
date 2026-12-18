@@ -1124,6 +1124,7 @@
      therefore fill by themselves from the app's readings; nothing here polls the car a second time.
      Bridge: ios/V60App/CarBridge.swift. Readings: {v: {"0C": [A, B], ...}}, mode 01 PID in hex to its data bytes. */
   var NV = (window.V60_NATIVE && window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.v60car) || null;
+  if (NV) document.body.classList.add("inapp"); /* the app's round car button floats over the page: css leaves room under the last line */
   function NativeTransport() {
     var self = this;
     self.native = true; self.name = "adapter";

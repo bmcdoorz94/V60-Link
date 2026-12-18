@@ -1469,6 +1469,9 @@ details[open] > .dm-sum .dm-pm::after { content: "\2013"; }
 .fd-b > span:last-child { font-family: var(--font-data); font-size: 13px; text-align: right; }
 .fd-e { padding: 8px 0 12px; }
 
+/* inside the V60 iPhone app its round car button floats 27 to 75 pt above the bar, at the right: the end of a page scrolls clear of it */
+body.inapp main { padding-bottom: 76px; }
+
 /* Theme overrides, loaded last: the whole app in the manual's dress. Square corners, hairline borders, no shadows,
    ink buttons, mono numbers. Live link and the Data lab keep their instrument faces (teal traces, gauges). */
 body { font-size: 15px; line-height: 1.5; }
