@@ -98,6 +98,17 @@ function summary(newest) {
   await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
   ok(/Read from the car/.test(await p.textContent('#mnBr-care #drives')), 'Care says the mileage was read from the car');
   ok(await p.evaluate(() => document.documentElement.scrollWidth <= 390), 'no sideways scroll with the new section');
+  /* an old log entry against the car's newer read (Kyle's phone, 2026-12-18): the car wins, the log is left alone */
+  const faults = () => p.evaluate(() => V60.computeHealth().actions.filter(a => /Active code|last V60 Link check/.test(a.text)).map(a => a.text).join('|'));
+  await p.evaluate(() => { V60.state.codes = [{ id: 'old1', code: 'P0507', date: '2026-10-15', miles: 91300, status: 'active', note: '' }, { id: 'old2', code: 'P0171', date: '2026-10-15', miles: 91300, status: 'active', note: '' }]; V60.state.lastScan = { date: '2026-10-15', mil: true, codes: 2, notReady: [], monitors: 8 }; V60.save(); });
+  ok(/P0171/.test(await faults()) && !/P0507/.test(await faults()) && /last V60 Link check/.test(await faults()), 'a logged code the car still reports is a fault; one it no longer reports is not (' + await faults() + ')');
+  body.car = Object.assign({}, body.car, { mil: false, dtcCount: 0, codes: { stored: [], pending: [], permanent: [] } });
+  await p.evaluate(() => { V60_DRIVES.refresh(); }); await p.waitForTimeout(600);
+  ok((await faults()) === '', 'once the car reads clean, old log entries and an old scan are not faults (' + await faults() + ')');
+  await p.evaluate(() => V60.jump('tab:car')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => /None/.test(document.querySelector('.rd[data-rd="light"] .rd-v').textContent) && !/P0171|P0507/.test(document.querySelector('#mnHome').textContent.replace(/Trims high[^.]*/, ''))), 'Home does not say None and then list an old code');
+  await p.evaluate(() => V60.jump('tab:diag')); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => V60.state.codes.every(c => c.status === 'active') && (document.querySelector('#codeBody').textContent.match(/Not on the car when it was read on/g) || []).length === 2), 'the code log keeps both entries and says the car no longer reports them');
   /* the PC is off: the cached summary still shows, no errors */
   await ctx.unroute('https://pc.test/drives/summary.json'); await ctx.route('https://pc.test/**', (r) => r.abort());
   await p.reload(); await p.waitForTimeout(600); await p.evaluate(() => V60.jump('fold:fuel')); await p.waitForTimeout(150);
