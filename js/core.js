@@ -369,7 +369,7 @@
     var lab = { active: "Active", cleared: "Cleared", resolved: "Fixed" };
     var cl = { active: "bad", cleared: "soon", resolved: "ok" };
     $("codeBody").innerHTML = list.map(function (e) {
-      return '<tr><td class="num">' + esc(e.code) + "</td><td>" + esc(codeTitle(e.code)) + (e.note ? "<small>" + esc(e.note) + "</small>" : "") + '</td><td class="num">' + esc(e.date) + '</td><td class="num">' + (isNum(e.miles) ? fmt(e.miles) : "") +
+      return '<tr><td class="num">' + esc(e.code) + "</td><td>" + esc(codeTitle(e.code)) + (e.note ? "<small>" + esc(e.note) + "</small>" : "") + (goneSince(e) ? "<small>Not on the car when it was read on " + esc(goneSince(e)) + ".</small>" : "") + '</td><td class="num">' + esc(e.date) + '</td><td class="num">' + (isNum(e.miles) ? fmt(e.miles) : "") +
         '</td><td><span class="pill ' + cl[e.status] + '">' + lab[e.status] + "</span></td><td>" + delBtn("code", e.id) + "</td></tr>";
     }).join("");
   }
@@ -858,6 +858,18 @@
 
   /* ---------- health ---------- */
   function latestRun() { var c = runsChrono(); return c.length ? c[c.length - 1] : null; }
+  /* 2026-12-18: the car's own newer answer beats an old entry here. A code still marked active in the log, but not among
+     the codes Kyle's PC read from the car on a later day, is "gone": it stays in the log, unchanged, and is not reported
+     as a fault now. goneSince returns the day of that read, or "". */
+  function dayOf(iso) { var d = new Date(iso); return isFinite(d.getTime()) ? d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) : ""; }
+  function carFeed() { var D = window.V60_DRIVES && window.V60_DRIVES.data && window.V60_DRIVES.data(); return D || null; }
+  function goneSince(e) {
+    var D = carFeed(), c = D && D.car, k = c && c.codes; if (e.status !== "active" || !k || !k.stored || !c.at) return "";
+    var day = dayOf(c.at), on = [].concat(k.stored, k.pending || [], k.permanent || []);
+    return day > String(e.date || "") && on.indexOf(String(e.code).toUpperCase()) < 0 ? day : "";
+  }
+  /* a later recorded drive has its own fuel trims, so an older Data lab run's trim finding is out of date */
+  function trimsAfter(day) { var D = carFeed(); return !!D && D.drives.some(function (d) { return isNum(d.idleTrim) && dayOf(d.start) > day; }); }
   function computeHealth() {
     var comps = [], actions = [];
     var ms = [], over = 0;
@@ -882,7 +894,7 @@
       });
     }
     if (state.codes.length) {
-      var act = state.codes.filter(function (c) { return c.status === "active"; });
+      var act = state.codes.filter(function (c) { return c.status === "active" && !goneSince(c); });
       comps.push({ k: "Trouble codes", w: 20, v: Math.max(0, 100 - act.length * 20), n: act.length + " active" });
       act.forEach(function (c) { var k = CODES[String(c.code).toUpperCase()]; actions.push({ sev: k && k.u === "now" ? 92 : 85, text: "Active code " + c.code + ": " + codeTitle(c.code), jump: "tab:diag" }); });
     } else {
@@ -904,11 +916,12 @@
     if (run) {
       var dfs = computeDrift().finds, dc = dfs.filter(function (f) { return f.level === "concern"; }).length, dw = dfs.length - dc;
       comps.push({ k: "Latest run and trend", w: 10, v: Math.max(0, 100 - (run.concerns || 0) * 25 - (run.watches || 0) * 10 - dc * 20 - dw * 8), n: "from " + run.date + (dfs.length ? ", " + dfs.length + " drift flag" + (dfs.length === 1 ? "" : "s") : "") });
-      (run.titles || []).forEach(function (t) { actions.push({ sev: t.level === "concern" ? 80 : 45, text: "Data lab " + (t.level === "concern" ? "concern" : "watch item") + ": " + t.title, jump: "tab:lab" }); });
+      (run.titles || []).forEach(function (t) { if (/\btrim\b/i.test(t.title) && trimsAfter(run.date)) return; actions.push({ sev: t.level === "concern" ? 80 : 45, text: "Data lab " + (t.level === "concern" ? "concern" : "watch item") + ": " + t.title, jump: "tab:lab" }); });
       computeDrift().finds.forEach(function (f) { actions.push({ sev: f.level === "concern" ? 85 : 55, text: "Trend: " + f.title, jump: "tab:lab" }); });
     }
     recallActions(actions);
-    if (state.lastScan && state.lastScan.mil) actions.push({ sev: 75, text: "The check-engine light was on at the last V60 Link check (" + state.lastScan.date + "). Look up each code under Fix, Look up a code.", jump: "tab:diag" });
+    var cf = carFeed(), off = cf && cf.car && cf.car.mil === false && cf.car.at && dayOf(cf.car.at) > String(state.lastScan && state.lastScan.date);
+    if (state.lastScan && state.lastScan.mil && !off) actions.push({ sev: 75, text: "The check-engine light was on at the last V60 Link check (" + state.lastScan.date + "). Look up each code under Fix, Look up a code.", jump: "tab:diag" });
     var unrated = PARTS.length - rated.length;
     if (unrated > 0) actions.push({ sev: 10, text: unrated + " of " + PARTS.length + " parts are not rated yet. Walk the bay and rate what you can see.", jump: "tab:bay" });
     if (state.odo == null) actions.push({ sev: 30, text: "Enter your odometer so service intervals can be checked.", jump: "tab:records" });
@@ -929,7 +942,7 @@
   function ctxJSON() {
     var due = ITEMS.map(function (it) { var s = statusFor(it), l = lastFor(it.key); return { item: it.name, status: s.label, detail: s.detail, lastMiles: l ? l.miles : null, lastDate: l ? l.date : null }; });
     var lowParts = PARTS.filter(function (p) { var r = ratingOf(p.id); return r > 0 && r <= 3; }).map(function (p) { return { part: p.name, system: sysName(p.sys), rating: ratingOf(p.id), note: state.rate[p.id].n }; });
-    var codes = state.codes.filter(function (c) { return c.status !== "resolved"; }).map(function (c) { return { code: c.code, state: c.status, meaning: codeTitle(c.code), note: c.note || "" }; });
+    var codes = state.codes.filter(function (c) { return c.status !== "resolved"; }).map(function (c) { return { code: c.code, state: goneSince(c) ? "in the log as active, but not on the car when it was read on " + goneSince(c) : c.status, meaning: codeTitle(c.code), note: c.note || "" }; });
     var o = oilRate(), run = latestRun();
     return JSON.stringify({ odometerMiles: state.odo, odometerEstimatedFromDrives: odoEst().est ? odoEst().miles : null, service: due, partsRatedFairOrWorse: lowParts, codes: codes, oilQuartsPer1000mi: o ? Math.round(o.rate * 100) / 100 : null, latestRun: run ? { date: run.date, coolMaxC: run.coolMax, warmUpMin: run.warmMin, ltftPct: run.ltft, stftPct: run.stft, volts: run.volt, idleRpm: run.idleRpm, findings: run.titles } : null, ratingScale: "1 failed, 2 poor, 3 fair, 4 good, 5 new" });
   }
