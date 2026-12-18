@@ -27,6 +27,11 @@ function ok(c, m) { if (!c) { console.log('FAIL', m); process.exitCode = 1; } el
   await p.goto('file://' + ROOT + '/index.html');
   await p.evaluate(() => __v60.go('live'));
   await p.waitForTimeout(1200);
+  /* the app's car button covers x 378-425, up to 75 pt above the bar: at the end of Home nothing may sit under it */
+  await p.evaluate(() => { V60.jump('tab:car'); }); await p.waitForTimeout(200);
+  const room = await p.evaluate(async () => { scrollTo(0, 1e6); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); return document.querySelector('#rail').getBoundingClientRect().top - document.querySelector('#hmSearch').getBoundingClientRect().bottom; });
+  ok(room >= 76, 'the end of Home scrolls clear of the app\'s car button (' + Math.round(room) + ' px above the bar)');
+  await p.evaluate(() => __v60.go('live')); await p.waitForTimeout(100);
   const conn = () => p.textContent('#lk-connText');
   ok(/Waiting for the car/.test(await conn()), 'car not ready yet: waits for the app (' + await conn() + ')');
   ok(/V60 app/.test(await p.textContent('#lk-noBt')), 'explains that the app holds the adapter link');
